@@ -144,11 +144,6 @@ const ITEM_VAZIO = {
   catalogo_item_id: '',
 };
 
-const ROTULO_CAMPO_PEDIDO = {
-  embalagem: 'embalagem',
-  marca_preferencial: 'marca preferencial',
-};
-
 function usuarioSessao() {
   try {
     return JSON.parse(localStorage.getItem('@CareCore:user') || localStorage.getItem('usuario') || '{}');
@@ -329,7 +324,6 @@ export default function ComprasPedido() {
   const [modalNovoItem, setModalNovoItem] = useState(null);
   const [cadastrarNoCatalogo, setCadastrarNoCatalogo] = useState(true);
   const [edicaoLinha, setEdicaoLinha] = useState({});
-  const [perguntaCadastro, setPerguntaCadastro] = useState(null);
   const [desfazerItens, setDesfazerItens] = useState(null);
   const [cotacao, setCotacao] = useState({ fornecedor_id: '', valor_reais: '', fornecedor_nome: '', fornecedor_contato: '' });
   const [arqsCotacao, setArqsCotacao] = useState([]);
@@ -1024,44 +1018,6 @@ export default function ComprasPedido() {
       delete proximo[chaveEdit];
       return proximo;
     });
-    const cadastroAtual = String(
-      (campo === 'marca_preferencial' ? linha.marca_cadastro : linha.embalagem_cadastro) || '',
-    ).trim();
-    if (linha.catalogo_item_id && novo && novo !== cadastroAtual) {
-      setPerguntaCadastro({
-        campo,
-        itemId: linha.id,
-        catalogoId: linha.catalogo_item_id,
-        descricao: linha.descricao,
-        valor: novo,
-        cadastroAtual,
-      });
-    }
-  };
-
-  const atualizarCampoCadastro = async () => {
-    if (!perguntaCadastro) return;
-    const cat = itensConsumo.find((itemCat) => itemCat.id === perguntaCadastro.catalogoId);
-    if (!cat) {
-      setErro('Item do cadastro não encontrado.');
-      setPerguntaCadastro(null);
-      return;
-    }
-    const gravou = await agir(
-      () => comprasSalvarItemConsumo({
-        descricao: cat.descricao,
-        categoria_id: cat.categoria_id || null,
-        unidade_medida: cat.unidade_medida || null,
-        embalagem: perguntaCadastro.campo === 'embalagem' ? perguntaCadastro.valor : (cat.embalagem || null),
-        marca_preferencial: perguntaCadastro.campo === 'marca_preferencial'
-          ? perguntaCadastro.valor
-          : (cat.marca_preferencial || null),
-        observacao: cat.observacao || null,
-        ativo: cat.ativo !== false,
-      }, cat.id),
-      `Cadastro atualizado. Os próximos pedidos já sugerem esta ${ROTULO_CAMPO_PEDIDO[perguntaCadastro.campo]}.`,
-    );
-    if (gravou) setPerguntaCadastro(null);
   };
 
   const incluirItem = async (evento) => {
@@ -1634,30 +1590,6 @@ export default function ComprasPedido() {
                   )}
                 </form>
               )}
-
-              {perguntaCadastro ? (
-                <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3">
-                  <p className="text-sm text-amber-950">
-                    A {ROTULO_CAMPO_PEDIDO[perguntaCadastro.campo]} de <strong>{perguntaCadastro.descricao}</strong> neste pedido ficou
-                    {' '}
-                    <strong>{perguntaCadastro.valor}</strong>
-                    .
-                    {perguntaCadastro.cadastroAtual
-                      ? ` No cadastro está "${perguntaCadastro.cadastroAtual}".`
-                      : ` No cadastro ainda não há ${ROTULO_CAMPO_PEDIDO[perguntaCadastro.campo]}.`}
-                    {' '}
-                    Atualizar o cadastro para os próximos pedidos?
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <PremiumButton type="button" variant="secondary" onClick={() => setPerguntaCadastro(null)}>
-                      Só neste pedido
-                    </PremiumButton>
-                    <PremiumButton type="button" onClick={atualizarCampoCadastro}>
-                      Sim, atualizar cadastro
-                    </PremiumButton>
-                  </div>
-                </div>
-              ) : null}
 
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-slate-500">

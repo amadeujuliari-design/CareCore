@@ -213,7 +213,7 @@ Botão: gravar observação (texto do botão no JSX via PremiumButton no bloco o
 | Unidade | — | `unidade_medida` |
 | Embalagem / Marca (colunas tabela) | — | edição inline |
 
-Botões: Incluir item · Só neste pedido · Sim, atualizar cadastro · Usar un · Retirar · Desfazer · (salvar itens quando há alteração)
+Botões: Incluir item · Usar un · Retirar · Desfazer · (salvar itens quando há alteração). Marca/embalagem editadas na linha ficam só neste pedido (não perguntam para atualizar o catálogo).
 
 #### Cotações e orçamentos / Cotações, Orçamentos ou Arquivos
 
