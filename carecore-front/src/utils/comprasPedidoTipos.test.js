@@ -13,11 +13,14 @@ import {
   pedidoListaEhInfraestrutura,
   pedidoProjetoEscolheOrcamento,
   inferirFornecedorEnvioId,
+  categoriasDoPedidoEdicao,
   categoriasDoSegmentoPedido,
   itemCatalogoCompativelComPedido,
+  itemCompativelComPedidoEdicao,
   itensConsumoDoSegmentoPedido,
   itensConsumoDoSplitPedido,
   modoEmailPedeFornecedorEnvio,
+  segmentoEfetivoPedido,
   segmentoFornecedorDoTipoPedido,
   sugerirFornecedoresBusca,
   tipoEhCotacaoSede,
@@ -100,7 +103,7 @@ describe('itensConsumoDoSplitPedido', () => {
     );
   });
 
-  it('pedido consumo não lista itens de manutenção', () => {
+  it('fatia Alimentação não lista itens de manutenção', () => {
     const filtrados = itensConsumoDoSplitPedido(itens, {
       tipo: 'consumo',
       grupo_split_id: 'abc',
@@ -108,6 +111,16 @@ describe('itensConsumoDoSplitPedido', () => {
       categoria_split_nome: 'Alimentação',
     });
     assert.ok(!filtrados.some((i) => i.id === '5'));
+  });
+
+  it('fatia Manutenção lista itens de manutenção (mesmo em pedido tipo consumo)', () => {
+    const filtrados = itensConsumoDoSplitPedido(itens, {
+      tipo: 'consumo',
+      grupo_split_id: 'abc',
+      categoria_split_id: 'man',
+      categoria_split_nome: 'Manutenção',
+    });
+    assert.deepEqual(filtrados.map((i) => i.id), ['5']);
   });
 
   it('filtra pela categoria do pedido separado', () => {
@@ -144,6 +157,77 @@ describe('itensConsumoDoSplitPedido', () => {
 describe('itensConsumoDoSegmentoPedido', () => {
   it('serviço não usa catálogo de produto', () => {
     assert.deepEqual(itensConsumoDoSegmentoPedido([{ id: '1', segmento: 'servico' }], 'servico'), []);
+  });
+});
+
+describe('segmentoEfetivoPedido e edição com split', () => {
+  const categorias = [
+    { id: 'man', nome: 'Manutenção', segmento: 'manutencao' },
+    { id: 'ali', nome: 'Alimentação', segmento: 'consumo' },
+  ];
+
+  it('Consumo · Manutenção usa segmento manutenção', () => {
+    assert.equal(
+      segmentoEfetivoPedido({
+        tipo: 'consumo',
+        grupo_split_id: 'g1',
+        categoria_split_id: 'man',
+        categoria_split_nome: 'Manutenção',
+      }, categorias),
+      'manutencao',
+    );
+  });
+
+  it('sem split usa segmento do tipo', () => {
+    assert.equal(segmentoEfetivoPedido({ tipo: 'consumo' }, categorias), 'consumo');
+  });
+
+  it('categoriasDoPedidoEdicao na fatia Manutenção só Manutenção', () => {
+    assert.deepEqual(
+      categoriasDoPedidoEdicao(categorias, {
+        tipo: 'consumo',
+        grupo_split_id: 'g1',
+        categoria_split_id: 'man',
+        categoria_split_nome: 'Manutenção',
+      }).map((c) => c.id),
+      ['man'],
+    );
+  });
+
+  it('item de manutenção compatível na fatia Consumo · Manutenção', () => {
+    assert.equal(
+      itemCompativelComPedidoEdicao(
+        { categoria_id: 'man', categoria_nome: 'Manutenção', segmento: 'manutencao' },
+        {
+          tipo: 'consumo',
+          grupo_split_id: 'g1',
+          categoria_split_id: 'man',
+          categoria_split_nome: 'Manutenção',
+        },
+        categorias,
+      ),
+      true,
+    );
+  });
+
+  it('fornecedores da fatia Manutenção são de manutenção', () => {
+    const fornecedores = [
+      { id: 'f-cons', nome: 'Cons', categoria_ids: ['ali'] },
+      { id: 'f-man', nome: 'Felmar', categoria_ids: ['man'] },
+      { id: 'f-todos', nome: 'Geral' },
+    ];
+    const ids = fornecedoresParaCotacaoPedido(
+      fornecedores,
+      categorias,
+      'consumo',
+      {
+        tipo: 'consumo',
+        grupo_split_id: 'g1',
+        categoria_split_id: 'man',
+        categoria_split_nome: 'Manutenção',
+      },
+    ).map((f) => f.id);
+    assert.deepEqual(ids.sort(), ['f-man', 'f-todos']);
   });
 });
 

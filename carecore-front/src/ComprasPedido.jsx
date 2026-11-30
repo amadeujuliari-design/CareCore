@@ -95,17 +95,14 @@ import {
   fornecedoresParaCotacaoPedido,
   hortifrutiSemOrcamentoEscolhido,
   inferirFornecedorEnvioId,
-  categoriasDoSegmentoPedido,
-  itemCatalogoCompativelComPedido,
+  categoriasDoPedidoEdicao,
+  itemCompativelComPedidoEdicao,
   itensConsumoDoSplitPedido,
   modoEmailPedeFornecedorEnvio,
-  SEGMENTO_SERVICO,
-  TIPO_SERVICO,
   competenciaPadraoDoSegmento,
   rotuloSegmentoCatalogo,
   rotuloTipoPedido,
-  segmentoDoTipoPedido,
-  segmentoFornecedorDoTipoPedido,
+  segmentoEfetivoPedido,
   sugerirFornecedoresBusca,
   tipoEhCotacaoProjeto,
   pedidoProjetoEscolheOrcamento,
@@ -588,8 +585,8 @@ export default function ComprasPedido() {
   };
 
   const fornecedoresCotacao = useMemo(
-    () => fornecedoresParaCotacaoPedido(fornecedores, categorias, pedido?.tipo),
-    [fornecedores, categorias, pedido?.tipo],
+    () => fornecedoresParaCotacaoPedido(fornecedores, categorias, pedido?.tipo, pedido),
+    [fornecedores, categorias, pedido],
   );
 
   const fornecedoresCotacaoFiltrados = useMemo(
@@ -663,7 +660,7 @@ export default function ComprasPedido() {
     || hortifrutiAberto
   );
   const pulaAprovacaoSede = tipoPulaAprovacaoSede(pedido.tipo) || Boolean(pedido.pula_aprovacao_sede);
-  const segmentoCotacao = segmentoFornecedorDoTipoPedido(pedido.tipo);
+  const segmentoCotacao = segmentoEfetivoPedido(pedido, categorias);
   const projetoEscolheOrcamento = pedidoProjetoEscolheOrcamento(pedido.tipo, pedido.destino_compras);
   const podeEscolherCotacao = !orcamentosTravados && (
     (sede && !projetoEscolheOrcamento
@@ -3933,16 +3930,18 @@ export default function ComprasPedido() {
         aberto={Boolean(modalNovoItem)}
         descricaoInicial={modalNovoItem?.descricao || ''}
         competenciaInicial={competenciaPadraoDoSegmento(
-          pedido?.tipo === TIPO_SERVICO ? SEGMENTO_SERVICO : segmentoDoTipoPedido(pedido?.tipo),
+          segmentoEfetivoPedido(pedido, categorias),
         )}
-        categorias={categoriasDoSegmentoPedido(categorias, pedido?.tipo)}
+        categorias={categoriasDoPedidoEdicao(categorias, pedido)}
         itens={itensBuscaPedido}
         exigirCategoria
         avisoSegmento={
           pedido
-            ? `Neste pedido só entram itens de ${rotuloSegmentoCatalogo(
-              pedido?.tipo === TIPO_SERVICO ? SEGMENTO_SERVICO : segmentoDoTipoPedido(pedido?.tipo),
-            )}. Escolha a categoria correspondente.`
+            ? (pedido.grupo_split_id && pedido.categoria_split_nome
+              ? `Neste pedido só entram itens da categoria «${pedido.categoria_split_nome}» (${rotuloSegmentoCatalogo(segmentoEfetivoPedido(pedido, categorias))}).`
+              : `Neste pedido só entram itens de ${rotuloSegmentoCatalogo(
+                segmentoEfetivoPedido(pedido, categorias),
+              )}. Escolha a categoria correspondente.`)
             : ''
         }
         onFechar={() => setModalNovoItem(null)}
@@ -3950,7 +3949,7 @@ export default function ComprasPedido() {
           const lista = await comprasItensConsumo({ ativos: true });
           setItensConsumo(Array.isArray(lista) ? lista : []);
           if (criado?.id) {
-            if (!itemCatalogoCompativelComPedido(criado, pedido?.tipo)) {
+            if (!itemCompativelComPedidoEdicao(criado, pedido, categorias)) {
               setModalNovoItem(null);
               setErro('O item cadastrado não é deste tipo de pedido. Cadastre de novo na categoria correta.');
               return;

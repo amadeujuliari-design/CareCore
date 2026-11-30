@@ -308,9 +308,41 @@ export function fornecedorSemCategoria(fornecedor) {
   return idsCategoriasFornecedor(fornecedor).length === 0;
 }
 
-export function fornecedorAtendeSegmentoPedido(fornecedor, categorias = [], tipoPedido) {
+/** Espelha compras_regras.inferir_segmento_por_nome_categoria. */
+export function inferirSegmentoPorNomeCategoria(nome) {
+  const n = _normTipoTexto(nome);
+  if (n.includes('hortifruti') || n.startsWith('horti')) return SEGMENTO_HORTIFRUTI;
+  if (n === 'epi' || n.startsWith('epi ') || ` ${n} `.includes(' epi ') || n.endsWith(' epi')) {
+    return SEGMENTO_MANUTENCAO;
+  }
+  if (n.includes('manuten') || n.includes('infraestrutura')) return SEGMENTO_MANUTENCAO;
+  if (n.includes('imobil') || n.includes('patrimon')) return SEGMENTO_IMOBILIZADO;
+  if (n.includes('servic')) return SEGMENTO_SERVICO;
+  return SEGMENTO_CONSUMO;
+}
+
+/**
+ * Segmento usado na edição/cotação do pedido.
+ * Pedido já fatiado (grupo_split): usa o segmento da categoria do split
+ * (ex.: Consumo · Manutenção → manutencao), não o tipo do pedido.
+ */
+export function segmentoEfetivoPedido(pedido, categorias = []) {
+  if (pedido?.grupo_split_id) {
+    const splitId = String(pedido.categoria_split_id || '').trim();
+    if (splitId) {
+      const cat = (categorias || []).find((c) => String(c.id) === splitId);
+      if (cat) return normalizarSegmentoCatalogo(cat.segmento || SEGMENTO_CONSUMO);
+    }
+    return inferirSegmentoPorNomeCategoria(pedido.categoria_split_nome);
+  }
+  const t = String(pedido?.tipo || '').trim().toLowerCase();
+  if (t === TIPO_SERVICO) return SEGMENTO_SERVICO;
+  return segmentoFornecedorDoTipoPedido(pedido?.tipo);
+}
+
+export function fornecedorAtendeSegmentoPedido(fornecedor, categorias = [], tipoPedido, segmentoAlvo = null) {
   if (fornecedorSemCategoria(fornecedor)) return true;
-  const segmentoAlvo = segmentoFornecedorDoTipoPedido(tipoPedido);
+  const alvo = segmentoAlvo || segmentoFornecedorDoTipoPedido(tipoPedido);
   const mapa = new Map(
     (categorias || []).map((cat) => [
       String(cat.id),
@@ -318,14 +350,17 @@ export function fornecedorAtendeSegmentoPedido(fornecedor, categorias = [], tipo
     ]),
   );
   return idsCategoriasFornecedor(fornecedor).some(
-    (id) => (mapa.get(id) || SEGMENTO_CONSUMO) === segmentoAlvo,
+    (id) => (mapa.get(id) || SEGMENTO_CONSUMO) === alvo,
   );
 }
 
 /** Lista de fornecedores elegíveis para pedir/registrar cotação deste pedido. */
-export function fornecedoresParaCotacaoPedido(fornecedores = [], categorias = [], tipoPedido) {
+export function fornecedoresParaCotacaoPedido(fornecedores = [], categorias = [], tipoPedido, pedido = null) {
+  const segmentoAlvo = pedido
+    ? segmentoEfetivoPedido(pedido, categorias)
+    : segmentoFornecedorDoTipoPedido(tipoPedido);
   return (fornecedores || []).filter((f) => (
-    fornecedorAtendeSegmentoPedido(f, categorias, tipoPedido)
+    fornecedorAtendeSegmentoPedido(f, categorias, tipoPedido, segmentoAlvo)
   ));
 }
 
@@ -385,6 +420,30 @@ export function categoriasDoSegmentoPedido(categorias = [], tipoPedido) {
   );
 }
 
+/**
+ * Categorias ao cadastrar item na edição do pedido.
+ * Com split: só a categoria da fatia (ex.: Manutenção).
+ */
+export function categoriasDoPedidoEdicao(categorias = [], pedido) {
+  if (!pedido?.grupo_split_id) {
+    return categoriasDoSegmentoPedido(categorias, pedido?.tipo);
+  }
+  const [chavePedido] = chaveSplitCategoriaPedido(
+    pedido.categoria_split_nome,
+    pedido.categoria_split_id,
+  );
+  const daFatia = (categorias || []).filter((cat) => {
+    const [chave] = chaveSplitCategoriaPedido(cat.nome, cat.id);
+    return chave === chavePedido;
+  });
+  if (daFatia.length) return daFatia;
+  // Fallback: categorias do segmento da fatia (cadastro ainda sem id no split).
+  const seg = segmentoEfetivoPedido(pedido, categorias);
+  return (categorias || []).filter(
+    (cat) => normalizarSegmentoCatalogo(cat?.segmento || SEGMENTO_CONSUMO) === seg,
+  );
+}
+
 /** Item do catálogo pode entrar neste tipo de pedido? */
 export function itemCatalogoCompativelComPedido(item, tipoPedido) {
   const t = String(tipoPedido || '').trim().toLowerCase();
@@ -395,6 +454,23 @@ export function itemCatalogoCompativelComPedido(item, tipoPedido) {
   if (segmento == null) return true;
   if (!item) return false;
   return normalizarSegmentoCatalogo(item.segmento || SEGMENTO_CONSUMO) === segmento;
+}
+
+/** Compatibilidade na edição: com split, a categoria da fatia manda. */
+export function itemCompativelComPedidoEdicao(item, pedido, categorias = []) {
+  if (!item) return false;
+  if (pedido?.grupo_split_id) {
+    const [chavePedido] = chaveSplitCategoriaPedido(
+      pedido.categoria_split_nome,
+      pedido.categoria_split_id,
+    );
+    const [chaveItem] = chaveSplitCategoriaPedido(item.categoria_nome, item.categoria_id);
+    if (chaveItem === chavePedido) return true;
+    // Item novo pode vir só com segmento; aceita se bater o segmento da fatia.
+    const segFatia = segmentoEfetivoPedido(pedido, categorias);
+    return normalizarSegmentoCatalogo(item.segmento || SEGMENTO_CONSUMO) === segFatia;
+  }
+  return itemCatalogoCompativelComPedido(item, pedido?.tipo);
 }
 
 export const BOTOES_NOVO_PEDIDO = [
@@ -477,15 +553,21 @@ export function chaveSplitCategoriaPedido(nomeCategoria, categoriaId = '') {
   return [`nome:${chaveNome}`, rotulo];
 }
 
-/** Itens do catálogo permitidos na edição de um pedido já separado por categoria. */
+/**
+ * Itens do catálogo permitidos na edição do pedido.
+ * Sem split: segmento do tipo (consumo → só consumo).
+ * Com split: só a categoria da fatia (Consumo · Manutenção → itens de Manutenção,
+ * inclusive segmento manutenção — não lista carne/higiene).
+ */
 export function itensConsumoDoSplitPedido(itens = [], pedido) {
-  const base = itensConsumoDoSegmentoPedido(itens, pedido?.tipo);
-  if (!pedido?.grupo_split_id) return base;
+  if (!pedido?.grupo_split_id) {
+    return itensConsumoDoSegmentoPedido(itens, pedido?.tipo);
+  }
   const [chavePedido] = chaveSplitCategoriaPedido(
     pedido.categoria_split_nome,
     pedido.categoria_split_id,
   );
-  return (base || []).filter((item) => {
+  return (itens || []).filter((item) => {
     const [chaveItem] = chaveSplitCategoriaPedido(item.categoria_nome, item.categoria_id);
     return chaveItem === chavePedido;
   });

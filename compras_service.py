@@ -1496,8 +1496,14 @@ async def _exigir_itens_catalogo_do_segmento_pedido(
     *,
     tipo_pedido: str,
     linhas: list[dict],
+    exigir_segmento_do_tipo: bool = True,
 ) -> None:
-    """Impede item sem categoria ou de outro segmento no pedido."""
+    """Impede item sem categoria ou de outro segmento no pedido.
+
+    Com pedido já fatiado por categoria (grupo_split), a checagem de segmento
+    pelo tipo fica desligada: a fatia (ex.: Consumo · Manutenção) já restringe
+    a categoria; itens de manutenção podem entrar nessa fatia.
+    """
     ids = [item.get("catalogo_item_id") for item in linhas if item.get("catalogo_item_id")]
     metas = await _meta_catalogo_por_ids(db, ids)
     alvo = segmento_do_tipo_pedido(tipo_pedido)
@@ -1515,7 +1521,7 @@ async def _exigir_itens_catalogo_do_segmento_pedido(
                     "Classifique-o antes de incluir no pedido."
                 ),
             )
-        if alvo is None:
+        if not exigir_segmento_do_tipo or alvo is None:
             continue
         seg = meta.get("segmento") or SEGMENTO_CONSUMO
         if item_catalogo_compativel_com_pedido(tipo_pedido=tipo_pedido, segmento_item=seg):
@@ -1647,7 +1653,10 @@ async def substituir_itens(
     ).scalars().all()
     snapshot_antes = [_snapshot_item_pedido(item) for item in atuais]
     await _exigir_itens_catalogo_do_segmento_pedido(
-        db, tipo_pedido=pedido.tipo or "", linhas=linhas,
+        db,
+        tipo_pedido=pedido.tipo or "",
+        linhas=linhas,
+        exigir_segmento_do_tipo=not bool(getattr(pedido, "grupo_split_id", None)),
     )
     catalogo = await _fator_catalogo_por_ids(
         db,
