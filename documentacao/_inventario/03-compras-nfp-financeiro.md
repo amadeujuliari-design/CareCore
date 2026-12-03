@@ -787,7 +787,7 @@ Botão: Gerar relatório
 | Campo | Notas |
 | --- | --- |
 | Competência * | obrigatório UI |
-| Agente · Origem · Exibição · CPF doador · Busca loja/CNPJ | Exibição: Agrupado por CNPJ · Sem agrupar (cada lançamento). CPF doador força visão sem agrupar e filtra valores do CPF na competência, combinável com os demais filtros. |
+| Agente · Origem · Exibição · CPF doador · Busca loja/CNPJ | Exibição: Agrupado por CNPJ · Sem agrupar (cada lançamento). CPF doador força visão sem agrupar e filtra valores do CPF na competência, combinável com os demais filtros. Com CPF, os cards do dashboard somem e entram totais do filtro (Total doações, Para a AEB, Para o captador). |
 
 Colunas: CNPJ · Loja · Captador · CPF doador · Doador automático · Captador vinculado · Origem · Fonte · Nº nota · Qtd · Retorno · Retorno loja · Retorno CPF · Agente · AEB
 

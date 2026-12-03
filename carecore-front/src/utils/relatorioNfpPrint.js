@@ -64,6 +64,7 @@ export async function imprimirRelatorioNfpRateioDetalhado({
 
   const logoRelatorioDataUrl = await obterLogoRelatorioDataUrl(identidadeRelatorio);
   const totais = relatorio?.totais || {};
+  const filtroCpf = Boolean(relatorio?.cpf || totais.escopo === 'cpf');
   const visaoTodos = !relatorio?.agente || Boolean(totais.visao_todos);
   const rotuloAgente = visaoTodos
     ? 'agentes'
@@ -72,6 +73,25 @@ export async function imprimirRelatorioNfpRateioDetalhado({
   const rotuloDoador = visaoTodos
     ? 'Doador AEB em lojas agentes'
     : `Doador AEB em lojas ${rotuloAgente}`;
+  const metricas = filtroCpf
+    ? [
+      { label: 'Total doações (retorno)', valor: moneyRelatorioNfp(totais.total_creditos) },
+      { label: 'Para a AEB', valor: moneyRelatorioNfp(totais.parte_aeb) },
+      { label: 'Para o captador', valor: moneyRelatorioNfp(totais.parte_agente) },
+      { label: 'Lançamentos', valor: `${totais.qtd_notas ?? dados.length}` },
+    ]
+    : [
+      { label: 'Bruto Lojas/CPFs', valor: moneyRelatorioNfp(totais.bruto_lojas_cpfs_agente) },
+      { label: 'Bruto Lojas', valor: moneyRelatorioNfp(totais.bruto_lojas_somente) },
+      { label: 'Bruto CPF', valor: moneyRelatorioNfp(totais.bruto_cpf_agente) },
+      { label: rotuloDoador, valor: moneyRelatorioNfp(totais.doador_aeb_loja_agente) },
+      { label: rotuloParte, valor: moneyRelatorioNfp(totais.parte_agente) },
+      {
+        label: 'Parte AEB',
+        valor: moneyRelatorioNfp(totais.parte_aeb_consolidada_agente ?? totais.parte_aeb),
+      },
+      { label: 'Linhas / notas', valor: `${totais.qtd_linhas ?? 0} / ${totais.qtd_notas ?? 0}` },
+    ];
 
   imprimirRelatorio({
     titulo: 'NFP – Rateio detalhado',
@@ -83,18 +103,7 @@ export async function imprimirRelatorioNfpRateioDetalhado({
       relatorio?.cpf ? `CPF: ${relatorio.cpf}` : null,
       relatorio?.busca ? `Busca: ${relatorio.busca}` : null,
     ].filter(Boolean).join(' · '),
-    metricas: [
-      { label: 'Bruto Lojas/CPFs', valor: moneyRelatorioNfp(totais.bruto_lojas_cpfs_agente) },
-      { label: 'Bruto Lojas', valor: moneyRelatorioNfp(totais.bruto_lojas_somente) },
-      { label: 'Bruto CPF', valor: moneyRelatorioNfp(totais.bruto_cpf_agente) },
-      { label: rotuloDoador, valor: moneyRelatorioNfp(totais.doador_aeb_loja_agente) },
-      { label: rotuloParte, valor: moneyRelatorioNfp(totais.parte_agente) },
-      {
-        label: 'Parte AEB',
-        valor: moneyRelatorioNfp(totais.parte_aeb_consolidada_agente ?? totais.parte_aeb),
-      },
-      { label: 'Linhas / notas', valor: `${totais.qtd_linhas ?? 0} / ${totais.qtd_notas ?? 0}` },
-    ],
+    metricas,
     colunas: COLUNAS_RATEIO_DETALHADO,
     dados,
     identidade: {

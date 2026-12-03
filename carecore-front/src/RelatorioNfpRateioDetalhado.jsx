@@ -196,6 +196,7 @@ export default function RelatorioNfpRateioDetalhado() {
   const totalPaginas = Number(pag.total_paginas || Math.max(1, Math.ceil(totalRegistros / PAGE_SIZE)));
   const modoAtual = relatorio?.modo || modo;
   const porNota = modoAtual === 'por_nota';
+  const filtroCpfAtivo = Boolean(relatorio?.cpf || totais.escopo === 'cpf');
   const visaoTodos = !agente || Boolean(totais.visao_todos);
   const rotuloAgente = visaoTodos
     ? 'agentes'
@@ -205,15 +206,23 @@ export default function RelatorioNfpRateioDetalhado() {
     ? 'Doador AEB em lojas agentes'
     : `Doador AEB em lojas ${rotuloAgente}`;
 
-  const cardsRetirada = [
-    ['Bruto Lojas/CPFs', moneyRelatorioNfp(totais.bruto_lojas_cpfs_agente)],
-    ['Bruto Lojas', moneyRelatorioNfp(totais.bruto_lojas_somente)],
-    ['Bruto CPF', moneyRelatorioNfp(totais.bruto_cpf_agente)],
-    [rotuloDoador, moneyRelatorioNfp(totais.doador_aeb_loja_agente)],
-    [rotuloParte, moneyRelatorioNfp(totais.parte_agente)],
-    ['Parte AEB', moneyRelatorioNfp(totais.parte_aeb_consolidada_agente ?? totais.parte_aeb)],
-    ['Linhas (página) / total', `${totais.qtd_linhas ?? 0} / ${totalRegistros || 0}`],
-  ];
+  const cardsRetirada = filtroCpfAtivo
+    ? [
+      ['Total doações (retorno)', moneyRelatorioNfp(totais.total_creditos)],
+      ['Para a AEB', moneyRelatorioNfp(totais.parte_aeb)],
+      ['Para o captador', moneyRelatorioNfp(totais.parte_agente)],
+      ['Lançamentos', `${totais.qtd_notas ?? totalRegistros ?? 0}`],
+      ['Doador automático (linhas)', `${totais.qtd_doador_automatico ?? 0}`],
+    ]
+    : [
+      ['Bruto Lojas/CPFs', moneyRelatorioNfp(totais.bruto_lojas_cpfs_agente)],
+      ['Bruto Lojas', moneyRelatorioNfp(totais.bruto_lojas_somente)],
+      ['Bruto CPF', moneyRelatorioNfp(totais.bruto_cpf_agente)],
+      [rotuloDoador, moneyRelatorioNfp(totais.doador_aeb_loja_agente)],
+      [rotuloParte, moneyRelatorioNfp(totais.parte_agente)],
+      ['Parte AEB', moneyRelatorioNfp(totais.parte_aeb_consolidada_agente ?? totais.parte_aeb)],
+      ['Linhas (página) / total', `${totais.qtd_linhas ?? 0} / ${totalRegistros || 0}`],
+    ];
 
   const exportarPlanilha = async () => {
     if (!relatorio) return;
@@ -455,7 +464,11 @@ export default function RelatorioNfpRateioDetalhado() {
                 {' '}
                 {totalRegistros.toLocaleString('pt-BR')}
                 {' '}
-                registros). Totais de retirada do dashboard são completos.
+                registros).
+                {' '}
+                {filtroCpfAtivo
+                  ? 'Os cards acima somam só este CPF no filtro (competência e demais filtros).'
+                  : 'Totais de retirada do dashboard são completos.'}
                 {' '}
                 Exportar planilha baixa o filtro inteiro em XLSX.
               </div>
@@ -468,13 +481,28 @@ export default function RelatorioNfpRateioDetalhado() {
                 ))}
               </div>
               <p className="mb-4 text-xs text-slate-500">
-                Totais de retirada iguais ao dashboard (competência + agente).
-                Origem/busca filtram a tabela.
-                {' '}
-                Exibição:
-                {' '}
-                {porNota ? 'sem agrupar (cada lançamento)' : 'agrupado por CNPJ'}
-                .
+                {filtroCpfAtivo ? (
+                  <>
+                    Consulta por CPF
+                    {relatorio?.cpf ? ` ${formatarCPF(relatorio.cpf)}` : ''}
+                    : o card
+                    {' '}
+                    <strong>Para a AEB</strong>
+                    {' '}
+                    é o valor doado/atribuído à AEB nesse filtro.
+                    Exibição: sem agrupar (cada lançamento).
+                  </>
+                ) : (
+                  <>
+                    Totais de retirada iguais ao dashboard (competência + agente).
+                    Origem/busca filtram a tabela.
+                    {' '}
+                    Exibição:
+                    {' '}
+                    {porNota ? 'sem agrupar (cada lançamento)' : 'agrupado por CNPJ'}
+                    .
+                  </>
+                )}
               </p>
 
               <section className="overflow-x-auto rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">

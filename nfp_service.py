@@ -2307,6 +2307,18 @@ async def relatorio_rateio_detalhado(
 
     linhas: list[dict] = []
     total_encontrado = 0
+    # Com CPF: soma o filtro inteiro (não só a página). Sem CPF: só a página
+    # (os cards de cima vêm do dashboard da competência).
+    totais_filtro = {
+        "total_creditos": 0.0,
+        "parte_agente": 0.0,
+        "parte_aeb": 0.0,
+        "retorno_loja": 0.0,
+        "retorno_cpf": 0.0,
+        "qtd_linhas_pagina": 0,
+        "qtd_notas": 0,
+        "qtd_doador_automatico": 0,
+    }
     async for item in _iter_linhas_rateio_detalhado(
         db,
         organizacao_id,
@@ -2319,48 +2331,63 @@ async def relatorio_rateio_detalhado(
     ):
         if offset_n <= total_encontrado < offset_n + limite_n:
             linhas.append(item)
+            totais_filtro["qtd_linhas_pagina"] += 1
+            if not cpf_sel:
+                totais_filtro["total_creditos"] += float(item.get("retorno") or 0)
+                totais_filtro["parte_agente"] += float(item.get("valor_agente") or 0)
+                totais_filtro["parte_aeb"] += float(item.get("valor_aeb") or 0)
+                totais_filtro["qtd_notas"] += int(item.get("qtd") or 0)
+        if cpf_sel:
+            totais_filtro["total_creditos"] += float(item.get("retorno") or 0)
+            totais_filtro["parte_agente"] += float(item.get("valor_agente") or 0)
+            totais_filtro["parte_aeb"] += float(item.get("valor_aeb") or 0)
+            totais_filtro["retorno_loja"] += float(item.get("retorno_loja") or 0)
+            totais_filtro["retorno_cpf"] += float(item.get("retorno_cpf") or 0)
+            totais_filtro["qtd_notas"] += int(item.get("qtd") or 0)
+            if item.get("doador_automatico"):
+                totais_filtro["qtd_doador_automatico"] += 1
         total_encontrado += 1
 
     truncado = (offset_n + len(linhas)) < total_encontrado or offset_n > 0
-
-    totais_filtro = {
-        "total_creditos": 0.0,
-        "parte_agente": 0.0,
-        "parte_aeb": 0.0,
-        "qtd_linhas": len(linhas),
-        "qtd_notas": 0,
-    }
-    for item in linhas:
-        totais_filtro["total_creditos"] += float(item.get("retorno") or 0)
-        totais_filtro["parte_agente"] += float(item.get("valor_agente") or 0)
-        totais_filtro["parte_aeb"] += float(item.get("valor_aeb") or 0)
-        totais_filtro["qtd_notas"] += int(item.get("qtd") or 0)
-
-    # Mesmos totais de retirada do dashboard (competencia + agente),
-    # independente de pagina/filtros de origem/busca na tabela.
-    dash = await resumo_dashboard(
-        db,
-        organizacao_id,
-        competencia=competencia,
-        agente=agente_sel or "TODOS",
-    )
-    rotulo_parte = agente_sel if agente_sel else "agentes"
     total_paginas = max(1, (total_encontrado + limite_n - 1) // limite_n) if limite_n else 1
-    totais = {
-        **totais_filtro,
-        "bruto_lojas_cpfs_agente": float(dash.get("bruto_lojas_cpfs_agente") or 0),
-        "bruto_lojas_somente": float(dash.get("bruto_lojas_somente") or 0),
-        "bruto_cpf_agente": float(dash.get("bruto_cpf_agente") or 0),
-        "doador_aeb_loja_agente": float(dash.get("doador_aeb_loja_agente") or 0),
-        "parte_agente": float(dash.get("parte_agente") or 0),
-        "parte_aeb": float(dash.get("parte_aeb_consolidada_agente") or 0),
-        "parte_aeb_consolidada_agente": float(dash.get("parte_aeb_consolidada_agente") or 0),
-        "bruto_lojas_agente": float(dash.get("bruto_lojas_agente") or 0),
-        "rotulo_parte_agente": rotulo_parte,
-        "visao_todos": bool(dash.get("visao_todos")),
-        "total_encontrado": total_encontrado,
-        "truncado": truncado and total_encontrado > len(linhas),
-    }
+    rotulo_parte = agente_sel if agente_sel else "agentes"
+
+    if cpf_sel:
+        totais = {
+            **totais_filtro,
+            "escopo": "cpf",
+            "qtd_linhas": totais_filtro["qtd_linhas_pagina"],
+            "rotulo_parte_agente": rotulo_parte,
+            "visao_todos": not bool(agente_sel),
+            "total_encontrado": total_encontrado,
+            "truncado": truncado and total_encontrado > len(linhas),
+        }
+    else:
+        # Mesmos totais de retirada do dashboard (competencia + agente),
+        # independente de pagina/filtros de origem/busca na tabela.
+        dash = await resumo_dashboard(
+            db,
+            organizacao_id,
+            competencia=competencia,
+            agente=agente_sel or "TODOS",
+        )
+        totais = {
+            **totais_filtro,
+            "escopo": "dashboard",
+            "qtd_linhas": totais_filtro["qtd_linhas_pagina"],
+            "bruto_lojas_cpfs_agente": float(dash.get("bruto_lojas_cpfs_agente") or 0),
+            "bruto_lojas_somente": float(dash.get("bruto_lojas_somente") or 0),
+            "bruto_cpf_agente": float(dash.get("bruto_cpf_agente") or 0),
+            "doador_aeb_loja_agente": float(dash.get("doador_aeb_loja_agente") or 0),
+            "parte_agente": float(dash.get("parte_agente") or 0),
+            "parte_aeb": float(dash.get("parte_aeb_consolidada_agente") or 0),
+            "parte_aeb_consolidada_agente": float(dash.get("parte_aeb_consolidada_agente") or 0),
+            "bruto_lojas_agente": float(dash.get("bruto_lojas_agente") or 0),
+            "rotulo_parte_agente": rotulo_parte,
+            "visao_todos": bool(dash.get("visao_todos")),
+            "total_encontrado": total_encontrado,
+            "truncado": truncado and total_encontrado > len(linhas),
+        }
 
     return {
         "competencia": competencia,
@@ -2406,20 +2433,6 @@ async def exportar_relatorio_rateio_detalhado_xlsx(
     if cpf_sel:
         modo_n = "por_nota"
 
-    dash = await resumo_dashboard(
-        db,
-        organizacao_id,
-        competencia=competencia,
-        agente=agente_sel or "TODOS",
-    )
-    visao_todos = bool(dash.get("visao_todos")) or not agente_sel
-    rotulo_agente = "agentes" if visao_todos else (agente_sel or "agente")
-    rotulo_parte = "Parte agentes" if visao_todos else f"Parte {rotulo_agente}"
-    rotulo_doador = (
-        "Doador AEB em lojas agentes"
-        if visao_todos
-        else f"Doador AEB em lojas {rotulo_agente}"
-    )
     modo_rotulo = "Sem agrupar (cada lancamento)" if modo_n == "por_nota" else "Agrupado por CNPJ"
     nome = (
         f"nfp_rateio_detalhado_{competencia}_"
@@ -2436,14 +2449,35 @@ async def exportar_relatorio_rateio_detalhado_xlsx(
     ws.append(["Busca", busca_txt or "—"])
     ws.append(["Exibicao", modo_rotulo])
     ws.append([])
-    ws.append(["Totais de retirada (dashboard)"])
-    ws.append(["Bruto Lojas/CPFs", float(dash.get("bruto_lojas_cpfs_agente") or 0)])
-    ws.append(["Bruto Lojas", float(dash.get("bruto_lojas_somente") or 0)])
-    ws.append(["Bruto CPF", float(dash.get("bruto_cpf_agente") or 0)])
-    ws.append([rotulo_doador, float(dash.get("doador_aeb_loja_agente") or 0)])
-    ws.append([rotulo_parte, float(dash.get("parte_agente") or 0)])
-    ws.append(["Parte AEB", float(dash.get("parte_aeb_consolidada_agente") or 0)])
-    ws.append([])
+
+    # Cabecalho de totais: com CPF usa soma do filtro; sem CPF, dashboard.
+    resumo_total_creditos = 0.0
+    resumo_parte_agente = 0.0
+    resumo_parte_aeb = 0.0
+    if not cpf_sel:
+        dash = await resumo_dashboard(
+            db,
+            organizacao_id,
+            competencia=competencia,
+            agente=agente_sel or "TODOS",
+        )
+        visao_todos = bool(dash.get("visao_todos")) or not agente_sel
+        rotulo_agente = "agentes" if visao_todos else (agente_sel or "agente")
+        rotulo_parte = "Parte agentes" if visao_todos else f"Parte {rotulo_agente}"
+        rotulo_doador = (
+            "Doador AEB em lojas agentes"
+            if visao_todos
+            else f"Doador AEB em lojas {rotulo_agente}"
+        )
+        ws.append(["Totais de retirada (dashboard)"])
+        ws.append(["Bruto Lojas/CPFs", float(dash.get("bruto_lojas_cpfs_agente") or 0)])
+        ws.append(["Bruto Lojas", float(dash.get("bruto_lojas_somente") or 0)])
+        ws.append(["Bruto CPF", float(dash.get("bruto_cpf_agente") or 0)])
+        ws.append([rotulo_doador, float(dash.get("doador_aeb_loja_agente") or 0)])
+        ws.append([rotulo_parte, float(dash.get("parte_agente") or 0)])
+        ws.append(["Parte AEB", float(dash.get("parte_aeb_consolidada_agente") or 0)])
+        ws.append([])
+
     ws.append(
         [
             "CNPJ",
@@ -2485,6 +2519,11 @@ async def exportar_relatorio_rateio_detalhado_xlsx(
         valor_agente = item.get("valor_agente")
         if valor_agente is None:
             valor_agente = item.get("valor_diego")
+        valor_aeb = float(item.get("valor_aeb") or 0)
+        if cpf_sel:
+            resumo_total_creditos += retorno
+            resumo_parte_agente += float(valor_agente or 0)
+            resumo_parte_aeb += valor_aeb
         ws.append(
             [
                 _celula_texto_xlsx(ws, formatar_cnpj(item.get("cnpj"))),
@@ -2501,7 +2540,7 @@ async def exportar_relatorio_rateio_detalhado_xlsx(
                 round(float(retorno_loja or 0), 2),
                 round(float(item.get("retorno_cpf") or 0), 2),
                 round(float(valor_agente or 0), 2),
-                round(float(item.get("valor_aeb") or 0), 2),
+                round(valor_aeb, 2),
                 round(float(item.get("final") or 0), 2),
                 item.get("competencia") or competencia,
             ]
@@ -2510,7 +2549,14 @@ async def exportar_relatorio_rateio_detalhado_xlsx(
             await asyncio.sleep(0)
 
     ws.append([])
-    ws.append(["Total de linhas", total])
+    if cpf_sel:
+        ws.append(["Totais do CPF filtrado"])
+        ws.append(["Total doações (retorno)", round(resumo_total_creditos, 2)])
+        ws.append(["Para a AEB", round(resumo_parte_aeb, 2)])
+        ws.append(["Para o captador", round(resumo_parte_agente, 2)])
+        ws.append(["Total de linhas", total])
+    else:
+        ws.append(["Total de linhas", total])
 
     buf = io.BytesIO()
     wb.save(buf)
