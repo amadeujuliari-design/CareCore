@@ -1133,6 +1133,7 @@ async def get_relatorio_rateio_detalhado(
     agente: Optional[str] = Query(None),
     origem: Optional[str] = Query(None),
     busca: Optional[str] = Query(None),
+    cpf: Optional[str] = Query(None, description="Filtra lançamentos do CPF doador (força visão por nota)"),
     modo: str = Query("agrupado", description="agrupado | por_nota"),
     limite: int = Query(100, ge=1, le=50000),
     offset: int = Query(0, ge=0),
@@ -1149,6 +1150,7 @@ async def get_relatorio_rateio_detalhado(
             agente=agente,
             origem=origem,
             busca=busca,
+            cpf=cpf,
             modo=modo,
             limite=limite,
             offset=offset,
@@ -1164,6 +1166,7 @@ async def exportar_relatorio_rateio_detalhado(
     agente: Optional[str] = Query(None),
     origem: Optional[str] = Query(None),
     busca: Optional[str] = Query(None),
+    cpf: Optional[str] = Query(None, description="Filtra lançamentos do CPF doador (força visão por nota)"),
     modo: str = Query("agrupado", description="agrupado | por_nota"),
     db: AsyncSession = Depends(get_db),
     usuario_atual: dict = Depends(get_usuario_logado),
@@ -1178,6 +1181,7 @@ async def exportar_relatorio_rateio_detalhado(
             agente=agente,
             origem=origem,
             busca=busca,
+            cpf=cpf,
             modo=modo,
         )
     except ValueError as exc:

@@ -39,6 +39,7 @@ from nfp_utils import (
     cpf_valido,
     decidir_origem_rateio_credito,
     formatar_cnpj,
+    formatar_cpf,
     limpar_documento,
     limpar_nota,
     nome_eh_generico,
@@ -2059,6 +2060,8 @@ def _classificar_credito_sefaz(
         "origem": origem,
         "numero_nota": numero or None,
         "cpf_doador": cpf_doador or None,
+        "doador_automatico": bool(eh_auto),
+        "captador_vinculado": captador_cpf or None,
         "fonte": fonte,
         "retorno_centavos": retorno_c,
         "retorno_loja_centavos": retorno_loja_c,
@@ -2077,6 +2080,8 @@ def _linha_passa_filtros_rateio(
     agente_sel: str,
     origem_sel: str,
     busca: str,
+    cpf_doador: Optional[str] = None,
+    cpf_sel: str = "",
 ) -> bool:
     origem_n = normalizar_agente_captacao(origem)
     captador_n = normalizar_agente_captacao(captador)
@@ -2086,6 +2091,10 @@ def _linha_passa_filtros_rateio(
             return False
     if origem_sel and origem_n != origem_sel:
         return False
+    if cpf_sel:
+        cpf_linha = limpar_documento(cpf_doador)
+        if not cpf_linha or cpf_sel not in cpf_linha:
+            return False
     if busca:
         termo = busca.strip().lower()
         digitos = limpar_documento(termo)
@@ -2127,6 +2136,10 @@ def _csv_celula(valor: Any) -> str:
     return texto
 
 
+def _rotulo_doador_automatico(valor) -> str:
+    return "Sim" if bool(valor) else "Não"
+
+
 async def _iter_linhas_rateio_detalhado(
     db: AsyncSession,
     organizacao_id: str,
@@ -2135,9 +2148,12 @@ async def _iter_linhas_rateio_detalhado(
     origem_sel: str,
     busca_txt: str,
     modo_n: str,
+    cpf_sel: str = "",
 ):
     """Gera linhas filtradas sem materializar a lista inteira na memoria."""
-    if modo_n == "por_nota":
+    # Consulta por CPF exige classificação por nota (CPF vem da doação automática).
+    usar_por_nota = modo_n == "por_nota" or bool(cpf_sel)
+    if usar_por_nota:
         mapas = await _mapas_classificacao_rateio(db, organizacao_id, competencia)
         sefaz = (
             await db.execute(
@@ -2166,6 +2182,8 @@ async def _iter_linhas_rateio_detalhado(
                 agente_sel=agente_sel,
                 origem_sel=origem_sel,
                 busca=busca_txt,
+                cpf_doador=classif.get("cpf_doador"),
+                cpf_sel=cpf_sel,
             ):
                 continue
 
@@ -2180,6 +2198,8 @@ async def _iter_linhas_rateio_detalhado(
                 "origem": classif["origem"],
                 "numero_nota": classif["numero_nota"],
                 "cpf_doador": classif["cpf_doador"],
+                "doador_automatico": bool(classif.get("doador_automatico")),
+                "captador_vinculado": classif.get("captador_vinculado"),
                 "qtd": 1,
                 "retorno": retorno,
                 "retorno_loja": centavos_para_float(classif["retorno_loja_centavos"]),
@@ -2232,6 +2252,7 @@ async def _iter_linhas_rateio_detalhado(
             cpf_restante_por_cnpj=cpf_restante,
             cnpj=r.cnpj,
         )
+        origem_n = normalizar_agente_captacao(r.origem)
         yield {
             "id": r.id,
             "cnpj": r.cnpj,
@@ -2240,6 +2261,8 @@ async def _iter_linhas_rateio_detalhado(
             "origem": r.origem,
             "numero_nota": None,
             "cpf_doador": None,
+            "doador_automatico": bool(origem_n.startswith("DOADOR_AUTOMATICO")),
+            "captador_vinculado": None,
             "qtd": qtd,
             "retorno": retorno,
             "retorno_loja": centavos_para_float(int(partes["retorno_loja_centavos"])),
@@ -2260,6 +2283,7 @@ async def relatorio_rateio_detalhado(
     agente: Optional[str] = None,
     origem: Optional[str] = None,
     busca: Optional[str] = None,
+    cpf: Optional[str] = None,
     limite: int = 100,
     offset: int = 0,
     modo: str = "agrupado",
@@ -2272,6 +2296,10 @@ async def relatorio_rateio_detalhado(
     agente_sel = normalizar_agente_captacao(agente)
     origem_sel = normalizar_agente_captacao(origem)
     busca_txt = (busca or "").strip()
+    cpf_sel = limpar_documento(cpf)
+    if cpf_sel:
+        # CPF só existe por lançamento; força visão sem agrupar.
+        modo_n = "por_nota"
     offset_n = max(0, int(offset or 0))
     # UI: ate 5k/pagina; exportacao: ate 50k por lote (legado; preferir endpoint /exportar).
     limite_cap = 50000 if exportacao else 5000
@@ -2287,6 +2315,7 @@ async def relatorio_rateio_detalhado(
         origem_sel=origem_sel,
         busca_txt=busca_txt,
         modo_n=modo_n,
+        cpf_sel=cpf_sel,
     ):
         if offset_n <= total_encontrado < offset_n + limite_n:
             linhas.append(item)
@@ -2338,6 +2367,7 @@ async def relatorio_rateio_detalhado(
         "agente": agente_sel or None,
         "origem": origem_sel or None,
         "busca": busca_txt or None,
+        "cpf": cpf_sel or None,
         "modo": modo_n,
         "totais": totais,
         "linhas": linhas,
@@ -2358,6 +2388,7 @@ async def exportar_relatorio_rateio_detalhado_xlsx(
     agente: Optional[str] = None,
     origem: Optional[str] = None,
     busca: Optional[str] = None,
+    cpf: Optional[str] = None,
     modo: str = "agrupado",
 ) -> tuple[str, bytes]:
     """
@@ -2371,6 +2402,9 @@ async def exportar_relatorio_rateio_detalhado_xlsx(
     agente_sel = normalizar_agente_captacao(agente)
     origem_sel = normalizar_agente_captacao(origem)
     busca_txt = (busca or "").strip()
+    cpf_sel = limpar_documento(cpf)
+    if cpf_sel:
+        modo_n = "por_nota"
 
     dash = await resumo_dashboard(
         db,
@@ -2398,6 +2432,7 @@ async def exportar_relatorio_rateio_detalhado_xlsx(
     ws.append(["Competencia", competencia])
     ws.append(["Agente", agente_sel or "Todos"])
     ws.append(["Origem", _rotulo_origem_rateio(origem_sel) if origem_sel else "Todas"])
+    ws.append(["CPF", formatar_cpf(cpf_sel) if cpf_sel else "—"])
     ws.append(["Busca", busca_txt or "—"])
     ws.append(["Exibicao", modo_rotulo])
     ws.append([])
@@ -2414,6 +2449,9 @@ async def exportar_relatorio_rateio_detalhado_xlsx(
             "CNPJ",
             "Loja",
             "Captador",
+            "CPF doador",
+            "Doador automático",
+            "Captador vinculado",
             "Origem",
             "Fonte",
             "Numero nota",
@@ -2437,6 +2475,7 @@ async def exportar_relatorio_rateio_detalhado_xlsx(
         origem_sel=origem_sel,
         busca_txt=busca_txt,
         modo_n=modo_n,
+        cpf_sel=cpf_sel,
     ):
         total += 1
         retorno = float(item.get("retorno") or 0)
@@ -2451,6 +2490,9 @@ async def exportar_relatorio_rateio_detalhado_xlsx(
                 _celula_texto_xlsx(ws, formatar_cnpj(item.get("cnpj"))),
                 item.get("loja") or "",
                 item.get("captador") or "",
+                _celula_texto_xlsx(ws, formatar_cpf(item.get("cpf_doador"))),
+                _rotulo_doador_automatico(item.get("doador_automatico")),
+                item.get("captador_vinculado") or "",
                 _rotulo_origem_rateio(item.get("origem")),
                 item.get("fonte") or "",
                 _celula_texto_xlsx(ws, item.get("numero_nota") or ""),

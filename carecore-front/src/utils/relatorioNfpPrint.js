@@ -80,6 +80,7 @@ export async function imprimirRelatorioNfpRateioDetalhado({
       relatorio?.agente ? `Agente: ${relatorio.agente}` : 'Agente: todos',
       relatorio?.modo === 'por_nota' ? 'Exibição: sem agrupar' : 'Exibição: agrupado',
       relatorio?.origem ? `Origem: ${relatorio.origem}` : null,
+      relatorio?.cpf ? `CPF: ${relatorio.cpf}` : null,
       relatorio?.busca ? `Busca: ${relatorio.busca}` : null,
     ].filter(Boolean).join(' · '),
     metricas: [

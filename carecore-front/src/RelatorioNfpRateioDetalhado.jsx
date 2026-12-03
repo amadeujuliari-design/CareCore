@@ -21,6 +21,7 @@ import {
 import { nfpVoltarPara, nfpVoltarState } from './utils/nfpNavegacaoUtils';
 import { buscarIdentidadeRelatoriosOrganizacao } from './utils/relatorioIdentidadePrint';
 import { formatarCNPJ } from './utils/nfpCadastroUtils';
+import { formatarCPF, limparMascara } from './utils/usuariosUtils';
 import { imprimirRelatorioNfpRateioDetalhado } from './utils/relatorioNfpPrint';
 import { moneyRelatorioNfp, rotuloOrigemRateio } from './utils/relatorioNfpUtils';
 
@@ -100,6 +101,7 @@ export default function RelatorioNfpRateioDetalhado() {
   const [agente, setAgente] = useState('');
   const [origem, setOrigem] = useState('');
   const [busca, setBusca] = useState('');
+  const [cpf, setCpf] = useState('');
   const [modo, setModo] = useState('agrupado');
   const [pagina, setPagina] = useState(1);
   const [agentes, setAgentes] = useState([]);
@@ -147,13 +149,16 @@ export default function RelatorioNfpRateioDetalhado() {
     };
   }, [agente, competencia]);
 
+  const cpfDigitos = useMemo(() => limparMascara(cpf), [cpf]);
+
   const paramsBase = useMemo(() => ({
     competencia,
     agente: agente || undefined,
     origem: origem || undefined,
     busca: busca || undefined,
-    modo,
-  }), [agente, busca, competencia, modo, origem]);
+    cpf: cpfDigitos || undefined,
+    modo: cpfDigitos ? 'por_nota' : modo,
+  }), [agente, busca, competencia, cpfDigitos, modo, origem]);
 
   const carregarPagina = useCallback(async (novaPagina, { inicial = false } = {}) => {
     if (!competencia) {
@@ -324,7 +329,7 @@ export default function RelatorioNfpRateioDetalhado() {
           )}
 
           <section className="mb-5 rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               <label className="text-sm text-slate-700">
                 <span className="mb-1 block text-xs font-semibold text-slate-600">Competência *</span>
                 <input
@@ -363,17 +368,32 @@ export default function RelatorioNfpRateioDetalhado() {
               <label className="text-sm text-slate-700">
                 <span className="mb-1 block text-xs font-semibold text-slate-600">Exibição</span>
                 <select
-                  value={modo}
+                  value={cpfDigitos ? 'por_nota' : modo}
+                  disabled={Boolean(cpfDigitos)}
                   onChange={(e) => {
                     setModo(e.target.value);
                     setRelatorio(null);
                     setPagina(1);
                   }}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-50"
                 >
                   <option value="agrupado">Agrupado por CNPJ</option>
                   <option value="por_nota">Sem agrupar (cada lançamento)</option>
                 </select>
+              </label>
+              <label className="text-sm text-slate-700">
+                <span className="mb-1 block text-xs font-semibold text-slate-600">CPF doador</span>
+                <input
+                  value={cpf}
+                  onChange={(e) => {
+                    setCpf(formatarCPF(e.target.value));
+                    setRelatorio(null);
+                    setPagina(1);
+                  }}
+                  placeholder="000.000.000-00"
+                  inputMode="numeric"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                />
               </label>
               <label className="text-sm text-slate-700">
                 <span className="mb-1 block text-xs font-semibold text-slate-600">Busca loja/CNPJ</span>
@@ -389,7 +409,12 @@ export default function RelatorioNfpRateioDetalhado() {
                 Nenhuma origem encontrada nesta competência (é preciso ter rateio calculado).
               </p>
             ) : null}
-            {modo === 'por_nota' ? (
+            {cpfDigitos ? (
+              <p className="mt-3 text-xs text-slate-500">
+                Consulta por CPF usa lançamentos sem agrupar e mostra se o doador é automático
+                e a qual captador o CPF está vinculado. Combina com competência, agente, origem e busca.
+              </p>
+            ) : modo === 'por_nota' ? (
               <p className="mt-3 text-xs text-slate-500">
                 Sem agrupar: cada crédito SEFAZ vira uma linha. A tela pagina de
                 {' '}
@@ -407,7 +432,7 @@ export default function RelatorioNfpRateioDetalhado() {
               </p>
             ) : (
               <p className="mt-3 text-xs text-slate-500">
-                Agrupado: soma as notas do mesmo CNPJ/origem. Para ver cada lançamento, use Sem agrupar.
+                Agrupado: soma as notas do mesmo CNPJ/origem. Para ver cada lançamento ou filtrar por CPF, use Sem agrupar / CPF doador.
               </p>
             )}
           </section>
@@ -459,6 +484,9 @@ export default function RelatorioNfpRateioDetalhado() {
                       <th className="px-2 py-2">CNPJ</th>
                       <th className="px-2 py-2">Loja</th>
                       <th className="px-2 py-2">Captador</th>
+                      <th className="px-2 py-2">CPF doador</th>
+                      <th className="px-2 py-2">Doador automático</th>
+                      <th className="px-2 py-2">Captador vinculado</th>
                       <th className="px-2 py-2">Origem</th>
                       <th className="px-2 py-2">Fonte</th>
                       <th className="px-2 py-2">Nº nota</th>
@@ -476,6 +504,9 @@ export default function RelatorioNfpRateioDetalhado() {
                         <td className="px-2 py-2">{formatarCNPJ(item.cnpj)}</td>
                         <td className="px-2 py-2">{item.loja || '—'}</td>
                         <td className="px-2 py-2">{item.captador || '—'}</td>
+                        <td className="px-2 py-2">{item.cpf_doador ? formatarCPF(item.cpf_doador) : '—'}</td>
+                        <td className="px-2 py-2">{item.doador_automatico ? 'Sim' : 'Não'}</td>
+                        <td className="px-2 py-2">{item.captador_vinculado || '—'}</td>
                         <td className="px-2 py-2">{rotuloOrigemRateio(item.origem)}</td>
                         <td className="px-2 py-2">{item.fonte || '—'}</td>
                         <td className="px-2 py-2">{item.numero_nota || '—'}</td>
@@ -489,7 +520,7 @@ export default function RelatorioNfpRateioDetalhado() {
                     ))}
                     {!linhas.length && (
                       <tr>
-                        <td colSpan={12} className="px-2 py-8 text-center text-slate-500">
+                        <td colSpan={15} className="px-2 py-8 text-center text-slate-500">
                           Sem linhas de rateio para o filtro informado.
                         </td>
                       </tr>

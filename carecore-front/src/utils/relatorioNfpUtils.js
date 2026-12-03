@@ -24,7 +24,7 @@ export const NFP_RELATORIOS_CATALOGO = [
     id: 'rateio-detalhado',
     path: '/nfp/relatorios/rateio-detalhado',
     titulo: 'Rateio detalhado',
-    descricao: 'Linhas por CNPJ, loja e origem na competência selecionada.',
+    descricao: 'Linhas por CNPJ/loja/origem, com filtro por CPF doador, doador automático e captador vinculado.',
     tipo: 'Analítico',
   },
 ];
@@ -77,6 +77,9 @@ export const COLUNAS_RATEIO_DETALHADO = [
   'CNPJ',
   'Loja',
   'Captador',
+  'CPF doador',
+  'Doador automático',
+  'Captador vinculado',
   'Origem',
   'Fonte',
   'Número nota',
@@ -89,6 +92,16 @@ export const COLUNAS_RATEIO_DETALHADO = [
   'Final',
   'Competência',
 ];
+
+function formatarCpfExportacao(valor) {
+  const digitos = String(valor || '').replace(/\D/g, '');
+  if (digitos.length !== 11) return digitos;
+  return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
+}
+
+function rotuloDoadorAutomatico(valor) {
+  return valor ? 'Sim' : 'Não';
+}
 
 export function montarExportacaoRateioConsolidadoComp(relatorio) {
   return (relatorio?.por_competencia || []).map((item) => ({
@@ -124,6 +137,9 @@ export function montarExportacaoRateioDetalhado(relatorio) {
     CNPJ: item.cnpj ? formatarCnpjExportacao(item.cnpj) : '',
     Loja: item.loja || '',
     Captador: item.captador || '',
+    'CPF doador': item.cpf_doador ? formatarCpfExportacao(item.cpf_doador) : '',
+    'Doador automático': rotuloDoadorAutomatico(item.doador_automatico),
+    'Captador vinculado': item.captador_vinculado || '',
     Origem: rotuloOrigemRateio(item.origem),
     Fonte: item.fonte || '—',
     'Número nota': item.numero_nota || '',
@@ -144,6 +160,9 @@ export function montarExportacaoRateioDetalhadoXlsx(relatorio) {
     CNPJ: item.cnpj ? formatarCnpjExportacao(item.cnpj) : '',
     Loja: item.loja || '',
     Captador: item.captador || '',
+    'CPF doador': item.cpf_doador ? formatarCpfExportacao(item.cpf_doador) : '',
+    'Doador automático': rotuloDoadorAutomatico(item.doador_automatico),
+    'Captador vinculado': item.captador_vinculado || '',
     Origem: rotuloOrigemRateio(item.origem),
     Fonte: item.fonte || '',
     'Número nota': item.numero_nota || '',
