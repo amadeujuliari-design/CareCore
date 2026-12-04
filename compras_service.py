@@ -55,7 +55,12 @@ from compras_regras import (
     STATUS_RASCUNHO,
     STATUS_AGUARDANDO_NF,
     STATUS_AGUARDANDO_ASSINATURA_NF,
+    STATUS_AGUARDANDO_PAGAMENTO,
     STATUS_OCULTOS_LISTA_SEDE,
+    EMERGENCIA_FORMAS_PAGAMENTO,
+    EMERGENCIA_PAGAMENTO_PEDIDO,
+    normalizar_emergencia_forma_pagamento,
+    emergencia_pagamento_pelo_pedido,
     STATUS_RECEBIDO,
     STATUS_IMPRIMIR_NF,
     STATUS_REPROVADO,
@@ -617,6 +622,16 @@ async def serializar_pedido(
         "fornecedor_pedido_nome": getattr(pedido, "fornecedor_pedido_nome", None),
         "fornecedor_pedido_info": getattr(pedido, "fornecedor_pedido_info", None),
         "destino_compras": getattr(pedido, "destino_compras", None),
+        "emergencia_forma_pagamento": (
+            normalizar_emergencia_forma_pagamento(
+                getattr(pedido, "emergencia_forma_pagamento", None)
+            )
+            if tipo_eh_emergencia(pedido.tipo)
+            else None
+        ),
+        "emergencia_pagamento_pelo_pedido": (
+            tipo_eh_emergencia(pedido.tipo) and emergencia_pagamento_pelo_pedido(pedido)
+        ),
         "segue_infraestrutura": pedido_segue_infraestrutura(
             pedido.tipo,
             getattr(pedido, "destino_compras", None),
@@ -1256,7 +1271,21 @@ async def criar_pedido(
         para_rascunho=True,
     )
 
-    status_inicial = STATUS_AGUARDANDO_NF if tipo_eh_emergencia(tipo) else STATUS_RASCUNHO
+    forma_emergencia = None
+    if tipo_eh_emergencia(tipo):
+        bruto_forma = (payload.get("emergencia_forma_pagamento") or "").strip().lower()
+        if bruto_forma not in EMERGENCIA_FORMAS_PAGAMENTO:
+            raise HTTPException(
+                status_code=400,
+                detail="Escolha se o pagamento será pelo pedido ou pela nota fiscal.",
+            )
+        forma_emergencia = normalizar_emergencia_forma_pagamento(bruto_forma)
+        if forma_emergencia == EMERGENCIA_PAGAMENTO_PEDIDO:
+            status_inicial = STATUS_AGUARDANDO_PAGAMENTO
+        else:
+            status_inicial = STATUS_AGUARDANDO_NF
+    else:
+        status_inicial = STATUS_RASCUNHO
     pedido = ComprasPedidoDB(
         organizacao_id=_org_id(usuario),
         instituicao_id=instituicao_id,
@@ -1269,6 +1298,7 @@ async def criar_pedido(
         criado_por_id=_uid(usuario),
         data_envio_prevista=data_prevista if tipo == TIPO_CONSUMO else None,
         envio_automatico=bool(payload.get("envio_automatico")) if tipo == TIPO_CONSUMO else False,
+        emergencia_forma_pagamento=forma_emergencia,
     )
     _aplicar_cabecalho_cotacao_projeto(pedido, payload, obrigatorio=tipo_eh_cotacao_projeto(tipo))
     segue_infra = pedido_segue_infraestrutura(tipo, payload.get("destino_compras"))
@@ -1329,7 +1359,29 @@ async def criar_pedido(
             )
         )
     if tipo_eh_emergencia(tipo):
-        texto_criacao = "Pedido de emergência criado. Aguardando nota fiscal."
+        if forma_emergencia == EMERGENCIA_PAGAMENTO_PEDIDO:
+            from compras_pedido_fluxo import gerar_pedido_compra
+
+            await gerar_pedido_compra(
+                db,
+                usuario,
+                pedido,
+                fornecedor_nome=pedido.fornecedor_pedido_nome,
+            )
+            destino = getattr(pedido, "destino_compras", None)
+            fila = (
+                "Suprimentos"
+                if not pedido_segue_infraestrutura(tipo, destino)
+                else "Infraestrutura"
+            )
+            texto_criacao = (
+                f"Emergência com pagamento pelo pedido. PDF gerado e enviado à fila A pagar ({fila}). "
+                "Anexe o documento de pagamento (boleto, PIX ou instrução) se houver."
+            )
+        else:
+            texto_criacao = (
+                "Emergência com pagamento pela nota fiscal. Aguardando nota fiscal."
+            )
     else:
         texto_criacao = "Rascunho criado."
     await registrar_evento_pedido(

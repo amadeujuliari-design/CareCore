@@ -25,6 +25,8 @@ import {
   sugerirFornecedoresBusca,
   tipoEhCotacaoSede,
   tipoEhEmergencia,
+  emergenciaPagamentoPeloPedido,
+  rotuloEmergenciaFormaPagamento,
   tipoExigeJanela,
   tipoPulaAprovacaoSede,
   tipoPulaOrcamento,
@@ -499,6 +501,33 @@ describe('pedidoPodeCorrigirNf', () => {
       pedidoPodeCorrigirNf({ tipo: 'emergencia', status: 'aguardando_nf' }),
       true,
     );
+  });
+});
+
+describe('emergenciaPagamentoPeloPedido', () => {
+  it('reconhece forma pedido e legado pela NF', () => {
+    assert.equal(
+      emergenciaPagamentoPeloPedido({ tipo: 'emergencia', emergencia_forma_pagamento: 'pedido' }),
+      true,
+    );
+    assert.equal(
+      emergenciaPagamentoPeloPedido({ tipo: 'emergencia', emergencia_pagamento_pelo_pedido: true }),
+      true,
+    );
+    assert.equal(
+      emergenciaPagamentoPeloPedido({ tipo: 'emergencia', emergencia_forma_pagamento: 'nota_fiscal' }),
+      false,
+    );
+    assert.equal(
+      emergenciaPagamentoPeloPedido({ tipo: 'emergencia' }),
+      false,
+    );
+    assert.equal(
+      emergenciaPagamentoPeloPedido({ tipo: 'imobilizado', emergencia_forma_pagamento: 'pedido' }),
+      false,
+    );
+    assert.equal(rotuloEmergenciaFormaPagamento('pedido'), 'Pelo pedido');
+    assert.equal(rotuloEmergenciaFormaPagamento('nota_fiscal'), 'Pela nota fiscal');
   });
 });
 

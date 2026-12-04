@@ -40,12 +40,22 @@ CLASSE_DOC_BOLETO = "boleto"
 CLASSE_DOC_NOTA = "nota_fiscal"
 CLASSE_DOC_RELACIONADO = "relacionado"
 CLASSE_DOC_COMPROVANTE = "comprovante"
+CLASSE_DOC_DOCUMENTO_PAGAMENTO = "documento_pagamento"
 CLASSES_DOCUMENTO_PEDIDO = (
     CLASSE_DOC_CONTRATO,
     CLASSE_DOC_BOLETO,
     CLASSE_DOC_NOTA,
     CLASSE_DOC_RELACIONADO,
     CLASSE_DOC_COMPROVANTE,
+    CLASSE_DOC_DOCUMENTO_PAGAMENTO,
+)
+
+# Emergência: pagamento antecipado pelo PDF do pedido, ou pela NF na fila A pagar.
+EMERGENCIA_PAGAMENTO_PEDIDO = "pedido"
+EMERGENCIA_PAGAMENTO_NOTA_FISCAL = "nota_fiscal"
+EMERGENCIA_FORMAS_PAGAMENTO = (
+    EMERGENCIA_PAGAMENTO_PEDIDO,
+    EMERGENCIA_PAGAMENTO_NOTA_FISCAL,
 )
 # Boleto continua exigindo assinatura na anexação. NF do projeto pode anexar sem assinar.
 CLASSES_DOCUMENTO_EXIGEM_ASSINATURA = frozenset({CLASSE_DOC_BOLETO})
@@ -1403,6 +1413,29 @@ def tipo_pula_aprovacao_sede(tipo: Optional[str]) -> bool:
 
 def tipo_eh_emergencia(tipo: Optional[str]) -> bool:
     return (tipo or "").strip().lower() == TIPO_EMERGENCIA
+
+
+def normalizar_emergencia_forma_pagamento(valor: Optional[str]) -> str:
+    """Forma de pagamento da emergência. Legado sem valor = pela nota fiscal."""
+    bruto = (valor or "").strip().lower()
+    if bruto in EMERGENCIA_FORMAS_PAGAMENTO:
+        return bruto
+    return EMERGENCIA_PAGAMENTO_NOTA_FISCAL
+
+
+def emergencia_pagamento_pelo_pedido(pedido_ou_forma) -> bool:
+    """True quando a emergência paga pelo PDF do pedido (fila A pagar antes da NF)."""
+    if pedido_ou_forma is None:
+        return False
+    if isinstance(pedido_ou_forma, str):
+        forma = pedido_ou_forma
+    else:
+        forma = getattr(pedido_ou_forma, "emergencia_forma_pagamento", None)
+    return normalizar_emergencia_forma_pagamento(forma) == EMERGENCIA_PAGAMENTO_PEDIDO
+
+
+def emergencia_pagamento_pela_nf(pedido_ou_forma) -> bool:
+    return not emergencia_pagamento_pelo_pedido(pedido_ou_forma)
 
 
 def tipo_pula_orcamento(tipo: Optional[str]) -> bool:

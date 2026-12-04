@@ -35,6 +35,18 @@ describe('documentosAnexadosDoPedido', () => {
     assert.equal(itens.find((i) => i.classe === 'comprovante').parcela, 2);
     assert.equal(itens.find((i) => i.classe === 'relacionado').parcela, 0);
   });
+
+  it('inclui documento de pagamento da emergência', () => {
+    const itens = documentosAnexadosDoPedido({
+      anexos: [
+        { id: 'a-doc', nome_arquivo: 'pix.pdf', classe_documento: 'documento_pagamento' },
+      ],
+      notas_fiscais: [],
+    });
+    assert.equal(itens.length, 1);
+    assert.equal(itens[0].classe, 'documento_pagamento');
+    assert.equal(itens[0].nomeArquivo, 'pix.pdf');
+  });
 });
 
 describe('agruparDocumentosAnexadosPedido', () => {

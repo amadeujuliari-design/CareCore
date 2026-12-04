@@ -124,9 +124,11 @@ from compras_regras import (
     CLASSE_DOC_BOLETO,
     CLASSE_DOC_COMPROVANTE,
     CLASSE_DOC_CONTRATO,
+    CLASSE_DOC_DOCUMENTO_PAGAMENTO,
     CLASSE_DOC_NOTA,
     CLASSE_DOC_RELACIONADO,
     CLASSES_DOCUMENTO_EXIGEM_ASSINATURA,
+    emergencia_pagamento_pelo_pedido,
     normalizar_qtd_parcelas_pagamento,
     pagamento_infra_completo,
     parcela_conta_como_paga,
@@ -1247,9 +1249,15 @@ async def upload_anexo_pedido(
                     status_code=400,
                     detail="Já existe contrato neste pedido. Exclua o atual antes de anexar outro.",
                 )
-        elif classe in {CLASSE_DOC_RELACIONADO, CLASSE_DOC_BOLETO, CLASSE_DOC_NOTA, CLASSE_DOC_COMPROVANTE}:
+        elif classe in {
+            CLASSE_DOC_RELACIONADO,
+            CLASSE_DOC_BOLETO,
+            CLASSE_DOC_NOTA,
+            CLASSE_DOC_COMPROVANTE,
+            CLASSE_DOC_DOCUMENTO_PAGAMENTO,
+        }:
             await exigir_documentos_finais_infra(db, pedido)
-            if classe != CLASSE_DOC_RELACIONADO:
+            if classe not in {CLASSE_DOC_RELACIONADO, CLASSE_DOC_DOCUMENTO_PAGAMENTO}:
                 parcela_numero = _exigir_parcela_infra(pedido, {"parcela_numero": parcela_numero})
 
     if conteudo is None:
@@ -1299,19 +1307,20 @@ async def upload_anexo_pedido(
     if substituir_anexo_id and anterior:
         anterior.substituido_por_id = anexo.id
 
+    classe_evt = (classe_documento or "").strip().lower()
+    if (etapa_contrato or "") == ETAPA_CONTRATO_ASSINADO:
+        texto_anexo = f"Contrato assinado ({nome_original})."
+    elif classe_evt == CLASSE_DOC_CONTRATO:
+        texto_anexo = f"Contrato anexado ({nome_original}). Aguardando revisão da Infraestrutura."
+    elif classe_evt == CLASSE_DOC_DOCUMENTO_PAGAMENTO:
+        texto_anexo = f"Documento de pagamento anexado ({nome_original})."
+    else:
+        texto_anexo = f"Arquivo anexado com sucesso ({tipo}: {nome_original}). Aguardando ok."
     await registrar_evento_pedido(
         db,
         pedido_id=pedido.id,
         tipo=TIPO_EVENTO_ANEXO,
-        texto=(
-            f"Contrato assinado ({nome_original})."
-            if (etapa_contrato or "") == ETAPA_CONTRATO_ASSINADO
-            else (
-                f"Contrato anexado ({nome_original}). Aguardando revisão da Infraestrutura."
-                if (classe_documento or "").strip().lower() == CLASSE_DOC_CONTRATO
-                else f"Arquivo anexado com sucesso ({tipo}: {nome_original}). Aguardando ok."
-            )
-        ),
+        texto=texto_anexo,
         usuario_id=_uid(usuario),
         anexo_id=anexo.id,
         cotacao_id=cotacao_id,
@@ -1953,7 +1962,22 @@ async def gerar_pedido_compra(
     *,
     fornecedor_nome: Optional[str] = None,
 ) -> ComprasPedidoAnexoDB:
-    if pedido.status not in {STATUS_APROVADO, STATUS_ENVIADO, STATUS_RECEBIDO}:
+    emergencia = tipo_eh_emergencia(pedido.tipo)
+    if emergencia:
+        if pedido.status not in {
+            STATUS_AGUARDANDO_PAGAMENTO,
+            STATUS_AGUARDANDO_NF,
+            STATUS_AGUARDANDO_ASSINATURA_NF,
+            STATUS_AGUARDANDO_EXTRATO,
+            STATUS_ENVIADO,
+            STATUS_APROVADO,
+            STATUS_RECEBIDO,
+        }:
+            raise HTTPException(
+                status_code=400,
+                detail="Não é possível gerar o pedido de compra neste status da emergência.",
+            )
+    elif pedido.status not in {STATUS_APROVADO, STATUS_ENVIADO, STATUS_RECEBIDO}:
         raise HTTPException(status_code=400, detail="Gere o pedido de compra após as aprovações.")
 
     itens = (
@@ -1978,7 +2002,15 @@ async def gerar_pedido_compra(
         }
     cotacoes = await _cotacoes_ativas(db, pedido.id)
     escolhida = next((c for c in cotacoes if c.escolhida), None)
-    if not escolhida and not (tipo_suprimentos_aprova_e_envia(pedido.tipo) or fornecedor_nome):
+    nome_fornecedor_emergencia = (
+        (fornecedor_nome or "").strip()
+        or (getattr(pedido, "fornecedor_pedido_nome", None) or "").strip()
+        or None
+    )
+    if (
+        not escolhida
+        and not (tipo_suprimentos_aprova_e_envia(pedido.tipo) or fornecedor_nome or nome_fornecedor_emergencia)
+    ):
         raise HTTPException(status_code=400, detail="Escolha uma cotação antes de gerar o pedido.")
 
     org = (
@@ -1993,6 +2025,26 @@ async def gerar_pedido_compra(
         pedido.tipo,
         getattr(pedido, "destino_compras", None),
     )
+    itens_pdf = [
+        {
+            "descricao": i.descricao,
+            "quantidade": i.quantidade,
+            "unidade_medida": i.unidade_medida,
+            "embalagem": embalagem_efetiva_pedido(
+                getattr(i, "embalagem", None),
+                (catalogo_campos.get(getattr(i, "catalogo_item_id", None) or "") or {}).get("embalagem"),
+            ),
+            "marca_preferencial": embalagem_efetiva_pedido(
+                i.marca_preferencial,
+                (catalogo_campos.get(getattr(i, "catalogo_item_id", None) or "") or {}).get("marca"),
+            ),
+        }
+        for i in itens
+    ]
+    if emergencia and not itens_pdf:
+        descricao = (getattr(pedido, "info_pedido", None) or "").strip() or "Compra emergencial"
+        itens_pdf = [{"descricao": descricao, "quantidade": 1, "unidade_medida": "un"}]
+    valor_emergencia = getattr(pedido, "valor_estimado_centavos", None) if emergencia else None
     pdf_bytes = montar_pdf_pedido_compra(
         pedido={
             "competencia": pedido.competencia,
@@ -2001,25 +2053,16 @@ async def gerar_pedido_compra(
         },
         instituicao=inst,
         organizacao_nome=org.nome if org else "AEB",
-        itens=[
-            {
-                "descricao": i.descricao,
-                "quantidade": i.quantidade,
-                "unidade_medida": i.unidade_medida,
-                "embalagem": embalagem_efetiva_pedido(
-                    getattr(i, "embalagem", None),
-                    (catalogo_campos.get(getattr(i, "catalogo_item_id", None) or "") or {}).get("embalagem"),
-                ),
-                "marca_preferencial": embalagem_efetiva_pedido(
-                    i.marca_preferencial,
-                    (catalogo_campos.get(getattr(i, "catalogo_item_id", None) or "") or {}).get("marca"),
-                ),
-            }
-            for i in itens
-        ],
+        itens=itens_pdf,
         cotacao_escolhida={
-            "fornecedor_nome": (escolhida.fornecedor_nome if escolhida else None) or fornecedor_nome,
-            "valor_centavos": escolhida.valor_centavos if escolhida else None,
+            "fornecedor_nome": (
+                (escolhida.fornecedor_nome if escolhida else None)
+                or fornecedor_nome
+                or nome_fornecedor_emergencia
+            ),
+            "valor_centavos": (
+                escolhida.valor_centavos if escolhida else valor_emergencia
+            ),
         },
         numero_pedido=numero,
         identidade=identidade,
@@ -2663,6 +2706,14 @@ async def registrar_nota_fiscal(
     pdfs_junto: Optional[list[bytes]] = None,
 ) -> ComprasPedidoNotaFiscalDB:
     if tipo_pula_orcamento(pedido.tipo):
+        if emergencia_pagamento_pelo_pedido(pedido) and (pedido.status or "") == STATUS_AGUARDANDO_PAGAMENTO:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "No pagamento pelo pedido, anexe o documento de pagamento enquanto a Sede não imprimir. "
+                    "A nota fiscal só depois que o pedido voltar ao projeto."
+                ),
+            )
         if pedido.status not in {
             STATUS_AGUARDANDO_NF,
             STATUS_AGUARDANDO_ASSINATURA_NF,
@@ -2907,6 +2958,14 @@ async def registrar_nota_fiscal(
         pass  # NF do valor do boleto: encerra ou fica aguardando próxima parcela (sem A pagar).
     elif (
         assinar_agora
+        and (not eh_boleto)
+        and tipo_eh_emergencia(pedido.tipo)
+        and emergencia_pagamento_pelo_pedido(pedido)
+        and status_emergencia_projeto_nf(pedido.status)
+    ):
+        await _apos_nf_emergencia_pagamento_pedido(db, usuario, pedido)
+    elif (
+        assinar_agora
         and pedido_pode_enviar_nf_para_a_pagar(pedido.tipo, pedido.status)
         and await _pedido_pronto_enviar_a_pagar(db, pedido)
     ):
@@ -3056,31 +3115,40 @@ async def registrar_impressao_nf_e_opcional_encerrar(
                 status_code=403,
                 detail="Somente Infraestrutura ou Suprimentos registram a impressão do documento.",
             )
-        # Emergência não usa boleto/parcelado: imprimir a NF confirma o envio ao pagamento
-        # e libera o projeto para conferir o extrato e encerrar.
+        # Emergência: pagamento pelo pedido → imprime o PDF e volta ao projeto (aguardando NF).
+        # Pagamento pela NF → imprime a NF e libera conferência do extrato.
         if tipo_eh_emergencia(getattr(pedido, "tipo", None)):
             anterior = pedido.status
             agora = agora_operacional_naive()
-            if not getattr(pedido, "nf_impressa_em", None):
-                pedido.nf_impressa_em = agora
-                pedido.nf_impressa_por_id = _uid_caixa(usuario)
-            pedido.status = STATUS_AGUARDANDO_EXTRATO
-            pedido.nf_para_pagamento_em = agora
-            pedido.nf_para_pagamento_por_id = _uid(usuario)
+            destino = getattr(pedido, "destino_compras", None)
+            equipe = (
+                "Infraestrutura"
+                if pedido_segue_infraestrutura(getattr(pedido, "tipo", None), destino)
+                else "Suprimentos"
+            )
             pedido.a_pagar_lida_em = None
             pedido.a_pagar_lida_por_id = None
             pedido.atualizado_em = agora
-            destino = getattr(pedido, "destino_compras", None)
-            if pedido_segue_infraestrutura(getattr(pedido, "tipo", None), destino):
+            if emergencia_pagamento_pelo_pedido(pedido):
+                # Não marca nf_impressa: a impressão é do pedido; o projeto ainda anexa a NF.
+                pedido.status = STATUS_AGUARDANDO_NF
                 texto_em = (
-                    "Infraestrutura imprimiu a NF e confirmou o envio ao pagamento. "
-                    "Projeto: conferir o extrato e encerrar."
+                    f"{equipe} imprimiu o pedido de compra para pagamento. "
+                    "Projeto: anexe a nota fiscal (será enviada a notas pendentes) e confira o extrato."
                 )
+                status_novo = STATUS_AGUARDANDO_NF
             else:
+                if not getattr(pedido, "nf_impressa_em", None):
+                    pedido.nf_impressa_em = agora
+                    pedido.nf_impressa_por_id = _uid_caixa(usuario)
+                pedido.status = STATUS_AGUARDANDO_EXTRATO
+                pedido.nf_para_pagamento_em = agora
+                pedido.nf_para_pagamento_por_id = _uid(usuario)
                 texto_em = (
-                    "Suprimentos imprimiu a NF e confirmou o envio ao pagamento. "
+                    f"{equipe} imprimiu a NF e confirmou o envio ao pagamento. "
                     "Projeto: conferir o extrato e encerrar."
                 )
+                status_novo = STATUS_AGUARDANDO_EXTRATO
             await registrar_evento_pedido(
                 db,
                 pedido_id=pedido.id,
@@ -3088,7 +3156,7 @@ async def registrar_impressao_nf_e_opcional_encerrar(
                 texto=texto_em,
                 usuario_id=_uid(usuario),
                 status_anterior=anterior,
-                status_novo=STATUS_AGUARDANDO_EXTRATO,
+                status_novo=status_novo,
             )
             return
         # Boleto (à vista ou parcela) sem NF daquela parcela: imprime, sai da fila e aguarda NF/espelho.
@@ -4511,6 +4579,12 @@ async def assinar_nota_fiscal_pendente(
     if await _tratar_nf_apos_boleto_pago(db, usuario, pedido):
         pass
     elif (
+        tipo_eh_emergencia(pedido.tipo)
+        and emergencia_pagamento_pelo_pedido(pedido)
+        and status_emergencia_projeto_nf(pedido.status)
+    ):
+        await _apos_nf_emergencia_pagamento_pedido(db, usuario, pedido)
+    elif (
         pedido_pode_enviar_nf_para_a_pagar(pedido.tipo, pedido.status)
         and await _pedido_pronto_enviar_a_pagar(db, pedido)
     ):
@@ -4958,19 +5032,36 @@ async def confirmar_nf_enviada_pagamento(
     pedido: ComprasPedidoDB,
 ) -> ComprasPedidoDB:
     destino = getattr(pedido, "destino_compras", None)
+    pagamento_pedido = tipo_eh_emergencia(pedido.tipo) and emergencia_pagamento_pelo_pedido(pedido)
     if pedido_na_fila_nf_pagamento_suprimentos(pedido.tipo, pedido.status, destino):
         _exigir_suprimentos(usuario)
-        texto_evento = "Suprimentos confirmou o envio da NF para pagamento. Projeto: conferir o extrato."
+        texto_evento = (
+            "Suprimentos confirmou o pagamento pelo pedido. Projeto: anexe a NF."
+            if pagamento_pedido
+            else "Suprimentos confirmou o envio da NF para pagamento. Projeto: conferir o extrato."
+        )
     elif pedido_na_fila_nf_pagamento(pedido.tipo, pedido.status, destino):
         _exigir_infraestrutura(usuario)
-        texto_evento = "Infraestrutura confirmou o envio da NF para pagamento. Projeto: conferir o extrato."
+        texto_evento = (
+            "Infraestrutura confirmou o pagamento pelo pedido. Projeto: anexe a NF."
+            if pagamento_pedido
+            else "Infraestrutura confirmou o envio da NF para pagamento. Projeto: conferir o extrato."
+        )
     else:
         raise HTTPException(status_code=400, detail="Este pedido não está na fila de NFs a pagar.")
     anterior = pedido.status
-    pedido.status = STATUS_AGUARDANDO_EXTRATO
-    pedido.nf_para_pagamento_em = agora_operacional_naive()
-    pedido.nf_para_pagamento_por_id = _uid(usuario)
-    pedido.atualizado_em = agora_operacional_naive()
+    agora = agora_operacional_naive()
+    if pagamento_pedido:
+        pedido.status = STATUS_AGUARDANDO_NF
+        status_novo = STATUS_AGUARDANDO_NF
+    else:
+        pedido.status = STATUS_AGUARDANDO_EXTRATO
+        pedido.nf_para_pagamento_em = agora
+        pedido.nf_para_pagamento_por_id = _uid(usuario)
+        status_novo = STATUS_AGUARDANDO_EXTRATO
+    pedido.a_pagar_lida_em = None
+    pedido.a_pagar_lida_por_id = None
+    pedido.atualizado_em = agora
     await registrar_evento_pedido(
         db,
         pedido_id=pedido.id,
@@ -4978,9 +5069,63 @@ async def confirmar_nf_enviada_pagamento(
         texto=texto_evento,
         usuario_id=_uid(usuario),
         status_anterior=anterior,
-        status_novo=STATUS_AGUARDANDO_EXTRATO,
+        status_novo=status_novo,
     )
     return pedido
+
+
+def _pedido_pode_email_notas_pendentes(pedido: ComprasPedidoDB) -> bool:
+    if (pedido.tipo or "") == TIPO_IMOBILIZADO:
+        return True
+    return tipo_eh_emergencia(pedido.tipo) and emergencia_pagamento_pelo_pedido(pedido)
+
+
+async def _apos_nf_emergencia_pagamento_pedido(
+    db: AsyncSession,
+    usuario: dict,
+    pedido: ComprasPedidoDB,
+) -> None:
+    """Pagamento pelo pedido: NF assinada → e-mail notas pendentes + conferência do extrato."""
+    email_ok = False
+    try:
+        await enviar_nfs_notas_pendentes(db, usuario, pedido)
+        email_ok = True
+    except HTTPException as exc:
+        # SMTP/fora: não bloqueia a NF — a ficha mantém o botão de reenvio.
+        if int(getattr(exc, "status_code", 0) or 0) not in {502, 500}:
+            raise
+        await registrar_evento_pedido(
+            db,
+            pedido_id=pedido.id,
+            tipo=TIPO_EVENTO_EMAIL,
+            texto=(
+                f"Falha ao enviar notas pendentes para {EMAIL_NOTAS_PENDENTES}: "
+                f"{exc.detail}. Reenvie pelo botão na ficha."
+            ),
+            usuario_id=_uid(usuario),
+        )
+    anterior = pedido.status
+    agora = agora_operacional_naive()
+    pedido.status = STATUS_AGUARDANDO_EXTRATO
+    pedido.nf_para_pagamento_em = agora
+    pedido.nf_para_pagamento_por_id = _uid(usuario)
+    pedido.atualizado_em = agora
+    await registrar_evento_pedido(
+        db,
+        pedido_id=pedido.id,
+        tipo=TIPO_EVENTO_STATUS,
+        texto=(
+            "Nota fiscal anexada e enviada a notas pendentes. Projeto: conferir o extrato e encerrar."
+            if email_ok
+            else (
+                "Nota fiscal anexada. Conferência do extrato liberada. "
+                "O e-mail de notas pendentes falhou — reenvie pela ficha."
+            )
+        ),
+        usuario_id=_uid(usuario),
+        status_anterior=anterior,
+        status_novo=STATUS_AGUARDANDO_EXTRATO,
+    )
 
 
 async def enviar_nfs_notas_pendentes(
@@ -4991,8 +5136,14 @@ async def enviar_nfs_notas_pendentes(
     corpo: str | None = None,
     substituir: bool = False,
 ) -> dict:
-    if pedido.tipo != TIPO_IMOBILIZADO:
-        raise HTTPException(status_code=400, detail="O e-mail de notas pendentes é só para bem / imobilizado.")
+    if not _pedido_pode_email_notas_pendentes(pedido):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "O e-mail de notas pendentes é para bem/imobilizado ou "
+                "emergência com pagamento pelo pedido."
+            ),
+        )
     notas = [n for n in await _notas_pedido(db, pedido.id) if (n.tipo_nf or "") != "boleto"]
     if not notas:
         raise HTTPException(status_code=400, detail="Anexe ao menos uma nota fiscal antes de enviar o e-mail.")

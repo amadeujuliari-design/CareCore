@@ -4,14 +4,16 @@ const CLASSE_ROTULO = {
   nota_fiscal: 'Nota fiscal',
   boleto: 'Boleto',
   comprovante: 'Comprovante',
+  documento_pagamento: 'Documento de pagamento',
   relacionado: 'Arquivo relacionado',
 };
 
 const ORDEM_CLASSE = {
   nota_fiscal: 0,
   boleto: 1,
-  comprovante: 2,
-  relacionado: 3,
+  documento_pagamento: 2,
+  comprovante: 3,
+  relacionado: 4,
 };
 
 function parcelaDe(valor) {
@@ -53,7 +55,7 @@ export function documentosAnexadosDoPedido(pedido) {
   anexos.forEach((anexo) => {
     if (idsUsados.has(anexo.id)) return;
     const classe = anexo.classe_documento;
-    if (!['boleto', 'comprovante', 'relacionado'].includes(classe)) return;
+    if (!['boleto', 'comprovante', 'documento_pagamento', 'relacionado'].includes(classe)) return;
     itens.push({
       key: `anexo-${anexo.id}`,
       classe,

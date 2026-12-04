@@ -125,6 +125,7 @@ export default function ComprasPedidoNovo() {
     info_pedido: '',
     fornecedor_pedido_nome: '',
     fornecedor_pedido_info: '',
+    emergencia_forma_pagamento: 'nota_fiscal',
   });
   const [linhas, setLinhas] = useState(() => [linhaItemVazia()]);
   const [concluidos, setConcluidos] = useState([]);
@@ -267,6 +268,8 @@ export default function ComprasPedidoNovo() {
           }
           payload.valor_estimado_centavos = centavos;
           payload.valor_estimado_reais = centavos / 100;
+          const forma = form.emergencia_forma_pagamento === 'pedido' ? 'pedido' : 'nota_fiscal';
+          payload.emergencia_forma_pagamento = forma;
         }
       } else if (tipo === TIPO_MANUTENCAO) {
         payload.destino_compras = 'suprimentos';
@@ -367,7 +370,35 @@ export default function ComprasPedidoNovo() {
                     </label>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    O fluxo é o mesmo (sem orçamento e sem envio ao fornecedor). A NF a pagar vai para a fila da equipe escolhida.
+                    Sem orçamento e sem envio ao fornecedor. A fila A pagar é da equipe escolhida.
+                  </p>
+                </fieldset>
+                <fieldset className="mt-4">
+                  <p className="mb-2 text-sm font-semibold text-slate-800">O pagamento será feito pelo pedido ou pela nota fiscal?</p>
+                  <div className="flex flex-wrap gap-4 text-sm">
+                    <label className="inline-flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="emergencia_forma_pagamento"
+                        checked={form.emergencia_forma_pagamento === 'pedido'}
+                        onChange={() => atualizar('emergencia_forma_pagamento', 'pedido')}
+                      />
+                      Pelo pedido
+                    </label>
+                    <label className="inline-flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="emergencia_forma_pagamento"
+                        checked={form.emergencia_forma_pagamento === 'nota_fiscal'}
+                        onChange={() => atualizar('emergencia_forma_pagamento', 'nota_fiscal')}
+                      />
+                      Pela nota fiscal
+                    </label>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {form.emergencia_forma_pagamento === 'pedido'
+                      ? 'O PDF do pedido vai direto para A pagar. Depois da impressão, o projeto anexa a NF (enviada a notas pendentes) e confere o extrato. Anexe boleto/PIX como documento de pagamento se houver.'
+                      : 'O projeto anexa e assina a NF; ela vai para A pagar. Essa NF não é enviada a notas pendentes.'}
                   </p>
                 </fieldset>
               </SectionCard>

@@ -2288,6 +2288,8 @@ class ComprasPedidoDB(Base):
     fornecedor_pedido_nome = Column(String, nullable=True)
     fornecedor_pedido_info = Column(Text, nullable=True)
     destino_compras = Column(String, nullable=True)
+    # Emergência: pedido | nota_fiscal (legado null = nota_fiscal)
+    emergencia_forma_pagamento = Column(String, nullable=True)
     pagamento_qtd_parcelas = Column(Integer, nullable=True)
     pagamento_quitado_em = Column(DateTime, nullable=True)
     # Cabeçalho — cotação do projeto (bem / manutenção / serviço)

@@ -38,7 +38,7 @@ Tipos de novo pedido (`BOTOES_NOVO_PEDIDO` em `utils/comprasPedidoTipos.js`):
 | `/compras/novo/imobilizado` | Bem / imobilizado | Compra de bem. O projeto cota; a Sede Infraestrutura acompanha. |
 | `/compras/novo/manutencao` | Itens de manutenção | Reparos. Destino Suprimentos: Sede cota; **projeto escolhe** o vencedor (como consumo). Destino Infraestrutura: mesmo caminho de bem e serviço (Infra escolhe e assina). |
 | `/compras/novo/servico` | Prestação de serviço | Serviços. O projeto cota; a Sede Infraestrutura acompanha. |
-| `/compras/novo/emergencia` | Compras emergência | Sem orçamentos. Primeira pergunta: Infraestrutura ou Suprimentos. Status inicial **Aguardando NF**; com NF anexada sem assinatura → **Aguardando assinatura da NF**; após assinar, vai para A pagar da Sede correspondente. |
+| `/compras/novo/emergencia` | Compras emergência | Sem orçamentos. Escolhe Infraestrutura ou Suprimentos e a **forma de pagamento**: **pelo pedido** (PDF já vai a A pagar; após imprimir, volta ao projeto; NF assinada dispara e-mail a notas pendentes e extrato; campo Documento de pagamento para boleto/PIX) ou **pela nota fiscal** (status inicial Aguardando NF → assinatura → A pagar; NF não vai a notas pendentes). |
 
 ### Fluxo consumo (como o JSX conduz)
 

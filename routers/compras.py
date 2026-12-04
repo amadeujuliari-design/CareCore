@@ -198,6 +198,7 @@ class PedidoCreateIn(BaseModel):
     fornecedor_pedido_nome: Optional[str] = None
     fornecedor_pedido_info: Optional[str] = None
     destino_compras: Optional[str] = None
+    emergencia_forma_pagamento: Optional[str] = None
     itens: list[PedidoItemIn] = Field(default_factory=list)
 
 

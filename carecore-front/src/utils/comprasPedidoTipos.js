@@ -124,6 +124,22 @@ export function tipoEhEmergencia(tipo) {
   return String(tipo || '').trim().toLowerCase() === TIPO_EMERGENCIA;
 }
 
+export const EMERGENCIA_PAGAMENTO_PEDIDO = 'pedido';
+export const EMERGENCIA_PAGAMENTO_NOTA_FISCAL = 'nota_fiscal';
+
+export function emergenciaPagamentoPeloPedido(pedido) {
+  if (!tipoEhEmergencia(pedido?.tipo)) return false;
+  if (pedido?.emergencia_pagamento_pelo_pedido === true) return true;
+  return String(pedido?.emergencia_forma_pagamento || '').trim().toLowerCase() === EMERGENCIA_PAGAMENTO_PEDIDO;
+}
+
+export function rotuloEmergenciaFormaPagamento(forma) {
+  const f = String(forma || '').trim().toLowerCase();
+  if (f === EMERGENCIA_PAGAMENTO_PEDIDO) return 'Pelo pedido';
+  if (f === EMERGENCIA_PAGAMENTO_NOTA_FISCAL) return 'Pela nota fiscal';
+  return 'Pela nota fiscal';
+}
+
 export function tipoPulaOrcamento(tipo) {
   return tipoEhEmergencia(tipo);
 }

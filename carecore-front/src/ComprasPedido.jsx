@@ -109,6 +109,8 @@ import {
   pedidoSegueInfraestrutura,
   tipoEhCotacaoSede,
   tipoEhEmergencia,
+  emergenciaPagamentoPeloPedido,
+  rotuloEmergenciaFormaPagamento,
   CLASSE_LINHA_ORCAMENTO,
   anexoOrcamentoParaAssinar,
   anexosOrcamentoParaEnvio,
@@ -471,6 +473,8 @@ export default function ComprasPedido() {
         && !dados.pagamento_completo;
       if (parceladoAberto) {
         setOk('Nota desta parcela impressa. O pedido continua em A pagar para as demais parcelas.');
+      } else if (dados.status === 'aguardando_nf' && atual.status === 'aguardando_pagamento') {
+        setOk('Pedido impresso. Saiu de A pagar — o projeto anexa a NF (vai a notas pendentes) e confere o extrato.');
       } else if (dados.status === 'enviado_fornecedor' && atual.status === 'aguardando_pagamento') {
         setOk(
           Number(dados.pagamento_qtd_parcelas) > 1
@@ -479,6 +483,8 @@ export default function ComprasPedido() {
         );
       } else if (dados.status === 'recebido' && atual.status === 'aguardando_pagamento') {
         setOk('Documento impresso e pedido concluído.');
+      } else if (dados.status === 'aguardando_conferencia_extrato' && atual.status === 'aguardando_pagamento') {
+        setOk('NF impressa. Projeto: conferir o extrato e encerrar.');
       } else {
         setOk(encerrar
           ? 'Nota fiscal impressa e pedido enviado para Encerrado.'
@@ -515,6 +521,15 @@ export default function ComprasPedido() {
   };
 
   const abrirImprimirNfSede = () => {
+    const atual = pedidoRef.current || pedido;
+    if (
+      tipoEhEmergencia(atual?.tipo)
+      && emergenciaPagamentoPeloPedido(atual)
+      && atual?.status === 'aguardando_pagamento'
+    ) {
+      void imprimirPedidoEmergenciaSede();
+      return;
+    }
     const notas = notasComAnexoParaImpressao();
     if (!notas.length) {
       setErro('Não há PDF ou imagem de NF/boleto para imprimir.');
@@ -526,6 +541,52 @@ export default function ComprasPedido() {
     }
     setNfsImpressaoIds(notas.map((nf) => nf.id));
     setModalEscolherNfImpressao(notas);
+  };
+
+  const imprimirPedidoEmergenciaSede = async () => {
+    if (imprimindoNfRef.current) return;
+    const atual = pedidoRef.current || pedido;
+    const pdfPedido = (atual?.anexos || []).find((a) => a.tipo === 'pedido_compra');
+    const docsPagamento = (atual?.anexos || []).filter((a) => a.classe_documento === 'documento_pagamento');
+    if (!pdfPedido?.id) {
+      setErro('Não há PDF do pedido de compra para imprimir. Recarregue a ficha ou regenere o pedido.');
+      return;
+    }
+    imprimindoNfRef.current = true;
+    setImprimindoNf(true);
+    setErro('');
+    setOk('');
+    try {
+      const abertos = [];
+      const abertoPedido = await comprasAbrirAnexoBlob(atual.id, pdfPedido.id);
+      if ((abertoPedido.contentType || '') === 'application/pdf' || (abertoPedido.contentType || '').startsWith('image/')) {
+        abertos.push(abertoPedido);
+      } else {
+        URL.revokeObjectURL(abertoPedido.url);
+      }
+      for (const doc of docsPagamento) {
+        const aberto = await comprasAbrirAnexoBlob(atual.id, doc.id);
+        const tipo = aberto.contentType || '';
+        if (tipo === 'application/pdf' || tipo.startsWith('image/')) {
+          abertos.push(aberto);
+        } else {
+          URL.revokeObjectURL(aberto.url);
+        }
+      }
+      if (!abertos.length) {
+        setErro('Não foi possível abrir o PDF do pedido para impressão.');
+        return;
+      }
+      for (const aberto of abertos) {
+        await imprimirUrlAnexo(aberto.url, aberto.contentType);
+      }
+      await registrarImpressaoNfSede(false);
+    } catch (err) {
+      setErro(err.response?.data?.detail || err.message || 'Não foi possível imprimir o pedido.');
+    } finally {
+      imprimindoNfRef.current = false;
+      setImprimindoNf(false);
+    }
   };
 
   const imprimirNfSede = async (notasEscolhidas) => {
@@ -635,6 +696,7 @@ export default function ComprasPedido() {
   const segueInfra = Boolean(pedido.segue_infraestrutura)
     || pedidoSegueInfraestrutura(pedido.tipo, pedido.destino_compras);
   const ehEmergencia = tipoEhEmergencia(pedido.tipo);
+  const pagEmergenciaPeloPedido = emergenciaPagamentoPeloPedido(pedido);
   const destEmergenciaSuprimentos = String(pedido.destino_compras || '').toLowerCase() === 'suprimentos';
   const filaNfEmergencia = destEmergenciaSuprimentos ? 'Suprimentos' : 'Infraestrutura';
   const podeConfirmarNfEmergencia = ehEmergencia
@@ -743,21 +805,37 @@ export default function ComprasPedido() {
   const todasNfAssinadas = notasFiscaisPedido.length > 0
     && notasFiscaisPedido.every((nf) => nf.assinada || nf.assinada_em);
   // Só anexa NF nova quando ainda não há nota; se já anexou sem assinar, usa o fluxo de assinatura.
+  // Pagamento pelo pedido: NF só depois que a Sede imprimir (volta a aguardando_nf).
   const podeAnexarNfAssinadaEmergencia = ehEmergencia
     && projetoAnexaNfAssinada
     && !pedidoSede
     && !consultaGlobal
     && statusEmergenciaAberto
-    && notasFiscaisPedido.length === 0;
+    && notasFiscaisPedido.length === 0
+    && !(pagEmergenciaPeloPedido && pedido.status === 'aguardando_pagamento');
+  const podeAnexarDocPagamentoEmergencia = ehEmergencia
+    && pagEmergenciaPeloPedido
+    && pedido.status === 'aguardando_pagamento'
+    && !consultaGlobal
+    && !terminal
+    && (sede || (unidade && !pedidoSede));
   const podeAnexarArquivoExtraEmergencia = ehEmergencia
     && !consultaGlobal
     && !terminal
     && statusEmergenciaAberto
     && (sede || (unidade && !pedidoSede));
   const podeDocumentosFinais = ehEmergencia
-    ? (podeAnexarNfAssinadaEmergencia || podeAnexarArquivoExtraEmergencia)
+    ? (podeAnexarNfAssinadaEmergencia || podeAnexarDocPagamentoEmergencia || podeAnexarArquivoExtraEmergencia)
     : (podeDocumentosPosCompra && (!segueInfra || Boolean(pedido.compra_executada)));
-  const classeDocEmergencia = podeAnexarNfAssinadaEmergencia ? classeDoc : 'relacionado';
+  const classeDocEmergencia = (() => {
+    if (podeAnexarDocPagamentoEmergencia && !podeAnexarNfAssinadaEmergencia) {
+      return classeDoc === 'documento_pagamento' || classeDoc === 'relacionado'
+        ? classeDoc
+        : 'documento_pagamento';
+    }
+    if (podeAnexarNfAssinadaEmergencia) return classeDoc;
+    return 'relacionado';
+  })();
   const podeDecidirContrato = mostraPassoContrato
     && !compraJaExecutada
     && !terminal
@@ -1230,7 +1308,10 @@ export default function ComprasPedido() {
                       const temBoletoAp = notasAp.some((n) => n.tipo_nf === 'boleto' && n.anexo_id);
                       const temNfAp = notasAp.some((n) => n.tipo_nf !== 'boleto' && n.anexo_id);
                       if (ehEmergencia) {
-                        return 'A pagar (emergência): ao imprimir a NF, o pedido sai da fila e o projeto é avisado para conferir o extrato e encerrar. Também dá para usar Confirmar envio ao pagamento.';
+                        if (pagEmergenciaPeloPedido) {
+                          return 'A pagar (emergência · pelo pedido): imprima o PDF do pedido (e o documento de pagamento, se houver). O fluxo volta ao projeto para anexar a NF — ela vai a notas pendentes — e conferir o extrato.';
+                        }
+                        return 'A pagar (emergência · pela NF): ao imprimir a NF, o pedido sai da fila e o projeto é avisado para conferir o extrato e encerrar. Também dá para usar Confirmar envio ao pagamento.';
                       }
                       if (temBoletoAp && !temNfAp) {
                         return 'A pagar (boleto): ao imprimir o boleto, o pedido sai da fila e volta ao projeto para anexar a NF quando o bem for entregue.';
@@ -1261,6 +1342,9 @@ export default function ComprasPedido() {
                       ? 'Imprimir novamente'
                       : (
                         (() => {
+                          if (ehEmergencia && pagEmergenciaPeloPedido && pedido.status === 'aguardando_pagamento') {
+                            return 'Imprimir pedido';
+                          }
                           const notasBtn = pedido.notas_fiscais || [];
                           const temBoletoBtn = notasBtn.some((n) => n.tipo_nf === 'boleto' && n.anexo_id);
                           const temNfBtn = notasBtn.some((n) => n.tipo_nf !== 'boleto' && n.anexo_id);
@@ -1409,6 +1493,12 @@ export default function ComprasPedido() {
                     <div>
                       <dt className="text-xs font-semibold uppercase text-slate-500">Valor total</dt>
                       <dd>{moneyCentavos(pedido.valor_estimado_centavos)}</dd>
+                    </div>
+                  ) : null}
+                  {ehEmergencia ? (
+                    <div>
+                      <dt className="text-xs font-semibold uppercase text-slate-500">Forma de pagamento</dt>
+                      <dd>{rotuloEmergenciaFormaPagamento(pedido.emergencia_forma_pagamento)}</dd>
                     </div>
                   ) : null}
                   <div>
@@ -2822,8 +2912,12 @@ export default function ComprasPedido() {
               <SectionCard
                 title="Documentos do processo"
                 subtitle={ehEmergencia
-                  ? (podeAnexarNfAssinadaEmergencia
-                    ? 'Anexe a nota fiscal assinada. Se precisar, anexe também um arquivo extra. Não há envio ao fornecedor nem orçamentos nesta modalidade.'
+                  ? (podeAnexarDocPagamentoEmergencia
+                    ? 'Anexe o documento de pagamento (boleto, PIX ou instrução). A NF só depois que a Sede imprimir o pedido.'
+                    : podeAnexarNfAssinadaEmergencia
+                    ? (pagEmergenciaPeloPedido
+                      ? 'Anexe a nota fiscal assinada. Ela será enviada a notaspendentes@aeb-brasil.org.br e o pedido irá para conferência do extrato.'
+                      : 'Anexe a nota fiscal assinada. Se precisar, anexe também um arquivo extra. Não há envio ao fornecedor nem orçamentos nesta modalidade.')
                     : projetoAnexaNfAssinada
                       ? 'Se precisar, anexe um arquivo extra. A nota fiscal assinada já é do projeto.'
                       : 'A nota fiscal assinada é do projeto. Infraestrutura e Suprimentos só anexam arquivo extra, se precisar.')
@@ -2835,8 +2929,12 @@ export default function ComprasPedido() {
               >
                 <p className="mb-3 text-xs text-slate-500">
                   {ehEmergencia
-                    ? (podeAnexarNfAssinadaEmergencia
-                      ? `Depois de anexar a NF, envie para a fila de pagamento de ${filaNfEmergencia}. Arquivo extra não exige assinatura.`
+                    ? (podeAnexarDocPagamentoEmergencia
+                      ? 'Documento de pagamento não exige assinatura digital. A Sede imprime o pedido junto com este arquivo, se houver.'
+                      : podeAnexarNfAssinadaEmergencia
+                      ? (pagEmergenciaPeloPedido
+                        ? 'Após assinar a NF, o e-mail para notas pendentes é enviado automaticamente.'
+                        : `Depois de anexar a NF, envie para a fila de pagamento de ${filaNfEmergencia}. Arquivo extra não exige assinatura.`)
                       : projetoAnexaNfAssinada
                         ? 'Se precisar, anexe um arquivo relacionado. Não exige assinatura digital.'
                         : 'Se precisar, anexe um arquivo relacionado. Não assine NF por aqui.')
@@ -2849,9 +2947,19 @@ export default function ComprasPedido() {
                   onSubmit={async (e) => {
                     e.preventDefault();
                     const classeEnvio = ehEmergencia ? classeDocEmergencia : classeDoc;
-                    if (classeEnvio === 'relacionado' || classeEnvio === 'comprovante') {
+                    if (
+                      classeEnvio === 'relacionado'
+                      || classeEnvio === 'comprovante'
+                      || classeEnvio === 'documento_pagamento'
+                    ) {
                       if (!arqsNf[0]) {
-                        setErro(classeEnvio === 'comprovante' ? 'Selecione o comprovante.' : 'Selecione o arquivo relacionado.');
+                        setErro(
+                          classeEnvio === 'comprovante'
+                            ? 'Selecione o comprovante.'
+                            : classeEnvio === 'documento_pagamento'
+                              ? 'Selecione o documento de pagamento.'
+                              : 'Selecione o arquivo relacionado.',
+                        );
                         return;
                       }
                       const fdRel = new FormData();
@@ -2863,7 +2971,11 @@ export default function ComprasPedido() {
                       }
                       const okRel = await agir(
                         () => comprasAnexarArquivo(pedido.id, fdRel),
-                        classeEnvio === 'comprovante' ? 'Comprovante anexado.' : 'Arquivo relacionado anexado.',
+                        classeEnvio === 'comprovante'
+                          ? 'Comprovante anexado.'
+                          : classeEnvio === 'documento_pagamento'
+                            ? 'Documento de pagamento anexado.'
+                            : 'Arquivo relacionado anexado.',
                       );
                       if (okRel) {
                         setArqsNf([]);
@@ -2989,7 +3101,7 @@ export default function ComprasPedido() {
                     setCarimboAssinaturaNf([]);
                   }}
                 >
-                  {ehEmergencia && !podeAnexarNfAssinadaEmergencia ? (
+                  {ehEmergencia && !podeAnexarNfAssinadaEmergencia && !podeAnexarDocPagamentoEmergencia ? (
                     <p className="md:col-span-3 text-xs font-semibold text-slate-600">
                       Arquivo relacionado ao processo
                     </p>
@@ -3007,14 +3119,23 @@ export default function ComprasPedido() {
                       }}
                       className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal"
                     >
-                      <option value="nota_fiscal">Nota fiscal</option>
-                      {ehEmergencia ? null : <option value="boleto">Boleto</option>}
-                      {segueInfra && !ehEmergencia ? <option value="comprovante">Comprovante de pagamento</option> : null}
-                      <option value="relacionado">Arquivo relacionado ao processo</option>
+                      {podeAnexarDocPagamentoEmergencia && !podeAnexarNfAssinadaEmergencia ? (
+                        <>
+                          <option value="documento_pagamento">Documento de pagamento</option>
+                          <option value="relacionado">Arquivo relacionado ao processo</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="nota_fiscal">Nota fiscal</option>
+                          {ehEmergencia ? null : <option value="boleto">Boleto</option>}
+                          {segueInfra && !ehEmergencia ? <option value="comprovante">Comprovante de pagamento</option> : null}
+                          <option value="relacionado">Arquivo relacionado ao processo</option>
+                        </>
+                      )}
                     </select>
                   </label>
                   )}
-                  {segueInfra && pedido.pagamento_qtd_parcelas && (ehEmergencia ? classeDocEmergencia : classeDoc) !== 'relacionado' ? (
+                  {segueInfra && pedido.pagamento_qtd_parcelas && (ehEmergencia ? classeDocEmergencia : classeDoc) !== 'relacionado' && (ehEmergencia ? classeDocEmergencia : classeDoc) !== 'documento_pagamento' ? (
                     <label className="md:col-span-3 text-xs font-semibold text-slate-600">
                       Parcela deste documento
                       <select
@@ -3345,27 +3466,39 @@ export default function ComprasPedido() {
             {podeConfirmarNfEmergencia ? (
               <div className="rounded-2xl border-2 border-amber-400 bg-amber-50 px-4 py-4 shadow-sm">
                 <p className="mb-3 text-sm text-amber-950">
-                  Confirme depois de enviar esta NF ao pagamento. O projeto será avisado para conferir o extrato.
+                  {pagEmergenciaPeloPedido
+                    ? 'Confirme depois de tratar o pagamento pelo pedido. O fluxo volta ao projeto para anexar a NF.'
+                    : 'Confirme depois de enviar esta NF ao pagamento. O projeto será avisado para conferir o extrato.'}
                 </p>
                 <PremiumButton
                   className="w-full py-3 text-base font-black"
                   onClick={() => agir(
                     () => comprasConfirmarNfPagamento(pedido.id),
-                    'NF marcada como enviada para pagamento.',
+                    pagEmergenciaPeloPedido
+                      ? 'Pagamento pelo pedido confirmado. Projeto: anexar a NF.'
+                      : 'NF marcada como enviada para pagamento.',
                   )}
                 >
-                  Confirmar envio ao pagamento
+                  {pagEmergenciaPeloPedido ? 'Confirmar pagamento pelo pedido' : 'Confirmar envio ao pagamento'}
                 </PremiumButton>
+              </div>
+            ) : null}
+
+            {ehEmergencia && pagEmergenciaPeloPedido && pedido.status === 'aguardando_nf' && !consultaGlobal ? (
+              <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+                {filaNfEmergencia} imprimiu/confirmou o pedido para pagamento. Anexe a nota fiscal — ela será enviada a notas pendentes — e depois confira o extrato.
               </div>
             ) : null}
 
             {ehEmergencia && pedido.status === 'aguardando_conferencia_extrato' && !consultaGlobal ? (
               <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950">
-                {filaNfEmergencia} enviou a NF para pagamento. Confira o extrato, anexe arquivos extras se precisar e encerre o processo.
+                {pagEmergenciaPeloPedido
+                  ? 'NF enviada a notas pendentes. Confira o extrato, anexe arquivos extras se precisar e encerre o processo.'
+                  : `${filaNfEmergencia} enviou a NF para pagamento. Confira o extrato, anexe arquivos extras se precisar e encerre o processo.`}
               </div>
             ) : null}
 
-            {pedido.tipo === 'imobilizado' && notasFiscaisPedido.length > 0 && !consultaGlobal ? (
+            {(pedido.tipo === 'imobilizado' || (ehEmergencia && pagEmergenciaPeloPedido && notasFiscaisPedido.length > 0)) && notasFiscaisPedido.length > 0 && !consultaGlobal ? (
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                 <p className="mb-2 text-sm text-slate-700">
                   Enviar as notas fiscais para notaspendentes@aeb-brasil.org.br (opcional).

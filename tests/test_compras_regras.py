@@ -853,8 +853,18 @@ def test_compras_emergencia_e_filas_infra():
         TIPO_SERVICO,
     )
 
+    from compras_regras import (
+        EMERGENCIA_PAGAMENTO_PEDIDO,
+        CLASSE_DOC_DOCUMENTO_PAGAMENTO,
+        emergencia_pagamento_pelo_pedido,
+        normalizar_emergencia_forma_pagamento,
+    )
+
     assert tipo_eh_emergencia("emergencia")
     assert tipo_pula_orcamento(TIPO_EMERGENCIA)
+    assert normalizar_emergencia_forma_pagamento(None) == "nota_fiscal"
+    assert emergencia_pagamento_pelo_pedido(EMERGENCIA_PAGAMENTO_PEDIDO)
+    assert CLASSE_DOC_DOCUMENTO_PAGAMENTO in ("documento_pagamento",)
     assert status_emergencia_projeto_nf(STATUS_AGUARDANDO_NF)
     assert status_emergencia_projeto_nf(STATUS_AGUARDANDO_ASSINATURA_NF)
     assert not status_emergencia_projeto_nf("aguardando_pagamento")
