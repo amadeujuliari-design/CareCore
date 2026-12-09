@@ -19,7 +19,7 @@ import { decodificarPayloadJwt } from './utils/jwtUtils';
 import { perfilOcultaSomatoriaAlimentacao } from './utils/rotinaDiariaUtils';
 import { useAuth } from './context/AuthContext';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
-import { projetoSemFluxoPortaria } from './utils/projetoPari';
+import { adaptarTextoPessoa, projetoSemFluxoPortaria, rotulosPessoa } from './utils/projetoPari';
 import { buscarIdentidadeRelatorios } from './utils/relatorioIdentidadePrint';
 import {
   exportarRetratosDashboardOperacionalXlsx,
@@ -220,7 +220,10 @@ export default function DashboardOperacional() {
   const token = localStorage.getItem('@CareCore:token');
   const { usuario } = useAuth();
   const { nomeProjeto } = useConfigOperacional();
-  const semPortaria = projetoSemFluxoPortaria(nomeProjeto || usuario?.projeto_nome);
+  const nomeProjetoAtivo = nomeProjeto || usuario?.projeto_nome;
+  const pessoa = rotulosPessoa(nomeProjetoAtivo);
+  const texto = (valor) => adaptarTextoPessoa(valor, nomeProjetoAtivo);
+  const semPortaria = projetoSemFluxoPortaria(nomeProjetoAtivo);
 
   let perfilUsuario = '';
   try {
@@ -548,7 +551,7 @@ export default function DashboardOperacional() {
         ])
       : []),
     ...(!semPortaria
-      ? [{ label: 'Total de conviventes ativos', valor: resumo.conviventes_ativos || 0 }]
+      ? [{ label: texto('Total de conviventes ativos'), valor: resumo.conviventes_ativos || 0 }]
       : []),
     { label: 'Total de interações hoje', valor: resumo.total_interacoes_hoje || 0 },
     { label: 'Total de registros hoje', valor: resumo.total_registros_hoje || 0 },
@@ -933,11 +936,11 @@ export default function DashboardOperacional() {
                     <div className="p-4 border-b border-gray-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                       <div>
                         <h2 className="font-black text-gray-800">
-                          Situação dos conviventes
+                          {texto('Situação dos conviventes')}
                         </h2>
                         <p className="text-xs text-gray-500 mt-1">
                           {semPortaria
-                            ? 'Acolhidos ativos sem interação nas últimas 24 horas.'
+                            ? texto('Acolhidos ativos sem interação nas últimas 24 horas.')
                             : 'Ativos sem saída registrada são considerados dentro do projeto.'}
                         </p>
                       </div>
@@ -999,7 +1002,7 @@ export default function DashboardOperacional() {
                     <div className="space-y-3 p-3 md:hidden">
                       {listaAtual.length === 0 ? (
                         <div className="rounded-2xl border border-gray-100 bg-gray-50 p-8 text-center text-sm font-semibold text-gray-500">
-                          Nenhum convivente nesta visão.
+                          {texto('Nenhum convivente nesta visão.')}
                         </div>
                       ) : (
                         listaAtualVisivel.map((item) => (
@@ -1053,7 +1056,7 @@ export default function DashboardOperacional() {
                       <table className="w-full min-w-[680px]">
                         <thead className="bg-gray-50 border-b border-gray-100">
                           <tr>
-                            <th className="px-4 py-3 text-left text-xs font-black text-gray-500 uppercase">Convivente</th>
+                            <th className="px-4 py-3 text-left text-xs font-black text-gray-500 uppercase">{pessoa.singular}</th>
                             <th className="px-4 py-3 text-left text-xs font-black text-gray-500 uppercase">Prontuário</th>
                             <th className="px-4 py-3 text-left text-xs font-black text-gray-500 uppercase">Estado</th>
                             <th className="px-4 py-3 text-left text-xs font-black text-gray-500 uppercase">Último registro</th>
@@ -1063,7 +1066,7 @@ export default function DashboardOperacional() {
                           {listaAtual.length === 0 ? (
                             <tr>
                               <td colSpan={4} className="text-center py-10 text-gray-500 text-sm">
-                                Nenhum convivente nesta visão.
+                                {texto('Nenhum convivente nesta visão.')}
                               </td>
                             </tr>
                           ) : (

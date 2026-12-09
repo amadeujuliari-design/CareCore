@@ -4,7 +4,7 @@ import AuthenticatedImage from '../AuthenticatedImage';
 import { getFotoUrl } from '../../utils/rotinaDiariaUtils';
 import { textoRotinaLista } from '../../utils/rotinaPariCampos';
 import { useConfigOperacional } from '../../hooks/useConfigOperacional';
-import { rotulosAcomodacao } from '../../utils/projetoPari';
+import { adaptarTextoPessoa, rotulosAcomodacao, rotulosPessoa } from '../../utils/projetoPari';
 
 function textoObservacaoOperacional(convivente) {
   return textoRotinaLista(convivente);
@@ -72,22 +72,24 @@ export default function ConviventesLista({
 }) {
   const { nomeProjeto } = useConfigOperacional();
   const rotulos = rotulosAcomodacao(nomeProjeto);
+  const pessoa = rotulosPessoa(nomeProjeto);
+  const texto = (valor) => adaptarTextoPessoa(valor, nomeProjeto);
 
   return (
     <div className="bg-white p-4 sm:p-8 rounded-2xl shadow-sm border border-gray-100">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center mb-8 border-b pb-4">
-        <h2 className="text-2xl font-bold text-gray-800">População Acolhida</h2>
+        <h2 className="text-2xl font-bold text-gray-800">{pessoa.listaTitulo}</h2>
         {!somenteLeitura && (
           <button onClick={abrirFormulario} className="w-full bg-brand text-white px-6 py-2.5 rounded-xl hover:bg-brandDark font-semibold transition-all shadow-md transform hover:-translate-y-0.5 sm:w-auto">
-            + Novo Acolhimento
+            {pessoa.novoBotao}
           </button>
         )}
       </div>
 
       <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4 p-5 bg-gray-50/50 rounded-xl border border-gray-200 shadow-inner">
         <div className="md:col-span-2">
-          <label className="block text-xs font-medium text-gray-500 uppercase mb-1.5">Pesquisar acolhido</label>
-          <input type="text" value={termoPesquisa} onChange={(e) => setTermoPesquisa(e.target.value)} placeholder="Pesquise por prontuário, nome, CPF ou família (F001)..." className="w-full px-4 py-2.5 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-brand text-sm bg-white" />
+          <label className="block text-xs font-medium text-gray-500 uppercase mb-1.5">{pessoa.pesquisarLabel}</label>
+          <input type="text" value={termoPesquisa} onChange={(e) => setTermoPesquisa(e.target.value)} placeholder={pessoa.pesquisarPlaceholder} className="w-full px-4 py-2.5 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-brand text-sm bg-white" />
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-500 uppercase mb-1.5">Status</label>
@@ -106,14 +108,14 @@ export default function ConviventesLista({
       </div>
       {exibindoApenasAtivos && (
         <p className="mb-5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-100 rounded-xl px-4 py-2">
-          Exibindo apenas acolhidos ativos. Para consultar ausências justificadas ou inativos, altere o filtro de status.
+          {texto('Exibindo apenas acolhidos ativos. Para consultar ausências justificadas ou inativos, altere o filtro de status.')}
         </p>
       )}
 
       {loading ? (
-        <div className="flex justify-center p-12"><p className="text-brand font-medium animate-pulse text-lg">Carregando acolhimentos...</p></div>
+        <div className="flex justify-center p-12"><p className="text-brand font-medium animate-pulse text-lg">{pessoa.listaCarregando}</p></div>
       ) : conviventesFiltrados.length === 0 ? (
-        <div className="text-center py-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-2xl"><p className="text-gray-600 text-lg font-medium">Nenhum registro encontrado com estes filtros.</p></div>
+        <div className="text-center py-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-2xl"><p className="text-gray-600 text-lg font-medium">{pessoa.listaVazia}</p></div>
       ) : (
         <>
           <div className="space-y-3 md:hidden">
@@ -209,7 +211,7 @@ export default function ConviventesLista({
                     <tr key={c.id} className={`transition-colors group border-b border-gray-100 last:border-0 ${isMeuCaso ? 'bg-blue-50/30 hover:bg-blue-50/70' : 'hover:bg-gray-50'}`}>
                       <td className="p-4 text-brand font-bold text-sm">
                         #{c.numero_institucional || 'Novo'}
-                        {isMeuCaso && <span className="ml-2 text-[9px] bg-brand text-white px-1.5 py-0.5 rounded-full uppercase tracking-wider" title="Este acolhido está sob a sua responsabilidade">Meu Caso</span>}
+                        {isMeuCaso && <span className="ml-2 text-[9px] bg-brand text-white px-1.5 py-0.5 rounded-full uppercase tracking-wider" title={texto('Este acolhido está sob a sua responsabilidade')}>Meu Caso</span>}
                       </td>
                       <td className="p-4">
                         <div className="flex items-center gap-3 min-w-0">
@@ -249,7 +251,8 @@ export default function ConviventesLista({
             <p className="text-xs font-semibold text-slate-500">
               Exibindo {conviventesFiltrados.length === 0 ? 0 : indiceInicialConviventes + 1}
               {' '}a {Math.min(indiceFinalConviventes, conviventesFiltrados.length)}
-              {' '}de {conviventesFiltrados.length} convivente{conviventesFiltrados.length === 1 ? '' : 's'}.
+              {' '}de {conviventesFiltrados.length}{' '}
+              {conviventesFiltrados.length === 1 ? pessoa.singularMinusculo : pessoa.pluralMinusculo}.
             </p>
 
             <div className="flex items-center justify-between gap-2 sm:justify-end">

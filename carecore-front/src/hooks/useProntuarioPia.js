@@ -13,10 +13,11 @@ import {
   salvarRegistroPiaConvivente,
   excluirRegistroPiaConvivente,
 } from '../services/conviventesProntuarioService';
-
-const MENSAGEM_NOVO_PIA = 'Este convivente já possui PIA registrado. Deseja abrir um novo PIA principal mesmo assim? Se cancelar, você continuará evoluindo o PIA existente.';
+import { useRotulosProjeto } from './useRotulosProjeto';
 
 export function useProntuarioPia({ editandoId, setErro, setSucesso }) {
+  const { texto } = useRotulosProjeto();
+  const mensagemNovoPia = texto('Este convivente já possui PIA registrado. Deseja abrir um novo PIA principal mesmo assim? Se cancelar, você continuará evoluindo o PIA existente.');
   const [registrosPia, setRegistrosPia] = useState([]);
   const [totalRegistrosPia, setTotalRegistrosPia] = useState(0);
   const [piaTemMais, setPiaTemMais] = useState(false);
@@ -82,7 +83,7 @@ export function useProntuarioPia({ editandoId, setErro, setSucesso }) {
 
   const prepararNovoPiaPrincipal = () => {
     if (registrosPiaPrincipais.length > 0) {
-      const confirmarNovo = window.confirm(MENSAGEM_NOVO_PIA);
+      const confirmarNovo = window.confirm(mensagemNovoPia);
 
       if (!confirmarNovo) {
         setFormPia(montarFormEvolucaoPia(registroPiaMaisRecente));
@@ -134,7 +135,7 @@ export function useProntuarioPia({ editandoId, setErro, setSucesso }) {
     }
 
     if (!formularioPiaEdicao && !formularioPiaEvolucao && registrosPiaPrincipais.length > 0) {
-      const confirmarNovo = window.confirm(MENSAGEM_NOVO_PIA);
+      const confirmarNovo = window.confirm(mensagemNovoPia);
 
       if (!confirmarNovo) {
         setFormPia(montarFormEvolucaoPia(registroPiaMaisRecente));

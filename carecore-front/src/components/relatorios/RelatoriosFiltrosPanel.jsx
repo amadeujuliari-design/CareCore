@@ -8,6 +8,11 @@ export function RelatoriosFiltrosPanel({
   filtrosMobileAbertos,
   limparFiltros,
   ordenacaoAcomodacoes,
+  rotuloStatusPessoa = 'Status convivente',
+  rotuloOrdenarPessoa = 'Convivente',
+  rotuloOrdenarAcomodacao = 'Quarto e leito',
+  rotuloStatusLeito = 'Status do leito',
+  rotuloSomenteLivres = 'Somente leitos livres',
   setFiltrosMobileAbertos,
   setOrdenacaoAcomodacoes,
   tecnicos,
@@ -85,7 +90,7 @@ export function RelatoriosFiltrosPanel({
             </div>
 
             <div>
-              <label className="block text-[10px] font-black uppercase text-gray-400 mb-1">Status convivente</label>
+              <label className="block text-[10px] font-black uppercase text-gray-400 mb-1">{rotuloStatusPessoa}</label>
               <select
                 value={filtros.statusConvivente}
                 onChange={(e) => atualizarFiltro('statusConvivente', e.target.value)}
@@ -217,7 +222,7 @@ export function RelatoriosFiltrosPanel({
               {aba === 'acomodacoes' && (
           <>
             <div>
-              <label className="block text-[10px] font-black uppercase text-gray-400 mb-1">Status do leito</label>
+              <label className="block text-[10px] font-black uppercase text-gray-400 mb-1">{rotuloStatusLeito}</label>
               <select
                 value={filtros.acomodacaoStatusLeito}
                 onChange={(e) => atualizarFiltro('acomodacaoStatusLeito', e.target.value)}
@@ -263,9 +268,9 @@ export function RelatoriosFiltrosPanel({
                 onChange={(e) => setOrdenacaoAcomodacoes(e.target.value)}
                 className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand bg-white"
               >
-                <option value="quarto">Quarto e leito</option>
-                <option value="status">Status do leito</option>
-                <option value="convivente">Convivente</option>
+                <option value="quarto">{rotuloOrdenarAcomodacao}</option>
+                <option value="status">{rotuloStatusLeito}</option>
+                <option value="convivente">{rotuloOrdenarPessoa}</option>
                 <option value="modalidade">Modalidade</option>
               </select>
             </div>
@@ -277,7 +282,7 @@ export function RelatoriosFiltrosPanel({
                 onChange={(e) => atualizarFiltro('somentePendencias', e.target.checked)}
                 className="w-4 h-4 text-brand rounded focus:ring-brand"
               />
-              Somente leitos livres
+              {rotuloSomenteLivres}
             </label>
           </>
               )}

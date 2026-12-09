@@ -39,7 +39,7 @@ import { decodificarPayloadJwt } from './utils/jwtUtils';
 import { criarHeadersAutenticados } from './utils/requestIdUtils';
 import { useAuth } from './context/AuthContext';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
-import { projetoSemFluxoPortaria } from './utils/projetoPari';
+import { projetoSemFluxoPortaria, rotulosPessoa } from './utils/projetoPari';
 import {
   FILTRO_TECNICO_SEM_VINCULADO,
   rotuloFiltroTecnicoRelatorios,
@@ -51,6 +51,7 @@ export default function RotinaHistorico() {
   const { usuario } = useAuth();
   const { config: configOperacional, nomeProjeto, carregando: carregandoConfig } = useConfigOperacional();
   const nomeProjetoAtivo = nomeProjeto || usuario?.projeto_nome || '';
+  const pessoa = rotulosPessoa(nomeProjetoAtivo);
   const semPortaria = projetoSemFluxoPortaria(nomeProjetoAtivo);
 
   const [registros, setRegistros] = useState([]);
@@ -556,7 +557,7 @@ export default function RotinaHistorico() {
 
       const colunas = [
         'Data/Hora',
-        'Convivente',
+        pessoa.singular,
         'Prontuário',
         'Tipo',
         'Operador',
@@ -587,7 +588,7 @@ export default function RotinaHistorico() {
         ],
         conteudoExtraHtml: '',
         colunas,
-        dados: montarDadosImpressaoHistoricoRotina(registrosImpressao),
+        dados: montarDadosImpressaoHistoricoRotina(registrosImpressao, pessoa.singular),
         identidade: {
           ...identidadeRelatorio,
           logo_src: logoRelatorioDataUrl,
@@ -1061,7 +1062,7 @@ export default function RotinaHistorico() {
                   </th>
 
                   <th className="px-3 py-3 text-left text-xs font-black text-gray-600 uppercase">
-                    Convivente
+                    {pessoa.singular}
                   </th>
 
                   <th className="px-3 py-3 text-left text-xs font-black text-gray-600 uppercase w-[105px]">

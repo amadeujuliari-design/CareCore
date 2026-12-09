@@ -4,7 +4,7 @@ import { useConfigOperacional } from '../../hooks/useConfigOperacional';
 import AuthenticatedImage from '../AuthenticatedImage';
 import FamiliaVinculoCampo from './FamiliaVinculoCampo';
 import RotinaPariCampos from './RotinaPariCampos';
-import { projetoEhReencontroPari, rotulosAcomodacao } from '../../utils/projetoPari';
+import { projetoEhCedesp, projetoEhReencontroPari, rotulosAcomodacao, rotulosPessoa } from '../../utils/projetoPari';
 import ProntuarioFamilia from './ProntuarioFamilia';
 import { EQUIPAMENTO_ANTERIOR_OUTROS } from '../../config/piaFichaConfig';
 import { calcularIdade } from '../../utils/conviventesUtils';
@@ -60,6 +60,7 @@ export default function ProntuarioPessoais({
   const { config, nomeProjeto } = useConfigOperacional();
   const projetoPari = projetoEhReencontroPari(nomeProjeto);
   const rotulos = rotulosAcomodacao(nomeProjeto);
+  const pessoa = rotulosPessoa(nomeProjeto);
   const { usuario } = useAuth();
   const acomodacoesAtivas = !projetoOcultaAcomodacoes(usuario?.projeto_nome || nomeProjeto)
     && moduloAtivo(config, 'acomodacoes');
@@ -303,7 +304,7 @@ export default function ProntuarioPessoais({
               </ul>
             )}
             <p className="mt-1 text-[10px] text-slate-500">
-              Datas preservadas quando o convivente é reativado (não cortam presença).
+              Datas preservadas quando {pessoa.artigo} {pessoa.singularMinusculo} é reativado (não cortam presença).
             </p>
           </div>
           <div>
@@ -339,7 +340,7 @@ export default function ProntuarioPessoais({
             className="h-4 w-4 rounded border-gray-300 text-brand focus:ring-brand"
           />
           <label htmlFor="preferencial" className="text-xs font-semibold text-amber-800">
-            Convivente preferencial (destaque dourado na carteirinha)
+            {pessoa.preferencial}
           </label>
         </div>
       </div>
@@ -354,7 +355,7 @@ export default function ProntuarioPessoais({
           <div>
             <h3 className="text-sm font-bold text-amber-900">Remanejamento TB (acomodação)</h3>
             <p className="mt-1 text-xs text-amber-800">
-              Marque a situação TB para alocar o convivente em quarto específico. Opcionalmente reserve o leito fixo anterior.
+              Marque a situação TB para alocar {pessoa.artigo} {pessoa.singularMinusculo} em uma acomodação específica. Opcionalmente reserve a vaga fixa anterior.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -405,7 +406,9 @@ export default function ProntuarioPessoais({
             disabled={!podeEditarLeitoPeloProntuario}
             className={`w-full px-3 py-1.5 border border-brand/50 rounded-lg outline-none text-sm ${podeEditarLeitoPeloProntuario ? 'bg-white focus:ring-2 focus:ring-brand' : 'bg-gray-100 cursor-not-allowed text-gray-500'}`}
           >
-            <option value="">Apenas Convivência Diurna (Sem Pernoite)</option>
+            <option value="">
+              {projetoEhCedesp(nomeProjeto) ? 'Sem mesa alocada' : 'Apenas Convivência Diurna (Sem Pernoite)'}
+            </option>
             {quartosFiltrados.map(q => (
               <optgroup key={q.id} label={`${q.nome} - [${q.tipo_publico} / ${rotuloModalidadeQuarto(q.modalidade)}]`}>
                 {q.leitos?.map(l => {
@@ -455,7 +458,7 @@ export default function ProntuarioPessoais({
         <div>
           <h3 className="text-sm font-bold text-indigo-900">Exceção de horário na portaria</h3>
           <p className="mt-1 text-xs text-indigo-700">
-            Quando configurada, substitui os limites padrão (saída até 17:00 e entrada até 19:00) para este convivente.
+            Quando configurada, substitui os limites padrão (saída até 17:00 e entrada até 19:00) para este {pessoa.singularMinusculo}.
           </p>
         </div>
 

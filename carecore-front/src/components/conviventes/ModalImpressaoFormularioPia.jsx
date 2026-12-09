@@ -12,6 +12,7 @@ import {
   montarConviventeParaValidacaoCarteirinha,
 } from '../../utils/piaAssinaturaDigitalPrint';
 import { obterMensagemErro } from '../../utils/usuariosUtils';
+import { useRotulosProjeto } from '../../hooks/useRotulosProjeto';
 
 export default function ModalImpressaoFormularioPia({
   aberto,
@@ -23,6 +24,7 @@ export default function ModalImpressaoFormularioPia({
   onFechar,
   onConfirmar,
 }) {
+  const { pessoa, texto } = useRotulosProjeto();
   const [etapa, setEtapa] = useState('pergunta_assinar');
   const [assinaturaExistente, setAssinaturaExistente] = useState(null);
   const [leitorAberto, setLeitorAberto] = useState(false);
@@ -107,7 +109,7 @@ export default function ModalImpressaoFormularioPia({
 
   const imprimirComAssinaturaExistente = async () => {
     if (!assinaturaExistente) {
-      setErro('Nenhuma assinatura digital encontrada para este convivente.');
+      setErro(texto('Nenhuma assinatura digital encontrada para este convivente.'));
       return;
     }
 
@@ -136,7 +138,7 @@ export default function ModalImpressaoFormularioPia({
 
     const conviventeEncontrado = encontrarConviventePorCodigo([conviventeValidacao], codigo);
     if (!conviventeEncontrado) {
-      setErro('Esta carteirinha pertence a outro convivente. Use a carteirinha do acolhido deste prontuário.');
+      setErro(texto('Esta carteirinha pertence a outro convivente. Use a carteirinha do acolhido deste prontuário.'));
       return 'erro_tratado';
     }
 
@@ -172,8 +174,8 @@ export default function ModalImpressaoFormularioPia({
     : 'Imprimir formulário PIA';
 
   const descricaoEtapa = etapa === 'pergunta_reutilizar'
-    ? 'Este convivente já possui assinatura digital registrada no sistema. Escolha como prosseguir.'
-    : `Formulário em modo ${modoRotulo}. Deseja assinar digitalmente com a carteirinha do convivente?`;
+    ? texto('Este convivente já possui assinatura digital registrada no sistema. Escolha como prosseguir.')
+    : texto(`Formulário em modo ${modoRotulo}. Deseja assinar digitalmente com a carteirinha do convivente?`);
 
   return (
     <>
@@ -186,7 +188,7 @@ export default function ModalImpressaoFormularioPia({
             <h2 className="mt-2 text-xl font-black text-slate-900">{tituloEtapa}</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">{descricaoEtapa}</p>
             <p className="mt-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700">
-              {nomeConvivente || 'Convivente'}
+              {nomeConvivente || pessoa.singular}
               {numeroProntuario ? (
                 <span className="ml-2 font-semibold text-slate-500">
                   · Prontuário #{numeroProntuario}
@@ -280,7 +282,7 @@ export default function ModalImpressaoFormularioPia({
       <LeitorCarteirinhaModal
         aberto={leitorAberto}
         titulo="Assinar formulário PIA"
-        subtitulo="Leia o QR Code ou código de barras da carteirinha deste convivente."
+        subtitulo={texto('Leia o QR Code ou código de barras da carteirinha deste convivente.')}
         placeholder="Prontuário, CPF, QR Code ou código de barras"
         erroExterno={leitorAberto ? erro : ''}
         onCodigoLido={processarCodigoCarteirinha}

@@ -90,6 +90,7 @@ function GraficoLinhaRelatorio({ titulo, subtitulo, dados = [], series = [], chi
 export function RelatoriosEvolucaoGraficos({
   dadosEvolucao,
   semFluxoPortaria = false,
+  rotuloNovosAcolhimentos = 'Novos acolhimentos',
   estoqueCadastro = null,
   dadosPendenciasTecnicasEvolucao,
   filtros,
@@ -176,7 +177,7 @@ export function RelatoriosEvolucaoGraficos({
         </div>
       </GraficoLinhaRelatorio>
       <GraficoLinhaRelatorio
-        titulo="Novos acolhimentos"
+        titulo={rotuloNovosAcolhimentos}
         subtitulo="Evolução de entradas cadastrais no recorte selecionado."
         dados={dadosEvolucao.serie}
         series={[

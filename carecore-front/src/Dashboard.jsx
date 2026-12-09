@@ -13,6 +13,8 @@ import { listarMeusAvisos, obterResumoAvisos, marcarAvisoComoLido } from "./serv
 import { API_ROOT } from "./config/apiBase";
 import { criarHeadersAutenticados } from "./utils/requestIdUtils";
 import { formatarDataBr } from "./utils/dataBrasilUtils";
+import { useConfigOperacional } from "./hooks/useConfigOperacional";
+import { rotulosPessoa } from "./utils/projetoPari";
 
 function dataLocalISO(data = new Date()) {
   const pad = (numero) => String(numero).padStart(2, "0");
@@ -99,7 +101,7 @@ function gerarSeriePorRange(series, inicioISO, fimISO) {
   return series.mensal_6_meses || [];
 }
 
-function LineChartRange({ dados = [] }) {
+function LineChartRange({ dados = [], rotuloNovos = 'Novos conviventes' }) {
   const largura = 620;
   const altura = 166;
   const paddingX = 24;
@@ -148,7 +150,7 @@ function LineChartRange({ dados = [] }) {
 
       <div className="mt-1 flex items-center gap-5 text-xs font-semibold text-slate-500">
         <span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-blue-600" />Atendimentos</span>
-        <span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-emerald-500" />Novos conviventes</span>
+        <span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-emerald-500" />{rotuloNovos}</span>
       </div>
     </div>
   );
@@ -386,6 +388,8 @@ function ModalAvisoDashboard({ aviso, onFechar, onGerenciar }) {
 
 
 export default function Dashboard() {
+  const { nomeProjeto } = useConfigOperacional();
+  const pessoa = rotulosPessoa(nomeProjeto);
   const navigate = useNavigate();
   const token = localStorage.getItem("@CareCore:token");
 
@@ -619,7 +623,7 @@ export default function Dashboard() {
 
   const cards = [
     {
-      titulo: "Conviventes ativos",
+      titulo: pessoa.dashboardAtivos,
       valor: dados.ativos,
       subtitulo: `${dados.totalConviventes} no cadastro total`,
       subtituloExtra: `${dados.ativosComAusenciasJustificadas} — ativos + ausências justificadas`,
@@ -774,7 +778,7 @@ export default function Dashboard() {
                     </div>
                   </div>
 
-                  <LineChartRange dados={dadosGraficoRange} />
+                  <LineChartRange dados={dadosGraficoRange} rotuloNovos={pessoa.dashboardNovos} />
                 </article>
 
                 <AvisosImportantes avisos={avisos} carregando={carregandoAvisos} onAbrirAviso={handleAbrirAviso} onGerenciar={handleAbrirComunicacaoInterna} />

@@ -13,6 +13,7 @@ import {
   montarConviventeParaValidacaoCarteirinha,
 } from '../../utils/piaAssinaturaDigitalPrint';
 import { obterMensagemErro } from '../../utils/usuariosUtils';
+import { useRotulosProjeto } from '../../hooks/useRotulosProjeto';
 
 export default function ModalImpressaoTermoBagageiro({
   aberto,
@@ -21,11 +22,12 @@ export default function ModalImpressaoTermoBagageiro({
   nomeConvivente = '',
   numeroProntuario = '',
   tituloContexto = 'Termo do bagageiro',
-  descricaoContexto = 'Deseja assinar digitalmente com a carteirinha do convivente?',
+  descricaoContexto = '',
   exigirAceite = false,
   onFechar,
   onConfirmar,
 }) {
+  const { pessoa, texto } = useRotulosProjeto();
   const [etapa, setEtapa] = useState('pergunta_assinar');
   const [assinaturaExistente, setAssinaturaExistente] = useState(null);
   const [termoAceito, setTermoAceito] = useState(false);
@@ -118,7 +120,7 @@ export default function ModalImpressaoTermoBagageiro({
 
   const imprimirComAssinaturaExistente = async () => {
     if (!assinaturaExistente) {
-      setErro('Nenhuma assinatura digital encontrada para este convivente.');
+      setErro(texto('Nenhuma assinatura digital encontrada para este convivente.'));
       return;
     }
 
@@ -144,7 +146,7 @@ export default function ModalImpressaoTermoBagageiro({
     );
 
     if (!encontrarConviventePorCodigo([conviventeValidacao], codigo)) {
-      setErro('Esta carteirinha pertence a outro convivente. Use a carteirinha do acolhido deste prontuário.');
+      setErro(texto('Esta carteirinha pertence a outro convivente. Use a carteirinha do acolhido deste prontuário.'));
       return 'erro_tratado';
     }
 
@@ -177,8 +179,8 @@ export default function ModalImpressaoTermoBagageiro({
     : tituloContexto;
 
   const descricaoEtapa = etapa === 'pergunta_reutilizar'
-    ? 'Este convivente já possui assinatura digital do termo. Escolha como prosseguir.'
-    : descricaoContexto;
+    ? texto('Este convivente já possui assinatura digital do termo. Escolha como prosseguir.')
+    : texto(descricaoContexto || 'Deseja assinar digitalmente com a carteirinha do convivente?');
 
   return (
     <>
@@ -194,7 +196,7 @@ export default function ModalImpressaoTermoBagageiro({
               </p>
             )}
             <p className="mt-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700">
-              {nomeConvivente || 'Convivente'}
+              {nomeConvivente || pessoa.singular}
               {numeroProntuario ? (
                 <span className="ml-2 font-semibold text-slate-500">· Prontuário #{numeroProntuario}</span>
               ) : null}
@@ -279,7 +281,7 @@ export default function ModalImpressaoTermoBagageiro({
       <LeitorCarteirinhaModal
         aberto={leitorAberto}
         titulo="Assinar termo do bagageiro"
-        subtitulo="Leia o QR Code ou código de barras da carteirinha deste convivente."
+        subtitulo={texto('Leia o QR Code ou código de barras da carteirinha deste convivente.')}
         placeholder="Prontuário, CPF, QR Code ou código de barras"
         erroExterno={leitorAberto ? erro : ''}
         onCodigoLido={processarCodigoCarteirinha}

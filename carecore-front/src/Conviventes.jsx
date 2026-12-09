@@ -63,7 +63,7 @@ import {
 import { consultarCep } from './services/cepService';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
 import api from './services/api';
-import { projetoUsaFamilias, rotulosAcomodacao } from './utils/projetoPari';
+import { projetoUsaFamilias, rotulosAcomodacao, rotulosPessoa } from './utils/projetoPari';
 
 const BNMP_PORTAL_URL = 'https://portalbnmp.cnj.jus.br/#/captcha/';
 const TIPO_DOC_CONSULTA_BNMP = 'Consulta BNMP';
@@ -75,6 +75,7 @@ export default function Conviventes() {
   const { payload: usuarioPayload, perfilUsuario, idUsuarioLogado } = useTokenIdentity(token);
   const { config: configOperacional, nomeProjeto } = useConfigOperacional();
   const projetoPari = projetoUsaFamilias(nomeProjeto);
+  const rotulosPess = rotulosPessoa(nomeProjeto);
 
   // Dados Principais
   const [conviventes, setConviventes] = useState([]);
@@ -488,7 +489,7 @@ export default function Conviventes() {
     });
 
     abrirPreviewHtml({
-      titulo: `Formulário PIA (${modo === 'manual' ? 'preenchimento manual' : 'completo'}) - ${formData.nome_social || formData.nome_completo || 'Convivente'}`,
+      titulo: `Formulário PIA (${modo === 'manual' ? 'preenchimento manual' : 'completo'}) - ${formData.nome_social || formData.nome_completo || rotulosPess.singular}`,
       html,
       orientacaoInicial: 'portrait',
     });
@@ -528,7 +529,7 @@ export default function Conviventes() {
       });
 
       abrirPreviewHtml({
-        titulo: `Evolução do PIA - ${formData.nome_social || formData.nome_completo || 'Convivente'}`,
+        titulo: `Evolução do PIA - ${formData.nome_social || formData.nome_completo || rotulosPess.singular}`,
         html,
         orientacaoInicial: 'portrait',
       });
@@ -739,7 +740,7 @@ export default function Conviventes() {
   const handleExcluirConviventeSemVinculos = async () => {
     if (!editandoId || !podeExcluirConviventeSemVinculos) return;
 
-    const nomeConvivente = formData.nome_social || formData.nome_completo || 'este convivente';
+    const nomeConvivente = formData.nome_social || formData.nome_completo || `este ${rotulosPess.singularMinusculo}`;
     const confirmou = window.confirm(
       `Excluir definitivamente o cadastro de ${nomeConvivente}?\n\n` +
       'Esta ação só será aceita se o cadastro não possuir rotina, ocorrências, PIA, documentos, SISA, histórico ou outros vínculos operacionais. ' +
@@ -848,15 +849,15 @@ export default function Conviventes() {
       <MainShell>
         <PageHeader
           eyebrow="Assistência"
-          title="Módulo de Prontuários"
-          subtitle="Cadastro, acompanhamento técnico, documentos e histórico da população acolhida."
+          title={rotulosPess.moduloTitulo}
+          subtitle={rotulosPess.moduloSubtitulo}
           icon="◇"
         />
 
         <ScrollArea ref={scrollAreaRef}>
           <div className="w-full max-w-7xl mx-auto">
           {somenteLeitura && (
-            <BannerSomenteLeituraGlobal modulo="prontuários e cadastros" />
+            <BannerSomenteLeituraGlobal modulo={rotulosPess.bannerModulo} />
           )}
           {erro && telaAtual === 'lista' && <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm mb-6 font-semibold border border-red-100 flex items-center gap-2">! {erro}</div>}
           {sucesso && telaAtual === 'lista' && <div className="bg-green-50 text-green-700 p-4 rounded-xl text-sm mb-6 font-semibold border border-green-100 flex items-center gap-2">{sucesso}</div>}

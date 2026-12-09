@@ -12,6 +12,7 @@ import { filtrarOrdenarConviventesPorBusca } from './utils/conviventeBuscaUtils'
 import { exportarRelatorioXlsx } from './utils/exportarRelatorioXlsx';
 import { imprimirRelatorio } from './utils/imprimirRelatorio';
 import { buscarIdentidadeRelatorios, obterLogoRelatorioDataUrl } from './utils/relatorioIdentidadePrint';
+import { useRotulosProjeto } from './hooks/useRotulosProjeto';
 
 const DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
@@ -57,8 +58,8 @@ function rotuloQuando(iso) {
   return `${rotuloDia(data)} às ${hora}`;
 }
 
-function nomePessoa(convivente) {
-  return convivente?.nome_social || convivente?.nome_completo || 'Acolhido';
+function nomePessoa(convivente, fallback = 'Acolhido') {
+  return convivente?.nome_social || convivente?.nome_completo || fallback;
 }
 
 function dataHoraBr(iso) {
@@ -68,15 +69,16 @@ function dataHoraBr(iso) {
   return `${dia}/${mes}/${ano} ${hora}`;
 }
 
-const COLUNAS_LISTA = [
-  { id: 'convivente_nome', rotulo: 'Convivente' },
+function obterColunasLista(rotuloPessoa = 'Convivente') {
+  return [
+  { id: 'convivente_nome', rotulo: rotuloPessoa },
   { id: 'familia_codigo', rotulo: 'Família' },
   { id: 'prontuario', rotulo: 'Prontuário' },
   { id: 'inicio', rotulo: 'Início' },
   { id: 'fim', rotulo: 'Fim' },
   { id: 'liberado_em', rotulo: 'Liberado em' },
-];
-const ROTULOS_LISTA = COLUNAS_LISTA.map((coluna) => coluna.rotulo);
+  ];
+}
 const LIMITES_LISTA = [10, 20, 50];
 
 function periodoMesAtual() {
@@ -115,10 +117,10 @@ function compararLista(a, b, coluna, direcao) {
   return direcao === 'desc' ? -cmp : cmp;
 }
 
-function linhasRelatorio(lista, separado) {
+function linhasRelatorio(lista, separado, rotuloPessoa = 'Convivente') {
   return (lista || []).map((item) => ({
     ...(separado ? { Máquina: item.maquina_rotulo || '' } : {}),
-    Convivente: item.convivente_nome || '',
+    [rotuloPessoa]: item.convivente_nome || '',
     Família: item.familia_codigo || '',
     Prontuário: item.prontuario ?? '',
     Início: dataHoraBr(item.inicio),
@@ -286,10 +288,12 @@ function ListaAgendamentos({
   onImprimir,
   onCancelar,
   mostrarMaquina,
+  rotuloPessoa,
 }) {
+  const colunasLista = obterColunasLista(rotuloPessoa);
   const colunas = mostrarMaquina
-    ? [{ id: 'maquina_rotulo', rotulo: 'Máquina' }, ...COLUNAS_LISTA]
-    : COLUNAS_LISTA;
+    ? [{ id: 'maquina_rotulo', rotulo: 'Máquina' }, ...colunasLista]
+    : colunasLista;
   const [ordem, setOrdem] = useState(ordemInicial);
   const [pagina, setPagina] = useState(1);
 
@@ -417,6 +421,7 @@ function ListaAgendamentos({
 
 export default function PariLavanderia() {
   const { usuario } = useAuth();
+  const { pessoa, texto } = useRotulosProjeto();
   const consulta = usuarioEhGlobalPuro(usuario);
   const [inicioFaixa, setInicioFaixa] = useState(hojeISO);
   const [agenda, setAgenda] = useState([]);
@@ -462,7 +467,7 @@ export default function PariLavanderia() {
 
   useEffect(() => {
     carregar(inicioFaixa).catch((error) => setErro(detalheErro(error, 'Não foi possível carregar a agenda.')));
-  }, [carregar, inicioFaixa]);
+  }, [carregar, inicioFaixa, pessoa.singular]);
 
   const chavePeriodos = periodos
     ? `${periodos.manha_inicio}|${periodos.manha_fim}|${periodos.tarde_inicio}|${periodos.tarde_fim}`
@@ -510,7 +515,7 @@ export default function PariLavanderia() {
         maquina: 'conjunto',
         inicio: inicio || null,
       });
-      setMensagem(`${nomePessoa(convivente)}: ${resposta.data.mensagem}`);
+      setMensagem(`${nomePessoa(convivente, pessoa.singular)}: ${resposta.data.mensagem}`);
       setEscolhido(null);
       setConfirmacao(null);
       await carregar(inicioFaixa);
@@ -539,12 +544,12 @@ export default function PariLavanderia() {
       inicio: slot.inicio,
       titulo: 'Confirmar agendamento',
       mensagem: soLavar
-        ? `Marcar a lavagem de ${nomePessoa(escolhido)} em ${rotuloQuando(slot.inicio)}?`
+        ? `Marcar a lavagem de ${nomePessoa(escolhido, pessoa.singular)} em ${rotuloQuando(slot.inicio)}?`
         : modelo === 'separado'
-        ? `Marcar a lavagem de ${nomePessoa(escolhido)} em ${rotuloQuando(slot.inicio)}? A secagem entra no primeiro horário livre depois dessa lavagem.`
-        : `Marcar ${nomePessoa(escolhido)} em ${rotuloQuando(slot.inicio)}?`,
+        ? `Marcar a lavagem de ${nomePessoa(escolhido, pessoa.singular)} em ${rotuloQuando(slot.inicio)}? A secagem entra no primeiro horário livre depois dessa lavagem.`
+        : `Marcar ${nomePessoa(escolhido, pessoa.singular)} em ${rotuloQuando(slot.inicio)}?`,
     });
-  }, [daMaquina, escolhido, modelo, soLavar]);
+  }, [daMaquina, escolhido, modelo, pessoa.singular, soLavar]);
 
   const cancelar = useCallback(async (agendaId) => {
     setSalvando(true);
@@ -596,18 +601,19 @@ export default function PariLavanderia() {
   const lerCodigo = useCallback((lido) => {
     const convivente = encontrarConviventePorCodigo(conviventes, lido);
     if (!convivente) {
-      setErro('Carteirinha não encontrada entre os acolhidos ativos.');
+      setErro(texto('Carteirinha não encontrada entre os acolhidos ativos.'));
       return;
     }
     setBusca('');
     setErro('');
     setEscolhido(convivente);
-    setMensagem(`${nomePessoa(convivente)} selecionada. Clique num horário livre e confirme com OK.`);
-  }, [conviventes]);
+    setMensagem(`${nomePessoa(convivente, pessoa.singular)} selecionada. Clique num horário livre e confirme com OK.`);
+  }, [conviventes, pessoa.singular, texto]);
 
   useLeitorUsbGlobal({ ativo: !consulta, onCodigoLido: lerCodigo });
 
   const exportarLista = (titulo, lista, arquivo) => {
+    const rotulosLista = obterColunasLista(pessoa.singular).map((coluna) => coluna.rotulo);
     exportarRelatorioXlsx({
       nomeArquivo: arquivo,
       titulo,
@@ -616,18 +622,19 @@ export default function PariLavanderia() {
         Até: dataBr(periodoFim) || '—',
         Total: lista.length,
       },
-      colunas: separado ? ['Máquina', ...ROTULOS_LISTA] : ROTULOS_LISTA,
-      dados: linhasRelatorio(lista, separado),
+      colunas: separado ? ['Máquina', ...rotulosLista] : rotulosLista,
+      dados: linhasRelatorio(lista, separado, pessoa.singular),
     });
   };
 
   const imprimirLista = async (titulo, lista) => {
+    const rotulosLista = obterColunasLista(pessoa.singular).map((coluna) => coluna.rotulo);
     const logoRelatorioDataUrl = await obterLogoRelatorioDataUrl(identidadeRelatorio);
     imprimirRelatorio({
       titulo,
       subtitulo: `Período: ${dataBr(periodoInicio) || '—'} a ${dataBr(periodoFim) || '—'} · ${lista.length} registro(s)`,
-      colunas: separado ? ['Máquina', ...ROTULOS_LISTA] : ROTULOS_LISTA,
-      dados: linhasRelatorio(lista, separado),
+      colunas: separado ? ['Máquina', ...rotulosLista] : rotulosLista,
+      dados: linhasRelatorio(lista, separado, pessoa.singular),
       identidade: {
         ...(identidadeRelatorio || {}),
         logo_src: logoRelatorioDataUrl,
@@ -744,19 +751,19 @@ export default function PariLavanderia() {
           />
           {busca.trim() && (
             <div className="mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white">
-              {sugeridos.map((pessoa) => (
+              {sugeridos.map((convivente) => (
                 <button
-                  key={pessoa.id}
+                  key={convivente.id}
                   type="button"
                   className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
                   onClick={() => {
-                    setEscolhido(pessoa);
+                    setEscolhido(convivente);
                     setBusca('');
                     setErro('');
                   }}
                 >
-                  {nomePessoa(pessoa)}
-                  {pessoa.familia_codigo ? ` · ${pessoa.familia_codigo}` : ''}
+                  {nomePessoa(convivente, pessoa.singular)}
+                  {convivente.familia_codigo ? ` · ${convivente.familia_codigo}` : ''}
                 </button>
               ))}
               {!sugeridos.length && <p className="px-3 py-2 text-sm text-slate-500">Nenhuma pessoa ativa com esse nome.</p>}
@@ -764,7 +771,7 @@ export default function PariLavanderia() {
           )}
           {escolhido && (
             <p className="mt-2 text-sm font-semibold text-slate-700">
-              {nomePessoa(escolhido)} selecionada. Clique num horário verde e confirme com OK.
+              {nomePessoa(escolhido, pessoa.singular)} selecionada. Clique num horário verde e confirme com OK.
             </p>
           )}
         </div>
@@ -887,6 +894,7 @@ export default function PariLavanderia() {
             onImprimir={(lista) => imprimirLista(`Agendamentos confirmados — ${tituloLavanderia}`, lista)}
             onCancelar={consulta ? undefined : pedirCancelamento}
             mostrarMaquina={separado && !soLavar}
+            rotuloPessoa={pessoa.singular}
           />
         )}
         {verRealizados && (
@@ -901,6 +909,7 @@ export default function PariLavanderia() {
             onExportar={(lista) => exportarLista(`Agendamentos realizados — ${tituloLavanderia}`, lista, `lavanderia-realizados-${hojeISO()}`)}
             onImprimir={(lista) => imprimirLista(`Agendamentos realizados — ${tituloLavanderia}`, lista)}
             mostrarMaquina={separado && !soLavar}
+            rotuloPessoa={pessoa.singular}
           />
         )}
         {confirmacao && (

@@ -337,10 +337,10 @@ export function montarObservacoesAuditoriaRegistro(registro) {
   ].filter(Boolean).join(' | ');
 }
 
-export function montarDadosImpressaoHistoricoRotina(registros) {
+export function montarDadosImpressaoHistoricoRotina(registros, rotuloPessoa = 'Convivente') {
   return registros.map((registro) => ({
     'Data/Hora': formatarDataHoraRotina(registro.data_registro),
-    Convivente: registro.convivente_nome || '-',
+    [rotuloPessoa]: registro.convivente_nome || '-',
     Prontuário: `#${registro.numero_institucional || 'S/N'}`,
     Tipo: rotuloRepeticaoExtraRefeicao(registro.repeticao_extra_refeicao)
       ? `${registro.tipo_registro || '-'} · ${rotuloRepeticaoExtraRefeicao(registro.repeticao_extra_refeicao)}`

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  adaptarTextoPessoa,
   menuOcultoNoProjeto,
   projetoEhCaeFPauliceia,
   projetoEhCedesp,
@@ -15,6 +16,8 @@ import {
   projetoUsaAgendaLavanderia,
   projetoUsaFamilias,
   rotulosAcomodacao,
+  rotulosPessoa,
+  rotulosProjeto,
 } from './projetoPari.js';
 
 test('modelo do PARI vale para Anhangabaú, Cruzeiro do Sul e Jabaquara', () => {
@@ -82,6 +85,18 @@ test('CTA Canindé vê atividades e lavanderia sem secagem', () => {
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CTA 18 – CANINDÉ'), true);
 });
 
+test('CEDESP vê Rotina Diária (registro/histórico/dashboard/ajustes), sem Atividades nem Convênio', () => {
+  assert.equal(menuOcultoNoProjeto('/rotina', 'CEDESP'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/historico', 'Projeto CEDESP'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/dashboard', 'CEDESP'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/ajustes-totais', 'CEDESP'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/lavanderia', 'CEDESP'), true);
+  assert.equal(menuOcultoNoProjeto('/rotina/pertences-recolhidos', 'CEDESP'), true);
+  assert.equal(menuOcultoNoProjeto('/atividades', 'CEDESP'), true);
+  assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CEDESP'), true);
+  assert.equal(menuOcultoNoProjeto('/conviventes', 'CEDESP'), false);
+});
+
 test('CEDESP usa Salas e Mesas no vocabulário de acomodação', () => {
   assert.equal(projetoEhCedesp('CEDESP'), true);
   assert.equal(projetoEhCedesp('Projeto CEDESP'), true);
@@ -99,4 +114,37 @@ test('CEDESP usa Salas e Mesas no vocabulário de acomodação', () => {
   assert.equal(padrao.unidade, 'Quarto');
   assert.equal(padrao.cama, 'Cama');
   assert.equal(padrao.identificacaoPadrao(1), 'Cama 1');
+});
+
+test('CEDESP usa Aluno no vocabulário de pessoa; demais projetos mantêm Convivente', () => {
+  const cedesp = rotulosPessoa('CEDESP');
+  assert.equal(cedesp.menu, 'Alunos');
+  assert.equal(cedesp.singular, 'Aluno');
+  assert.equal(cedesp.plural, 'Alunos');
+  assert.equal(cedesp.dashboardAtivos, 'Alunos ativos');
+  assert.equal(cedesp.novoBotao, '+ Novo aluno');
+  assert.equal(cedesp.relatorioTitulo, 'Relatório de alunos');
+
+  const padrao = rotulosPessoa('CEI BELÉM');
+  assert.equal(padrao.menu, 'Conviventes');
+  assert.equal(padrao.singular, 'Convivente');
+  assert.equal(padrao.dashboardAtivos, 'Conviventes ativos');
+  assert.equal(padrao.novoBotao, '+ Novo Acolhimento');
+
+  const projeto = rotulosProjeto('Projeto CEDESP');
+  assert.equal(projeto.pessoa.menu, 'Alunos');
+  assert.equal(projeto.acomodacao.menu, 'Salas');
+});
+
+test('adapta somente textos de UI do CEDESP e preserva status técnico', () => {
+  assert.match(adaptarTextoPessoa('Selecione o Acolhido', 'CEDESP'), /Aluno/);
+  assert.equal(adaptarTextoPessoa('Em acolhimento', 'CEDESP'), 'Em acolhimento');
+  assert.equal(
+    adaptarTextoPessoa('Comportamental / Convivência', 'CEDESP'),
+    'Comportamental / Disciplina',
+  );
+  assert.equal(
+    adaptarTextoPessoa('Selecione o Acolhido', 'CEI BELÉM'),
+    'Selecione o Acolhido',
+  );
 });

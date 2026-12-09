@@ -48,6 +48,7 @@ import {
   projetoEhReencontroPari,
   projetoUsaAgendaLavanderia,
   rotulosAcomodacao,
+  rotulosPessoa,
 } from './utils/projetoPari';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
 import { usuarioEhAdmCompras, usuarioEhAdmComprasInfraestrutura, usuarioEhAdmComprasSuprimentos, usuarioEhAdmGlobal, usuarioEhAdmPedidos, usuarioEhAdmProducao, usuarioEhOficineiro, usuarioEhGlobalPuro, usuarioGlobalAssinaOrcamento, normalizarPerfilRbac, usuarioPodeVerCompras, usuarioPodeAcessarNfp, usuarioPodeAcessarModuloOperacional, PERFIS_ADM_COMPRAS_SEDE, PERFIL_ADM_COMPRAS_INFRAESTRUTURA, PERFIL_ADM_COMPRAS_SUPRIMENTOS, PERFIL_ADM_GLOBAL, PERFIL_ADM_PRODUCAO } from './utils/rbacUtils';
@@ -235,6 +236,7 @@ export default function Sidebar() {
   const navigate = useNavigate();
   const { config: configOperacional, nomeProjeto: nomeProjetoOperacional } = useConfigOperacional();
   const rotulosAcomod = rotulosAcomodacao(nomeProjetoOperacional);
+  const rotulosPess = rotulosPessoa(nomeProjetoOperacional);
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
   const [menusExpandidos, setMenusExpandidos] = useState({});
   const [historicoLegadoApiAtivo, setHistoricoLegadoApiAtivo] = useState(false);
@@ -416,7 +418,7 @@ export default function Sidebar() {
         {
           path: '/conviventes',
           icon: Users,
-          label: 'Conviventes',
+          label: rotulosPess.menu,
           perfis: ['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global'],
           children: [
             MENU_CONVIVENTES,

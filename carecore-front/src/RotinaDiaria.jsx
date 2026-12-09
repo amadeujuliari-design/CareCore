@@ -11,7 +11,13 @@ import BannerSomenteLeituraGlobal from './components/BannerSomenteLeituraGlobal'
 import { AppShell, MainShell, PageHeader, PremiumButton, ScrollArea } from './components/PremiumUI';
 import { useAuth } from './context/AuthContext';
 import { projetoOcultaAcomodacoes } from './config/configOperacionalDefaults';
-import { projetoEhCtaCaninde, projetoRotinaSoRefeicoes, projetoSemFluxoPortaria } from './utils/projetoPari';
+import {
+  adaptarTextoPessoa,
+  projetoEhCtaCaninde,
+  projetoRotinaSoRefeicoes,
+  projetoSemFluxoPortaria,
+  rotulosPessoa,
+} from './utils/projetoPari';
 import { API_ROOT } from './config/apiBase';
 import { useDeviceInfo } from './hooks/useDeviceInfo';
 import { useLeitorUsbGlobal } from './hooks/useLeitorUsbGlobal';
@@ -132,7 +138,7 @@ function obterNomeUsuarioLogado() {
   }
 }
 
-function AvisoCarteirinhaProvisoria({ convivente, quartos = [] }) {
+function AvisoCarteirinhaProvisoria({ convivente, quartos = [], texto = (valor) => valor }) {
   const aviso = obterAvisoCarteirinhaConvivente(convivente, quartos);
   if (!aviso?.mensagem) return null;
 
@@ -144,7 +150,7 @@ function AvisoCarteirinhaProvisoria({ convivente, quartos = [] }) {
           : 'border-amber-200 bg-amber-50 text-amber-900'
       }`}
     >
-      {aviso.mensagem}
+      {texto(aviso.mensagem)}
     </div>
   );
 }
@@ -187,6 +193,8 @@ export default function RotinaDiaria() {
   const { isGlobalPuro: somenteLeitura, usuario } = useAuth();
   const { config: configOperacional, nomeProjeto: nomeProjetoOperacional, carregando: carregandoConfig } = useConfigOperacional();
   const nomeProjetoRotina = nomeProjetoOperacional || usuario?.projeto_nome;
+  const pessoa = rotulosPessoa(nomeProjetoRotina);
+  const texto = (valor) => adaptarTextoPessoa(valor, nomeProjetoRotina);
   const semPortaria = projetoSemFluxoPortaria(nomeProjetoRotina);
   const rotinaSoRefeicoes = projetoRotinaSoRefeicoes(nomeProjetoRotina);
   const projetoSiat = configOperacional?.perfil_defaults === 'siat';
@@ -267,8 +275,10 @@ export default function RotinaDiaria() {
   }, [opcoesInteracaoRotina, interacaoSelecionada]);
 
   const MENSAGEM_CONVIVENTE_FORA =
-    'Este convivente está marcado como FORA DA UNIDADE. O registro não será gravado. '
-    + 'Oriente-o a retornar à portaria e registrar a ENTRADA antes de qualquer outra rotina.';
+    texto(
+      'Este convivente está marcado como FORA DA UNIDADE. O registro não será gravado. '
+      + 'Oriente-o a retornar à portaria e registrar a ENTRADA antes de qualquer outra rotina.',
+    );
 
   const ultimaLeituraRef = useRef({ codigo: '', horario: 0 });
   const ultimaLeituraConviventeRef = useRef({ conviventeId: '', horario: 0 });
@@ -592,6 +602,7 @@ export default function RotinaDiaria() {
       retornoRapido,
       dataRegistro,
       desfazerExpiraEm,
+      fallbackNome: pessoa.singular,
     });
 
     setHistoricoLeituras(prev => [novoItem, ...prev].slice(0, 8));
@@ -803,7 +814,7 @@ export default function RotinaDiaria() {
         return;
       }
 
-      const mensagem = `Código [${codigo}] não pertence a nenhum acolhido ativo.`;
+      const mensagem = texto(`Código [${codigo}] não pertence a nenhum acolhido ativo.`);
 
       exibirAlertaErroOperacional({
         variant: 'leitura_invalida',
@@ -914,7 +925,7 @@ export default function RotinaDiaria() {
     });
 
     abrirPreviewHtml({
-      titulo: `Termo do bagageiro - ${convivente.nome_social || convivente.nome_completo || 'Convivente'}`,
+      titulo: `Termo do bagageiro - ${convivente.nome_social || convivente.nome_completo || pessoa.singular}`,
       html,
       orientacaoInicial: 'portrait',
     });
@@ -923,7 +934,7 @@ export default function RotinaDiaria() {
     if (resultadoGed?.ok) {
       setFeedback({
         tipo: 'Sucesso',
-        nome: 'Termo salvo no GED do convivente.',
+        nome: texto('Termo salvo no GED do convivente.'),
         operador: obterNomeUsuarioLogado(),
         horario: horarioFeedbackAgora(),
       });
@@ -1039,6 +1050,7 @@ export default function RotinaDiaria() {
         ultimoMovimento: obterUltimoMovimentoPortaria(conviventeId),
         justificativaHorario: opcoes.justificativaHorarioPortaria || '',
         configOperacional,
+        nomeProjeto: nomeProjetoRotina,
       });
 
       if (validacaoHorario?.bloqueado) {
@@ -1199,7 +1211,7 @@ export default function RotinaDiaria() {
       setJustificativaHorarioPortaria('');
       ultimaLeituraConviventeRef.current = { conviventeId: '', horario: 0 };
 
-      const nome = convivente?.nome_social || convivente?.nome_completo || 'Acolhido';
+      const nome = convivente?.nome_social || convivente?.nome_completo || pessoa.singular;
 
       const repExtra = rotuloRepeticaoExtraRefeicao(registroCriado.repeticao_extra_refeicao);
       const tipoFeedback = repExtra ? `${tipoRegistro} · ${repExtra}` : tipoRegistro;
@@ -1537,10 +1549,10 @@ export default function RotinaDiaria() {
             rotinaSoRefeicoes
               ? 'Café da manhã, almoço, café da tarde, jantar e lanche noturno. Cada refeição fica registrada; qualquer uma no dia conta 1 presença, e mais de uma no mesmo dia não soma outra presença.'
               : semPortaria
-              ? 'Alimentação e demais interações da população acolhida.'
+              ? texto('Alimentação e demais interações da população acolhida.')
               : somenteLeitura
               ? 'Consulta de presença, entradas, saídas e interações do dia (somente leitura).'
-              : 'Entradas, saídas e alimentação da população acolhida.'
+              : texto('Entradas, saídas e alimentação da população acolhida.')
           }
           icon="◷"
           actions={!somenteLeitura ? (
@@ -1597,7 +1609,7 @@ export default function RotinaDiaria() {
             <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
               <p className="font-black uppercase tracking-wide text-amber-800">Saída pendente</p>
               <p className="mt-1">
-                <strong>{totalDentro}</strong> convivente(s) ainda constam dentro da Casa Porto Seguro depois das 16h.
+                <strong>{totalDentro}</strong> {pessoa.pluralMinusculo} ainda constam dentro da Casa Porto Seguro depois das 16h.
                 Registre a saída de quem já deixou a unidade.
               </p>
             </div>
@@ -1622,7 +1634,7 @@ export default function RotinaDiaria() {
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-500 font-bold uppercase tracking-wide">
-                  Acolhidos na Rua
+                  {texto('Acolhidos na Rua')}
                 </p>
                 <p className="text-2xl font-black text-gray-800 mt-1">
                   {totalFora}
@@ -1892,13 +1904,13 @@ export default function RotinaDiaria() {
             ) : conviventesFiltrados.length === 0 ? (
               <div className="text-center py-12 bg-gray-50 border-2 border-dashed border-gray-300 rounded-2xl">
                 <p className="text-gray-500 font-medium">
-                  Nenhum acolhido encontrado.
+                  {texto('Nenhum acolhido encontrado.')}
                 </p>
               </div>
             ) : (
               <div className="flex flex-col border border-gray-200 rounded-xl overflow-hidden shadow-sm">
                 <div className="bg-gray-50 px-4 py-3 flex justify-between items-center border-b border-gray-200 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  <div className="flex-1">Acolhido e Prontuário</div>
+                  <div className="flex-1">{pessoa.singular} e Prontuário</div>
                   <div className={`w-24 text-center mr-4 ${semPortaria ? 'hidden' : 'hidden sm:block'}`}>Status</div>
                   <div className="w-[380px] text-center hidden md:block">Ações Rápidas</div>
                 </div>
@@ -2134,7 +2146,7 @@ export default function RotinaDiaria() {
           <div className="carecore-modal-overlay fixed inset-0 bg-gray-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
             <div className="carecore-modal-panel bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden max-h-[calc(100vh-2rem)] flex flex-col">
               <div className="bg-brand p-5 flex justify-between items-center gap-3 text-white">
-                <h2 className="text-lg font-bold">Acolhido Identificado</h2>
+                <h2 className="text-lg font-bold">{pessoa.singular} Identificado</h2>
                 <button
                   onClick={() => setPacienteEscaneado(null)}
                   className="text-white/80 hover:text-white text-xl"
@@ -2174,7 +2186,7 @@ export default function RotinaDiaria() {
                   )}
                 </div>
 
-                <AvisoCarteirinhaProvisoria convivente={pacienteEscaneado} quartos={quartos} />
+                <AvisoCarteirinhaProvisoria convivente={pacienteEscaneado} quartos={quartos} texto={texto} />
 
                 <div className="pt-4 border-t border-gray-100 grid grid-cols-1 gap-3">
                   {!semPortaria && (
@@ -2304,7 +2316,7 @@ export default function RotinaDiaria() {
                 Registro bloqueado
               </p>
               <h2 className="mt-1 text-xl font-black leading-tight">
-                Convivente fora da unidade
+                {pessoa.singular} fora da unidade
               </h2>
             </div>
 
@@ -2312,7 +2324,7 @@ export default function RotinaDiaria() {
               <p className="text-base font-bold leading-relaxed text-orange-950">
                 {(bloqueioConviventeFora.convivente?.nome_social
                   || bloqueioConviventeFora.convivente?.nome_completo
-                  || 'Este convivente').toUpperCase()}
+                  || `Este ${pessoa.singularMinusculo}`).toUpperCase()}
                 {' '}está marcado como <span className="underline">FORA DA UNIDADE</span>.
               </p>
 
@@ -2380,6 +2392,7 @@ export default function RotinaDiaria() {
               <AvisoCarteirinhaProvisoria
                 convivente={interacaoConfirmacao.convivente}
                 quartos={quartos}
+                texto={texto}
               />
 
               <PainelOperadorRotina />
@@ -2420,7 +2433,7 @@ export default function RotinaDiaria() {
               <p className="text-sm text-gray-700 leading-relaxed">
                 {refeicaoExtraPendente.convivente?.nome_social ||
                   refeicaoExtraPendente.convivente?.nome_completo ||
-                  'Este convivente'} já teve{' '}
+                  `Este ${pessoa.singularMinusculo}`} já teve{' '}
                 {refeicaoExtraPendente.quantidadeAtual}{' '}
                 {ROTULOS_REFEICAO_EXTRA[refeicaoExtraPendente.tipoRegistro] ||
                   refeicaoExtraPendente.tipoRegistro.toLowerCase()}{' '}
@@ -2433,6 +2446,7 @@ export default function RotinaDiaria() {
               <AvisoCarteirinhaProvisoria
                 convivente={refeicaoExtraPendente.convivente}
                 quartos={quartos}
+                texto={texto}
               />
 
               <PainelOperadorRotina />
@@ -2602,7 +2616,7 @@ export default function RotinaDiaria() {
 
             <div className="min-h-0 overflow-y-auto p-4 space-y-4 sm:p-6">
               <p className="text-sm text-gray-700 leading-relaxed">
-                Este acolhido está registrando {retornoRapidoPendente.tipoRegistro?.toLowerCase() || 'movimento'} em menos de 10 minutos após o movimento anterior.
+                {texto('Este acolhido')} está registrando {retornoRapidoPendente.tipoRegistro?.toLowerCase() || 'movimento'} em menos de 10 minutos após o movimento anterior.
                 Informe a justificativa operacional para permitir o registro.
               </p>
 
@@ -2694,7 +2708,7 @@ export default function RotinaDiaria() {
         }
         numeroProntuario={bagageiroRegistroPendente?.convivente?.numero_institucional}
         tituloContexto="Termo do bagageiro — primeiro registro"
-        descricaoContexto="Antes do primeiro uso do bagageiro, imprima o termo e registre a ciência do convivente."
+        descricaoContexto={texto('Antes do primeiro uso do bagageiro, imprima o termo e registre a ciência do convivente.')}
         exigirAceite
         onFechar={() => {
           setTermoBagageiroModalAberto(false);

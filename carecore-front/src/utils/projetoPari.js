@@ -131,16 +131,163 @@ const ROTULOS_ACOMODACAO_CEDESP = {
   alocacaoCampoTb: 'Alocação na sala TB',
   camaAtual: '(Mesa Atual)',
   filtroLabel: 'Sala / Mesa',
-  filtroCom: 'Com Mesa (Fixo/Trans.)',
-  filtroSem: 'Sem Mesa (Centro Dia)',
-  semCamaCarteirinha: 'Sem Mesa (Centro Dia)',
-  apenasDiurno: 'Apenas Atendimento Diurno',
+  filtroCom: 'Com Mesa',
+  filtroSem: 'Sem Mesa',
+  semCamaCarteirinha: 'Sem Mesa',
+  apenasDiurno: 'Sem mesa alocada',
   ajudaEdicaoProntuario: 'Apenas Gestor e Técnico podem alterar sala/mesa pelo módulo Salas.',
 };
 
 /** Rótulos de acomodação (CEDESP: Salas / Mesas). */
 export function rotulosAcomodacao(nomeProjeto) {
   return projetoEhCedesp(nomeProjeto) ? ROTULOS_ACOMODACAO_CEDESP : ROTULOS_ACOMODACAO_PADRAO;
+}
+
+const ROTULOS_PESSOA_PADRAO = {
+  menu: 'Conviventes',
+  singular: 'Convivente',
+  plural: 'Conviventes',
+  singularMinusculo: 'convivente',
+  pluralMinusculo: 'conviventes',
+  artigo: 'o',
+  artigoPlural: 'os',
+  deste: 'deste',
+  desta: 'desta',
+  neste: 'neste',
+  nesta: 'nesta',
+  novoBotao: '+ Novo Acolhimento',
+  listaTitulo: 'População Acolhida',
+  listaVazia: 'Nenhum registro encontrado com estes filtros.',
+  listaCarregando: 'Carregando acolhimentos...',
+  pesquisarLabel: 'Pesquisar acolhido',
+  pesquisarPlaceholder: 'Pesquise por prontuário, nome, CPF ou família (F001)...',
+  moduloTitulo: 'Módulo de Prontuários',
+  moduloSubtitulo: 'Cadastro, acompanhamento técnico, documentos e histórico da população acolhida.',
+  bannerModulo: 'prontuários e cadastros',
+  dashboardAtivos: 'Conviventes ativos',
+  dashboardNovos: 'Novos conviventes',
+  preferencial: 'Convivente preferencial (destaque dourado na carteirinha)',
+  selecionadoAlocacao: 'Convivente selecionado para alocação.',
+  alocadoSucesso: 'Convivente alocado com sucesso.',
+  alocadoTooltip: 'Convivente alocado',
+  carregandoAtivos: 'Carregando conviventes ativos...',
+  nenhumAtivo: 'Nenhum convivente ativo encontrado.',
+  relatorioTitulo: 'Relatório de conviventes',
+  relatorioFiltrados: 'Conviventes filtrados',
+  relatorioDescricaoDoc: 'Acolhidos sem foto, CPF, número SISA, NIS ou documentação essencial.',
+  statusFiltro: 'Status convivente',
+  nenhumComPia: 'Nenhum convivente com PIA foi encontrado nos filtros atuais.',
+  nenhumEncontrado: 'Nenhum convivente encontrado com os filtros atuais.',
+  novosAcolhimentos: 'Novos acolhimentos',
+  ocupadaDetalhe: 'Ocupada (Acolhido Deitado)',
+  liberarVinculo: 'remove apenas o vínculo de acomodação. O convivente permanece ativo no sistema.',
+};
+
+const ROTULOS_PESSOA_CEDESP = {
+  menu: 'Alunos',
+  singular: 'Aluno',
+  plural: 'Alunos',
+  singularMinusculo: 'aluno',
+  pluralMinusculo: 'alunos',
+  artigo: 'o',
+  artigoPlural: 'os',
+  deste: 'deste',
+  desta: 'desta',
+  neste: 'neste',
+  nesta: 'nesta',
+  novoBotao: '+ Novo aluno',
+  listaTitulo: 'Alunos',
+  listaVazia: 'Nenhum aluno encontrado com estes filtros.',
+  listaCarregando: 'Carregando alunos...',
+  pesquisarLabel: 'Pesquisar aluno',
+  pesquisarPlaceholder: 'Pesquise por prontuário, nome, CPF ou família (F001)...',
+  moduloTitulo: 'Módulo de Alunos',
+  moduloSubtitulo: 'Cadastro, acompanhamento técnico, documentos e histórico dos alunos.',
+  bannerModulo: 'alunos e cadastros',
+  dashboardAtivos: 'Alunos ativos',
+  dashboardNovos: 'Novos alunos',
+  preferencial: 'Aluno preferencial (destaque dourado na carteirinha)',
+  selecionadoAlocacao: 'Aluno selecionado para alocação.',
+  alocadoSucesso: 'Aluno alocado com sucesso.',
+  alocadoTooltip: 'Aluno alocado',
+  carregandoAtivos: 'Carregando alunos ativos...',
+  nenhumAtivo: 'Nenhum aluno ativo encontrado.',
+  relatorioTitulo: 'Relatório de alunos',
+  relatorioFiltrados: 'Alunos filtrados',
+  relatorioDescricaoDoc: 'Alunos sem foto, CPF, número SISA, NIS ou documentação essencial.',
+  statusFiltro: 'Status aluno',
+  nenhumComPia: 'Nenhum aluno com PIA foi encontrado nos filtros atuais.',
+  nenhumEncontrado: 'Nenhum aluno encontrado com os filtros atuais.',
+  novosAcolhimentos: 'Novos alunos',
+  ocupadaDetalhe: 'Ocupada',
+  liberarVinculo: 'remove apenas o vínculo de sala. O aluno permanece ativo no sistema.',
+};
+
+/** Rótulos de pessoa (CEDESP: Aluno). */
+export function rotulosPessoa(nomeProjeto) {
+  return projetoEhCedesp(nomeProjeto) ? ROTULOS_PESSOA_CEDESP : ROTULOS_PESSOA_PADRAO;
+}
+
+/**
+ * Adapta texto de UI para o vocabulário do projeto (CEDESP: aluno).
+ * Não altera valores de API/status — só o que a pessoa lê na tela.
+ * Protege o status "Em acolhimento".
+ */
+export function adaptarTextoPessoa(texto, nomeProjeto) {
+  if (texto == null) return texto;
+  if (!projetoEhCedesp(nomeProjeto)) return texto;
+  const original = String(texto);
+  if (!original) return original;
+
+  const protecoes = [];
+  let saida = original.replace(/\bEm acolhimento\b/gi, (match) => {
+    const token = `\u0000P${protecoes.length}\u0000`;
+    protecoes.push(match);
+    return token;
+  });
+
+  const trocas = [
+    [/Comportamental\s*\/\s*Convivência/gi, 'Comportamental / Disciplina'],
+    [/Reclamação do convivente/gi, 'Reclamação do aluno'],
+    [/Termo de reclamação do convivente/gi, 'Termo de reclamação do aluno'],
+    [/Autor convivente/gi, 'Autor aluno'],
+    [/Novos acolhimentos/gi, 'Novos alunos'],
+    [/população acolhida/gi, 'alunos'],
+    [/População Acolhida/g, 'Alunos'],
+    [/Conviventes/g, 'Alunos'],
+    [/conviventes/g, 'alunos'],
+    [/Convivente/g, 'Aluno'],
+    [/convivente/g, 'aluno'],
+    [/Acolhidos/g, 'Alunos'],
+    [/acolhidos/g, 'alunos'],
+    [/Acolhido/g, 'Aluno'],
+    [/acolhido/g, 'aluno'],
+    [/Acolhimentos/g, 'Cadastros'],
+    [/acolhimentos/g, 'cadastros'],
+    [/Acolhimento/g, 'Cadastro'],
+    [/acolhimento/g, 'cadastro'],
+    [/Convivência/g, 'Disciplina'],
+    [/convivência/g, 'disciplina'],
+  ];
+
+  for (const [padrao, substituto] of trocas) {
+    saida = saida.replace(padrao, substituto);
+  }
+
+  protecoes.forEach((valor, indice) => {
+    saida = saida.replace(`\u0000P${indice}\u0000`, valor);
+  });
+
+  return saida;
+}
+
+/** Vocabulário completo do projeto (pessoa + acomodação). */
+export function rotulosProjeto(nomeProjeto) {
+  return {
+    pessoa: rotulosPessoa(nomeProjeto),
+    acomodacao: rotulosAcomodacao(nomeProjeto),
+    texto: (valor) => adaptarTextoPessoa(valor, nomeProjeto),
+  };
 }
 
 /** Casas que já têm rotina, atividades e convênio próprios. */
@@ -155,6 +302,13 @@ const MENUS_SEM_CUSTOMIZACAO = ['/rotina', '/atividades', '/convenio-sisa'];
 const MENUS_SO_SEDE = ['/conviventes', '/quartos'];
 const ROTINA_VISIVEL_SO_REFEICOES = new Set(['/rotina', '/rotina/historico']);
 const ROTINA_VISIVEL_CTA_CANINDE = new Set(['/rotina', '/rotina/lavanderia']);
+/** CEDESP: almoços e registros da rotina; sem lavanderia/pertences/kit por enquanto. */
+const ROTINA_VISIVEL_CEDESP = new Set([
+  '/rotina',
+  '/rotina/historico',
+  '/rotina/dashboard',
+  '/rotina/ajustes-totais',
+]);
 
 function caminhoDoMenu(pathname) {
   return String(pathname || '').split('?')[0];
@@ -165,7 +319,7 @@ function caminhoCoberto(pathname, prefixos) {
   return prefixos.some((prefixo) => path === prefixo || path.startsWith(`${prefixo}/`));
 }
 
-/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro e Pauliceia veem só a rotina diária e o histórico. O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
+/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro e Pauliceia veem só a rotina diária e o histórico. O CTA Canindé vê Atividades e Lavanderia (sem secagem). CEDESP vê Rotina (registro, histórico, dashboard e ajustes), sem Atividades/Convênio. */
 export function menuOcultoNoProjeto(pathname, nomeProjeto) {
   if (!String(nomeProjeto || '').trim()) return false;
   if (projetoRotinaSoRefeicoes(nomeProjeto)) {
@@ -182,6 +336,14 @@ export function menuOcultoNoProjeto(pathname, nomeProjeto) {
     if (caminhoCoberto(path, ['/convenio-sisa'])) return true;
     if (path === '/rotina' || path.startsWith('/rotina/')) {
       return !ROTINA_VISIVEL_CTA_CANINDE.has(path);
+    }
+    return false;
+  }
+  if (projetoEhCedesp(nomeProjeto)) {
+    const path = caminhoDoMenu(pathname);
+    if (caminhoCoberto(path, ['/atividades', '/convenio-sisa'])) return true;
+    if (path === '/rotina' || path.startsWith('/rotina/')) {
+      return !ROTINA_VISIVEL_CEDESP.has(path);
     }
     return false;
   }

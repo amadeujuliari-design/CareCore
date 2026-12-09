@@ -8,7 +8,7 @@ import {
   tecnicoIdEspecificoRelatorios,
 } from '../utils/relatoriosUtils';
 import { mapearResumoPeriodoHistorico } from '../utils/rotinaHistoricoUtils';
-import { rotulosAcomodacao } from '../utils/projetoPari';
+import { rotulosAcomodacao, rotulosPessoa } from '../utils/projetoPari';
 
 export function useRelatoriosIndicadores({
   aba,
@@ -32,6 +32,7 @@ export function useRelatoriosIndicadores({
   nomeProjeto = '',
 }) {
   const rotulos = rotulosAcomodacao(nomeProjeto);
+  const pessoa = rotulosPessoa(nomeProjeto);
   const dados = useMemo(() => {
     const totalConviventes = conviventesFiltrados.length;
     const ativos = contar(conviventesFiltrados, (c) => c.status === 'Ativo');
@@ -140,8 +141,8 @@ export function useRelatoriosIndicadores({
     return {
       conviventes: [
         {
-          titulo: 'Relatório de conviventes',
-          descricao: 'Status, técnico responsável, leito, origem e dados cadastrais relevantes.',
+          titulo: pessoa.relatorioTitulo,
+          descricao: `Status, técnico responsável, ${rotulos.leitoMinusculo}, origem e dados cadastrais relevantes.`,
           status: 'pronto',
           metricas: [
             { label: 'Total', valor: dados.totalConviventes },
@@ -190,7 +191,7 @@ export function useRelatoriosIndicadores({
           titulo: 'Dashboard operacional',
           descricao: semFluxoPortaria
             ? 'Ativos, inativos e interações do dia.'
-            : 'Situação atual dos acolhidos dentro/fora, sem movimento e auditoria do dia.',
+            : `Situação atual dos ${pessoa.pluralMinusculo} dentro/fora, sem movimento e auditoria do dia.`,
           status: 'pronto',
           link: '/rotina/dashboard',
           metricas: semFluxoPortaria
@@ -263,7 +264,7 @@ export function useRelatoriosIndicadores({
       documentacao: [
         {
           titulo: 'Pendências de prontuário',
-          descricao: 'Acolhidos sem foto, CPF, número SISA, NIS ou documentação essencial.',
+          descricao: pessoa.relatorioDescricaoDoc,
           status: 'pronto',
           metricas: [
             { label: 'Sem foto', valor: dados.semFoto },
@@ -280,7 +281,7 @@ export function useRelatoriosIndicadores({
           status: 'pronto',
           metricas: [
             { label: 'Equipe', valor: dados.equipe },
-            { label: 'Conviventes', valor: dados.totalConviventes },
+            { label: pessoa.plural, valor: dados.totalConviventes },
             { label: 'Sem técnico', valor: dados.semTecnico },
             { label: 'Técnicos c/ casos', valor: dados.tecnicosComCasos },
           ],
@@ -313,14 +314,14 @@ export function useRelatoriosIndicadores({
         },
       ],
     };
-  }, [dados, estoqueCadastro, rotulos, semFluxoPortaria]);
+  }, [dados, estoqueCadastro, pessoa, rotulos, semFluxoPortaria]);
 
   const relatoriosAtuais = relatoriosPorAba[aba] || [];
 
   const cardsTopo = useMemo(() => {
     const cardsPorAba = {
       conviventes: [
-        { label: 'Conviventes filtrados', valor: dados.totalConviventes, detalhe: `${dados.ativos} ativos` },
+        { label: pessoa.relatorioFiltrados, valor: dados.totalConviventes, detalhe: `${dados.ativos} ativos` },
         { label: 'Saídas qualificadas', valor: dados.saidasQualificadas, detalhe: 'Conclusão positiva do processo' },
         { label: 'Sem técnico', valor: dados.semTecnico, detalhe: 'Pendência de vínculo técnico' },
         { label: 'Centro dia / sem leito', valor: dados.semLeitoAtivo, detalhe: 'Ativos sem acomodação fixa' },
@@ -365,8 +366,8 @@ export function useRelatoriosIndicadores({
       ],
       equipe: [
         { label: 'Equipe', valor: dados.equipe, detalhe: 'Ativos, sem Global/Manutenção' },
-        { label: 'Com casos', valor: dados.tecnicosComCasos, detalhe: 'Técnicos vinculados a conviventes' },
-        { label: 'Conviventes', valor: dados.totalConviventes, detalhe: 'No recorte atual' },
+        { label: 'Com casos', valor: dados.tecnicosComCasos, detalhe: `Técnicos vinculados a ${pessoa.pluralMinusculo}` },
+        { label: pessoa.plural, valor: dados.totalConviventes, detalhe: 'No recorte atual' },
         { label: 'Sem técnico', valor: dados.semTecnico, detalhe: 'Aguardam vinculação' },
       ],
       auditoria: [
@@ -379,12 +380,12 @@ export function useRelatoriosIndicadores({
         { label: 'Atendimentos', valor: dados.rotinaFiltradaResumo.total, detalhe: 'Registros da rotina no recorte' },
         { label: 'Entradas', valor: dados.rotinaFiltradaResumo.entradas, detalhe: `${dados.rotinaFiltradaResumo.saidas} saídas` },
         { label: 'Ocorrências', valor: dados.totalOcorrencias, detalhe: `${dados.ocorrenciasResolvidas} resolvidas` },
-        { label: 'Novos acolhimentos', valor: dados.ativos, detalhe: 'Veja a evolução diária no gráfico' },
+        { label: pessoa.novosAcolhimentos, valor: dados.ativos, detalhe: 'Veja a evolução diária no gráfico' },
       ],
     };
 
     return cardsPorAba[aba] || cardsPorAba.conviventes;
-  }, [aba, dados, estoqueCadastro, rotulos, semFluxoPortaria]);
+  }, [aba, dados, estoqueCadastro, pessoa, rotulos, semFluxoPortaria]);
 
   return {
     cardsTopo,

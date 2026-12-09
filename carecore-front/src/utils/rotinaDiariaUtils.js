@@ -101,10 +101,11 @@ export function criarItemHistoricoLeitura({
   retornoRapido = false,
   dataRegistro = null,
   desfazerExpiraEm = null,
+  fallbackNome = 'Acolhido',
 }) {
   return {
     id: `${Date.now()}-${Math.random()}`,
-    nome: convivente?.nome_social || convivente?.nome_completo || 'Acolhido',
+    nome: convivente?.nome_social || convivente?.nome_completo || fallbackNome,
     prontuario: convivente?.numero_institucional || 'S/N',
     tipo,
     status,

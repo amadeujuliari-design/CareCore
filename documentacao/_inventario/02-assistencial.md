@@ -11,6 +11,8 @@ Casas já customizadas (SIAT II Armênia, Reencontro Parí, Anhangabaú, Cruzeir
 
 Na Sede AEB e nos demais projetos, o menu esconde Rotina Diária (e o submenu), Atividades e Convênio / SISA. Só na Sede também saem Conviventes e Acomodações. CTA 17 – Liberdade e CAE F Down Town não entram na lista de projetos.
 
+O **CEDESP** é exceção parcial: volta a **Rotina Diária** com Registro, Histórico, Dashboard Operacional e Ajustes de Totais (sem lavanderia, pertences nem kit). Atividades e Convênio / SISA seguem ocultos. Textos da rotina usam **Aluno**.
+
 O CAE I CENTRO e o CAE F PAULICEIA são a exceção: voltam a Rotina Diária só com Registro da Rotina e Histórico da Rotina. As interações são Café da manhã, Almoço, Café da tarde, Jantar e Lanche noturno, sem entrada e saída. Cada refeição continua um registro próprio. A presença do dia conta 1 se houver qualquer uma dessas refeições; duas ou mais no mesmo dia não somam outra presença. Atividades e Convênio / SISA seguem ocultos.
 
 O CAE F PAULICEIA também opera com **famílias** no mesmo padrão do Reencontro Pari: cada quarto é um núcleo familiar (`F001`…); no topo da ficha do convivente aparecem os demais membros para navegação; acomodações seguem os quartos da composição familiar.
@@ -65,11 +67,11 @@ Na rota `/rotina/dashboard`, bloco **Histórico — retrato 22:40 (São Paulo)**
 | | |
 | --- | --- |
 | **Rota** | `/conviventes` |
-| **Menu** | Conviventes → Cadastro |
+| **Menu** | Conviventes → Cadastro (no **CEDESP**: **Alunos**) |
 | **Arquivos** | `Conviventes.jsx`, `components/conviventes/ConviventesLista.jsx` |
 | **Função** | Listar população acolhida; abrir novo acolhimento ou editar prontuário |
 
-**Cabeçalho:** título **Módulo de Prontuários** · subtítulo **Cadastro, acompanhamento técnico, documentos e histórico da população acolhida.**
+**Cabeçalho:** título **Módulo de Prontuários** · subtítulo **Cadastro, acompanhamento técnico, documentos e histórico da população acolhida.** (no **CEDESP**: **Módulo de Alunos** / histórico dos alunos)
 
 **Filtros / campos (ordem visual):**
 
@@ -408,7 +410,7 @@ Título **Resumo mensal**. Campos: **Mês de referência**, **Data inicial**, **
 | **Arquivo** | `Quartos.jsx` |
 | **Função** | Configurar quartos/leitos e mapa de ocupação |
 | **Casa Porto** | Menu oculto |
-| **CEDESP** | Vocabulário próprio: menu **Salas**; quartos → **Salas**; camas/leitos → **Mesas** (`rotulosAcomodacao` em `projetoPari.js`) |
+| **CEDESP** | Vocabulário próprio: menu **Salas**; quartos → **Salas**; camas/leitos → **Mesas** (`rotulosAcomodacao`); convivente/acolhido → **Aluno** em menus, listas, ocorrências, rotina, lavanderia e relatórios (`rotulosPessoa` / `adaptarTextoPessoa` em `projetoPari.js`). Status de API (ex.: Em acolhimento) e campos internos não mudam. |
 
 **Campos do formulário de quarto:**
 

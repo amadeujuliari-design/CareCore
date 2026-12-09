@@ -29,7 +29,7 @@ import LeitorCarteirinhaModal from './components/LeitorCarteirinhaModal';
 import { useLeitorUsbGlobal } from './hooks/useLeitorUsbGlobal';
 import { encontrarConviventePorCodigo } from './utils/conviventeIdentificacaoUtils';
 import { decodificarPayloadJwt } from './utils/jwtUtils';
-import { useConfigOperacional } from './hooks/useConfigOperacional';
+import { useRotulosProjeto } from './hooks/useRotulosProjeto';
 import { useAuth } from './context/AuthContext';
 import { usuarioEhGlobalPuro } from './utils/rbacUtils';
 import { projetoEhReencontroPari } from './utils/projetoPari';
@@ -39,8 +39,8 @@ function formatarDataHora(valor) {
   return new Date(valor).toLocaleString('pt-BR');
 }
 
-function nomeConvivente(convivente) {
-  return convivente?.nome_social || convivente?.nome_completo || 'Convivente';
+function nomeConvivente(convivente, fallback = 'Convivente') {
+  return convivente?.nome_social || convivente?.nome_completo || fallback;
 }
 
 function statusClasse(status) {
@@ -66,7 +66,7 @@ function montarDadosRelatorioPertences(registrosLista) {
 }
 
 export default function PertencesRecolhidos() {
-  const { nomeProjeto } = useConfigOperacional();
+  const { nomeProjeto, pessoa, texto } = useRotulosProjeto();
   const { usuario } = useAuth();
   const somenteLeitura = usuarioEhGlobalPuro(usuario);
   const token = localStorage.getItem('@CareCore:token');
@@ -299,9 +299,9 @@ export default function PertencesRecolhidos() {
       convivente_id: convivente.id,
       carteirinha_conferida: carteirinhaConferida,
     }));
-    setBuscaConviventeRetirada(nomeConvivente(convivente));
+    setBuscaConviventeRetirada(nomeConvivente(convivente, pessoa.singular));
     setMostrarDropdownRetirada(false);
-  }, []);
+  }, [pessoa.singular]);
 
   const processarCodigoRetirada = useCallback((codigo) => {
     if (!retirada) return false;
@@ -310,13 +310,13 @@ export default function PertencesRecolhidos() {
     const convivente = encontrarConviventePorCodigo(conviventesDoQuarto, codigo);
 
     if (!convivente) {
-      setErroRetirada('Carteirinha não encontrada entre os conviventes atualmente alocados neste quarto.');
+      setErroRetirada(texto('Carteirinha não encontrada entre os conviventes atualmente alocados neste quarto.'));
       return false;
     }
 
     selecionarConviventeRetirada(convivente, true);
     return true;
-  }, [conviventesPorQuarto, retirada, selecionarConviventeRetirada]);
+  }, [conviventesPorQuarto, retirada, selecionarConviventeRetirada, texto]);
 
   const processarLeituraGlobal = useCallback((codigo) => {
     setErro('');
@@ -328,7 +328,7 @@ export default function PertencesRecolhidos() {
     );
 
     if (!convivente) {
-      setErro('Código lido, mas nenhum convivente ativo corresponde à carteirinha.');
+      setErro(texto('Código lido, mas nenhum convivente ativo corresponde à carteirinha.'));
       return;
     }
 
@@ -342,7 +342,7 @@ export default function PertencesRecolhidos() {
     ));
 
     if (!quarto) {
-      setErro(`${nomeConvivente(convivente)} não está alocado em nenhum quarto.`);
+      setErro(`${nomeConvivente(convivente, pessoa.singular)} não está alocado em nenhum quarto.`);
       return;
     }
 
@@ -351,7 +351,7 @@ export default function PertencesRecolhidos() {
     );
 
     if (!registroAberto) {
-      setErro(`Não há pertences disponíveis no quarto de ${nomeConvivente(convivente)}.`);
+      setErro(`Não há pertences disponíveis no quarto de ${nomeConvivente(convivente, pessoa.singular)}.`);
       return;
     }
 
@@ -363,15 +363,17 @@ export default function PertencesRecolhidos() {
       justificativa: '',
       carteirinha_conferida: true,
     });
-    setBuscaConviventeRetirada(nomeConvivente(convivente));
+    setBuscaConviventeRetirada(nomeConvivente(convivente, pessoa.singular));
     setMostrarDropdownRetirada(false);
-    setSucesso(`Retirada aberta para ${nomeConvivente(convivente)}. Informe a quantidade e confirme.`);
+    setSucesso(`Retirada aberta para ${nomeConvivente(convivente, pessoa.singular)}. Informe a quantidade e confirme.`);
   }, [
     conviventes,
+    pessoa.singular,
     processarCodigoRetirada,
     quartos,
     registros,
     retirada,
+    texto,
   ]);
 
   useLeitorUsbGlobal({
@@ -518,11 +520,11 @@ export default function PertencesRecolhidos() {
 
     const quantidade = Number(retirada.quantidade || 0);
     if (!retirada.convivente_id) {
-      setErroRetirada('Selecione o convivente que está retirando os pertences.');
+      setErroRetirada(texto('Selecione o convivente que está retirando os pertences.'));
       return;
     }
     if (!retirada.carteirinha_conferida) {
-      setErroRetirada('Leia a carteirinha do convivente antes de confirmar a retirada.');
+      setErroRetirada(texto('Leia a carteirinha do convivente antes de confirmar a retirada.'));
       return;
     }
     if (quantidade <= 0) {
@@ -530,7 +532,7 @@ export default function PertencesRecolhidos() {
       return;
     }
     if (quantidade > Number(retirada.quantidade_disponivel || 0)) {
-      setErroRetirada(`Há apenas ${retirada.quantidade_disponivel} item(ns) disponível(is) para este quarto. Confira com os conviventes antes de prosseguir.`);
+      setErroRetirada(texto(`Há apenas ${retirada.quantidade_disponivel} item(ns) disponível(is) para este quarto. Confira com os conviventes antes de prosseguir.`));
       return;
     }
 
@@ -690,7 +692,7 @@ export default function PertencesRecolhidos() {
           title="Pertences Recolhidos"
           subtitle={somenteLeitura
             ? 'Consulta dos objetos recolhidos por quarto, com saldo e histórico. Sem registrar nem retirar.'
-            : 'Controle por quarto dos objetos esquecidos, com saldo e retirada por conviventes do próprio quarto.'}
+            : texto('Controle por quarto dos objetos esquecidos, com saldo e retirada por conviventes do próprio quarto.')}
           icon="P"
           actions={(
             <>
@@ -741,7 +743,7 @@ export default function PertencesRecolhidos() {
               <div className="mb-4">
                 <h2 className="text-base font-black text-gray-800">Registrar recolha do quarto</h2>
                 <p className="mt-1 text-sm text-gray-500">
-                  O registro nasce vinculado apenas ao quarto. A retirada será feita por conviventes atualmente alocados nele.
+                  {texto('O registro nasce vinculado apenas ao quarto. A retirada será feita por conviventes atualmente alocados nele.')}
                 </p>
               </div>
 
@@ -1178,7 +1180,7 @@ export default function PertencesRecolhidos() {
               </button>
 
               <label className="block">
-                <span className="mb-1 block text-xs font-black uppercase text-gray-500">Convivente do quarto</span>
+                <span className="mb-1 block text-xs font-black uppercase text-gray-500">{pessoa.singular} do quarto</span>
                 <div className="relative">
                   <input
                     type="text"
@@ -1206,7 +1208,7 @@ export default function PertencesRecolhidos() {
                           }}
                           className="block w-full border-b border-gray-50 px-3 py-3 text-left text-sm text-gray-700 hover:bg-brand/10"
                         >
-                          <span className="font-bold">{nomeConvivente(convivente)}</span>
+                          <span className="font-bold">{nomeConvivente(convivente, pessoa.singular)}</span>
                           <span className="mt-0.5 block text-[10px] text-gray-500">
                             Prontuário: #{convivente.numero_institucional || 'S/N'} · CPF: {convivente.cpf || 'Não informado'}
                           </span>
@@ -1215,7 +1217,7 @@ export default function PertencesRecolhidos() {
 
                       {conviventesRetiradaFiltrados.length === 0 && (
                         <div className="p-3 text-center text-sm text-gray-500">
-                          Nenhum acolhido deste quarto encontrado.
+                          {texto('Nenhum acolhido deste quarto encontrado.')}
                         </div>
                       )}
                     </div>
@@ -1225,8 +1227,8 @@ export default function PertencesRecolhidos() {
                 {retirada.convivente_id && (
                   <span className={`mt-2 block text-[10px] font-bold ${retirada.carteirinha_conferida ? 'text-green-600' : 'text-amber-600'}`}>
                     {retirada.carteirinha_conferida
-                      ? '✓ Convivente selecionado e carteirinha conferida.'
-                      : 'Convivente selecionado. Leia a carteirinha para confirmar a retirada.'}
+                      ? `✓ ${pessoa.singular} selecionado e carteirinha conferida.`
+                      : `${pessoa.singular} selecionado. Leia a carteirinha para confirmar a retirada.`}
                   </span>
                 )}
               </label>
@@ -1261,7 +1263,7 @@ export default function PertencesRecolhidos() {
                     setRetirada(prev => ({ ...prev, justificativa: event.target.value }));
                   }}
                   className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
-                  placeholder="Opcional: conferência com o convivente, descrição dos itens..."
+                  placeholder={texto('Opcional: conferência com o convivente, descrição dos itens...')}
                 />
               </label>
 
@@ -1343,7 +1345,7 @@ export default function PertencesRecolhidos() {
                     setBaixaAdmin(prev => ({ ...prev, justificativa: event.target.value }));
                   }}
                   className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
-                  placeholder="Explique por que os itens estão sendo baixados sem retirada por convivente."
+                  placeholder={texto('Explique por que os itens estão sendo baixados sem retirada por convivente.')}
                 />
               </label>
 
@@ -1438,7 +1440,7 @@ export default function PertencesRecolhidos() {
                     setBaixaAdminLote((prev) => ({ ...prev, justificativa: event.target.value }));
                   }}
                   className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
-                  placeholder="Explique por que o lote está sendo baixado sem retirada por convivente."
+                  placeholder={texto('Explique por que o lote está sendo baixado sem retirada por convivente.')}
                 />
               </label>
 
@@ -1470,7 +1472,7 @@ export default function PertencesRecolhidos() {
       <LeitorCarteirinhaModal
         aberto={scannerRetiradaAberto}
         titulo="Abrir câmera"
-        subtitulo="A leitura só aceita conviventes atualmente alocados no quarto da recolha."
+        subtitulo={texto('A leitura só aceita conviventes atualmente alocados no quarto da recolha.')}
         onCodigoLido={processarCodigoRetirada}
         onClose={() => setScannerRetiradaAberto(false)}
       />

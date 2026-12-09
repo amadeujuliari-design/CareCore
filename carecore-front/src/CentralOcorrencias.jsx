@@ -40,6 +40,7 @@ import { criarHeadersAutenticados } from './utils/requestIdUtils';
 import { RevisarTextoPainel } from './components/RevisarTextoPainel';
 import { TextoOriginalBloco } from './components/TextoOriginalBloco';
 import { lerUsuarioTextoOriginal, usuarioPodeVerTextoOriginal } from './utils/textoOriginalUtils';
+import { useRotulosProjeto } from './hooks/useRotulosProjeto';
 
 
 const TAMANHO_PAGINA_OCORRENCIAS = 30;
@@ -47,6 +48,7 @@ const TAMANHO_PAGINA_OCORRENCIAS = 30;
 export default function CentralOcorrencias() {
   const navigate = useNavigate();
   const { usuario } = useAuth();
+  const { pessoa, texto } = useRotulosProjeto();
   const consulta = usuarioEhGlobalPuro(usuario);
   const [searchParams] = useSearchParams();
   const token = localStorage.getItem('@CareCore:token');
@@ -382,10 +384,10 @@ export default function CentralOcorrencias() {
 
       const linha = {
         Data: oc.data_ocorrencia ? new Date(oc.data_ocorrencia).toLocaleString("pt-BR") : "-",
-        Convivente: nomePaciente,
-        "Autor convivente": oc.convivente_autor_ocorrencia ? "Sim" : "Não",
+        [pessoa.singular]: nomePaciente,
+        [texto('Autor convivente')]: oc.convivente_autor_ocorrencia ? "Sim" : "Não",
         "Funcionário citado": funcionario?.nome || "-",
-        Tipo: oc.tipo_ocorrencia || "-",
+        Tipo: texto(oc.tipo_ocorrencia || "-"),
         Motivo: oc.motivo || "-",
         Prioridade: normalizarPrioridade(oc.prioridade),
         Status: oc.status_resolucao || "-",
@@ -405,8 +407,8 @@ export default function CentralOcorrencias() {
 
   const colunasRelatorioOcorrencias = [
     "Data",
-    "Convivente",
-    "Autor convivente",
+    pessoa.singular,
+    texto('Autor convivente'),
     "Funcionário citado",
     "Tipo",
     "Motivo",
@@ -580,7 +582,7 @@ export default function CentralOcorrencias() {
       <html>
         <head>
           <meta charset="utf-8" />
-          <title>Termo de reclamação do convivente</title>
+          <title>${escaparHtml(texto('Termo de reclamação do convivente'))}</title>
           <style>
             body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 32px; line-height: 1.5; }
             header { display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 2px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 24px; }
@@ -609,7 +611,7 @@ export default function CentralOcorrencias() {
               <div class="identidade-nome">${escaparHtml(nomeExibicao)}</div>
             </div>
             <div class="titulo">
-              <h1>Termo de Reclamação / Manifestação do Convivente</h1>
+              <h1>${escaparHtml(texto('Termo de Reclamação / Manifestação do Convivente'))}</h1>
               <p class="muted">Documento gerado para assinatura física e posterior anexação ao prontuário.</p>
             </div>
           </header>
@@ -624,7 +626,7 @@ export default function CentralOcorrencias() {
               <div class="value">${escaparHtml(dataAtual)}</div>
             </div>
             <div>
-              <div class="label">Convivente autor/reclamante</div>
+              <div class="label">${escaparHtml(texto('Convivente autor/reclamante'))}</div>
               <div class="value">${escaparHtml(convivente?.nome_social || convivente?.nome_completo || '-')}</div>
             </div>
             <div>
@@ -647,7 +649,7 @@ export default function CentralOcorrencias() {
           </div>
 
           <div class="box">
-            <div class="label">Relato do convivente</div>
+            <div class="label">${escaparHtml(texto('Relato do convivente'))}</div>
             <p class="relato">${escaparHtml(dadosOcorrencia.descricao || '-')}</p>
           </div>
 
@@ -656,7 +658,7 @@ export default function CentralOcorrencias() {
           </p>
 
           <div class="assinaturas">
-            <div class="linha">Assinatura do convivente autor/reclamante</div>
+            <div class="linha">${escaparHtml(texto('Assinatura do convivente autor/reclamante'))}</div>
             <div class="linha">Assinatura do técnico/funcionário que registrou</div>
           </div>
 
@@ -682,7 +684,7 @@ export default function CentralOcorrencias() {
     const logoRelatorioDataUrl = await obterLogoRelatorioDataUrl(identidadeRelatorio);
 
     abrirPreviewHtml({
-      titulo: 'Termo de reclamação do convivente',
+      titulo: texto('Termo de reclamação do convivente'),
       html: gerarTermoReclamacaoHtml({
         ocorrenciaId: ocorrencia?.id || '',
         dadosOcorrencia,
@@ -727,12 +729,12 @@ export default function CentralOcorrencias() {
     e.preventDefault();
     setErroNovoChamado('');
     if (!formNovo.convivente_id || !formNovo.motivo.trim() || !formNovo.descricao.trim()) {
-      setErroNovoChamado("Preencha o acolhido, o título e a descrição da ocorrência.");
+      setErroNovoChamado(texto("Preencha o acolhido, o título e a descrição da ocorrência."));
       return;
     }
     if (formNovo.convivente_autor_ocorrencia) {
       if (!formNovo.funcionario_envolvido_id) {
-        setErroNovoChamado("Selecione o funcionário citado na reclamação do convivente.");
+        setErroNovoChamado(texto("Selecione o funcionário citado na reclamação do convivente."));
         return;
       }
       if (!formNovo.assinatura_convivente_codigo.trim()) {
@@ -745,7 +747,7 @@ export default function CentralOcorrencias() {
     try {
       const paciente = listaConviventes.find(c => c.id === formNovo.convivente_id);
       if (!paciente || paciente.status !== 'Ativo') {
-        setErroNovoChamado('Convivente inativo. Ative o convivente antes de registrar novas ocorrências.');
+        setErroNovoChamado(texto('Convivente inativo. Ative o convivente antes de registrar novas ocorrências.'));
         return;
       }
 
@@ -936,7 +938,7 @@ export default function CentralOcorrencias() {
                     type="text"
                     value={filtroBuscaRascunho}
                     onChange={(e) => setFiltroBuscaRascunho(e.target.value)}
-                    placeholder="Convivente, tipo, motivo ou descrição..."
+                    placeholder={texto("Convivente, tipo, motivo ou descrição...")}
                     className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold"
                   />
                   <button
@@ -1111,7 +1113,7 @@ export default function CentralOcorrencias() {
                   );
 
                   const paciente = listaConviventes.find(c => c.id === oc.convivente_id);
-                  const nomePaciente = oc.convivente_nome || (paciente ? (paciente.nome_social || paciente.nome_completo) : 'Acolhido não encontrado');
+                  const nomePaciente = oc.convivente_nome || (paciente ? (paciente.nome_social || paciente.nome_completo) : texto('Acolhido não encontrado'));
                   const funcionarioCitado = listaFuncionarios.find(u => u.id === oc.funcionario_envolvido_id);
                   
                   // Dados de identificação exibidos na listagem principal.
@@ -1167,7 +1169,7 @@ export default function CentralOcorrencias() {
                             )}
                             {oc.convivente_autor_ocorrencia && (
                               <span className="text-[9px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full uppercase font-bold shadow-sm flex-shrink-0">
-                                Reclamação do convivente
+                                {texto('Reclamação do convivente')}
                               </span>
                             )}
                           </div>
@@ -1273,7 +1275,7 @@ export default function CentralOcorrencias() {
                 
                 {(() => {
                   const pModal = listaConviventes.find(c => c.id === chamadoSelecionado.convivente_id);
-                  if (!pModal) return <p className="text-sm text-red-400 font-semibold mt-2">Acolhido não encontrado</p>;
+                  if (!pModal) return <p className="text-sm text-red-400 font-semibold mt-2">{texto("Acolhido não encontrado")}</p>;
 
                   // Dados de identificação exibidos no cabeçalho do modal.
                   const pProntuario = pModal.numero_institucional ? `#${pModal.numero_institucional}` : 'S/N';
@@ -1313,7 +1315,7 @@ export default function CentralOcorrencias() {
 
                 return (
                   <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                    <p className="text-[10px] font-black uppercase text-amber-700">Reclamação formal do convivente</p>
+                    <p className="text-[10px] font-black uppercase text-amber-700">{texto("Reclamação formal do convivente")}</p>
                     <p className="mt-1 text-sm font-bold text-amber-950">
                       Funcionário citado: {funcionario?.nome || 'Não identificado'}
                     </p>
@@ -1323,7 +1325,7 @@ export default function CentralOcorrencias() {
                         : 'pendente'}
                     </p>
                     <p className="mt-2 text-xs text-amber-700">
-                      Imprima o termo para assinatura física e anexe o documento escaneado ao prontuário do convivente.
+                      {texto("Imprima o termo para assinatura física e anexe o documento escaneado ao prontuário do convivente.")}
                     </p>
                   </div>
                 );
@@ -1461,7 +1463,7 @@ export default function CentralOcorrencias() {
                 )}
                 
                 <div className="bg-white p-4 sm:p-5 rounded-xl border border-gray-200 shadow-sm">
-                  <label className="block text-xs font-bold text-gray-700 uppercase mb-2">1. Selecione o Acolhido *</label>
+                  <label className="block text-xs font-bold text-gray-700 uppercase mb-2">{texto("1. Selecione o Acolhido *")}</label>
                   
                   <div className="relative">
                     <input
@@ -1495,14 +1497,14 @@ export default function CentralOcorrencias() {
                             </div>
                         ))}
                         {conviventesPacienteFiltrados.length === 0 && (
-                          <div className="p-3 text-sm text-gray-500 text-center">Nenhum acolhido encontrado.</div>
+                          <div className="p-3 text-sm text-gray-500 text-center">{texto("Nenhum acolhido encontrado.")}</div>
                         )}
                       </div>
                     )}
                   </div>
                   
                   {formNovo.convivente_id && (
-                    <p className="text-[10px] text-green-600 font-bold mt-2">✓ Paciente selecionado com sucesso.</p>
+                    <p className="text-[10px] text-green-600 font-bold mt-2">{`${pessoa.singular} selecionado com sucesso.`}</p>
                   )}
                 </div>
 
@@ -1554,10 +1556,10 @@ export default function CentralOcorrencias() {
                     />
                     <div>
                       <span className="block text-sm font-black text-amber-900">
-                        Este convivente é o autor/reclamante da ocorrência
+                        {texto('Este convivente é o autor/reclamante da ocorrência')}
                       </span>
                       <span className="block text-[11px] font-semibold text-amber-700 mt-1">
-                        Use quando o convivente registrar uma reclamação formal contra funcionário ou equipe.
+                        {texto('Use quando o convivente registrar uma reclamação formal contra funcionário ou equipe.')}
                       </span>
                     </div>
                   </label>
@@ -1593,7 +1595,7 @@ export default function CentralOcorrencias() {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1">Assinatura digital do convivente *</label>
+                        <label className="block text-xs font-semibold text-gray-600 mb-1">{texto("Assinatura digital do convivente *")}</label>
                         <div className="flex flex-col gap-2 sm:flex-row">
                           <input
                             type="text"
@@ -1642,7 +1644,7 @@ export default function CentralOcorrencias() {
                       </div>
 
                       <div className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-[11px] font-semibold text-amber-800">
-                        Após salvar, será gerado um termo para impressão e assinatura física. Depois o técnico pode escanear e anexar aos documentos do convivente.
+                        {texto("Após salvar, será gerado um termo para impressão e assinatura física. Depois o técnico pode escanear e anexar aos documentos do convivente.")}
                       </div>
                     </div>
                   )}
@@ -1660,9 +1662,9 @@ export default function CentralOcorrencias() {
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand outline-none bg-white text-sm"
                       >
                         {formNovo.convivente_autor_ocorrencia && (
-                          <option value="Reclamação do convivente">Reclamação do convivente</option>
+                          <option value="Reclamação do convivente">{texto("Reclamação do convivente")}</option>
                         )}
-                        <option value="Comportamental">Comportamental / Convivência</option>
+                        <option value="Comportamental">{texto("Comportamental / Convivência")}</option>
                         <option value="Saúde">Saúde / Crise Médica</option>
                         <option value="Administrativo">Administrativo / Regras</option>
                         <option value="Outros">Outros</option>

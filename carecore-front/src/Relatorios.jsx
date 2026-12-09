@@ -40,7 +40,7 @@ import {
 import { useRelatoriosIdentidade } from './hooks/useRelatoriosIdentidade';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
 import { useAuth } from './context/AuthContext';
-import { projetoSemFluxoPortaria } from './utils/projetoPari';
+import { projetoSemFluxoPortaria, rotulosAcomodacao, rotulosPessoa } from './utils/projetoPari';
 import { lerUsuarioTextoOriginal, usuarioPodeVerTextoOriginal } from './utils/textoOriginalUtils';
 import { decodificarPayloadJwt } from './utils/jwtUtils';
 import { normalizarPerfilRbac, usuarioPodeConfigOperacionalProjeto } from './utils/rbacUtils';
@@ -93,7 +93,20 @@ export default function Relatorios() {
   const podeConfigOperacional = usuarioPodeConfigOperacionalProjeto(perfilRelatorios, tokenPayload);
   const { usuario } = useAuth();
   const { config: configOperacional, nomeProjeto } = useConfigOperacional();
-  const semFluxoPortaria = projetoSemFluxoPortaria(nomeProjeto || usuario?.projeto_nome);
+  const nomeProjetoEfetivo = nomeProjeto || usuario?.projeto_nome;
+  const semFluxoPortaria = projetoSemFluxoPortaria(nomeProjetoEfetivo);
+  const pessoa = useMemo(() => rotulosPessoa(nomeProjetoEfetivo), [nomeProjetoEfetivo]);
+  const rotulos = useMemo(() => rotulosAcomodacao(nomeProjetoEfetivo), [nomeProjetoEfetivo]);
+  const abasRelatorios = useMemo(
+    () => ABAS_RELATORIOS.map((item) => (
+      item.id === 'conviventes'
+        ? { ...item, label: pessoa.menu }
+        : item.id === 'acomodacoes'
+          ? { ...item, label: rotulos.menu }
+          : item
+    )),
+    [pessoa.menu, rotulos.menu],
+  );
   const usuarioTextoOriginal = useMemo(() => lerUsuarioTextoOriginal(token), [token]);
   const podeVerTextoOriginal = usuarioPodeVerTextoOriginal(usuarioTextoOriginal);
   const [incluirTextoOriginalOcorrencias, setIncluirTextoOriginalOcorrencias] = useState(false);
@@ -554,11 +567,11 @@ export default function Relatorios() {
       detalhe: `${resumoPendenciasTecnicasEvolucao.abertas} abertas, ${resumoPendenciasTecnicasEvolucao.resolvidas} resolvidas`,
     },
     {
-      label: 'Novos acolhimentos',
+      label: pessoa.novosAcolhimentos,
       valor: totalNovosAcolhimentosEvolucao,
       detalhe: 'Entradas cadastrais no período filtrado',
     },
-  ], [dadosEvolucao.mediaDiaria, dadosEvolucao.pico, dadosEvolucao.totalAtendimentos, resumoPendenciasTecnicasEvolucao, totalNovosAcolhimentosEvolucao]);
+  ], [dadosEvolucao.mediaDiaria, dadosEvolucao.pico, dadosEvolucao.totalAtendimentos, pessoa.novosAcolhimentos, resumoPendenciasTecnicasEvolucao, totalNovosAcolhimentosEvolucao]);
 
   const cardsTopoVisiveis = aba === 'evolucao' ? cardsTopoEvolucao : cardsTopo;
   const relatoriosAtuaisVisiveis = useMemo(() => {
@@ -608,13 +621,13 @@ export default function Relatorios() {
 
   function exportarAbaAtual() {
     const filtrosExportacao = {
-      Aba: ABAS_RELATORIOS.find((a) => a.id === aba)?.label || aba,
+      Aba: abasRelatorios.find((a) => a.id === aba)?.label || aba,
       'Relatórios listados': relatoriosAtuais.length,
       Período: filtros.dataInicio || filtros.dataFim
         ? `${filtros.dataInicio ? formatarData(filtros.dataInicio) : 'início'} a ${filtros.dataFim ? formatarData(filtros.dataFim) : 'hoje'}`
         : 'Todos',
       Técnico: rotuloFiltroTecnicoRelatorios(filtros.tecnicoId, tecnicos),
-      'Status convivente': filtros.statusConvivente,
+      [pessoa.statusFiltro]: filtros.statusConvivente,
       Busca: filtros.busca || '-',
     };
 
@@ -643,7 +656,7 @@ export default function Relatorios() {
 
     exportarRelatorioXlsx({
       nomeArquivo: `central-relatorios-${aba}-${new Date().toISOString().slice(0, 10)}`,
-      titulo: `Central de Relatórios - ${ABAS_RELATORIOS.find((a) => a.id === aba)?.label || aba}`,
+      titulo: `Central de Relatórios - ${abasRelatorios.find((a) => a.id === aba)?.label || aba}`,
       filtros: filtrosExportacao,
       colunas: colunasExportacao,
       dados: linhasExportacao,
@@ -656,7 +669,7 @@ export default function Relatorios() {
     );
 
     if (conviventeIdsSelecionados.length === 0) {
-      setErro('Nenhum convivente com PIA foi encontrado nos filtros atuais.');
+      setErro(pessoa.nenhumComPia);
       return;
     }
 
@@ -669,13 +682,13 @@ export default function Relatorios() {
     );
 
     if (conviventeIdsSelecionados.length === 0) {
-      setErro('Nenhum convivente com PIA foi encontrado nos filtros atuais.');
+      setErro(pessoa.nenhumComPia);
       return;
     }
 
     if (conviventeIdsSelecionados.length > 25) {
       const confirmado = window.confirm(
-        `Você está prestes a imprimir a evolução do PIA de ${conviventeIdsSelecionados.length} conviventes. Deseja continuar?`,
+        `Você está prestes a imprimir a evolução do PIA de ${conviventeIdsSelecionados.length} ${pessoa.pluralMinusculo}. Deseja continuar?`,
       );
 
       if (!confirmado) return;
@@ -733,7 +746,7 @@ export default function Relatorios() {
 
   function solicitarImpressaoFichasCompletasLote() {
     if (conviventesFiltrados.length === 0) {
-      setErro('Nenhum convivente encontrado com os filtros atuais.');
+      setErro(pessoa.nenhumEncontrado);
       return;
     }
     setFichaLoteModalAberto(true);
@@ -741,7 +754,7 @@ export default function Relatorios() {
 
   function solicitarImpressaoTermoBagageiroFiltrado() {
     if (conviventesFiltrados.length === 0) {
-      setErro('Nenhum convivente encontrado com os filtros atuais.');
+      setErro(pessoa.nenhumEncontrado);
       return;
     }
     if (conviventesFiltrados.length === 1) {
@@ -766,7 +779,7 @@ export default function Relatorios() {
     });
 
     abrirPreviewHtml({
-      titulo: `Termo do bagageiro — ${convivente.nome_social || convivente.nome_completo || 'Convivente'}`,
+      titulo: `Termo do bagageiro — ${convivente.nome_social || convivente.nome_completo || pessoa.singular}`,
       html,
       orientacaoInicial: 'portrait',
     });
@@ -819,7 +832,7 @@ export default function Relatorios() {
     ));
 
     if (conviventesOrdenados.length > LIMITE_FICHAS_LOTE_RELATORIOS) {
-      setErro(`Refine o filtro para no máximo ${LIMITE_FICHAS_LOTE_RELATORIOS} conviventes por impressão.`);
+      setErro(`Refine o filtro para no máximo ${LIMITE_FICHAS_LOTE_RELATORIOS} ${pessoa.pluralMinusculo} por impressão.`);
       return;
     }
 
@@ -901,7 +914,7 @@ export default function Relatorios() {
     const logoRelatorioDataUrl = await obterLogoRelatorioParaImpressao();
 
     imprimirRelatorio({
-      titulo: `${dadosDetalhados.titulo} - ${ABAS_RELATORIOS.find((a) => a.id === aba)?.label || aba}`,
+      titulo: `${dadosDetalhados.titulo} - ${abasRelatorios.find((a) => a.id === aba)?.label || aba}`,
       subtitulo: `${linhasExportacao.length} registros filtrados para impressão. Filtros: ${filtrosAtivos.join(' | ') || 'Todos'}.`,
       metricas: metricasImpressao,
       conteudoExtraHtml: aba === 'evolucao' && incluirGraficos === true
@@ -1038,6 +1051,11 @@ export default function Relatorios() {
             filtrosMobileAbertos={filtrosMobileAbertos}
             limparFiltros={limparFiltros}
             ordenacaoAcomodacoes={ordenacaoAcomodacoes}
+            rotuloStatusPessoa={pessoa.statusFiltro}
+            rotuloOrdenarPessoa={pessoa.singular}
+            rotuloOrdenarAcomodacao={`${rotulos.unidade} e ${rotulos.leitoMinusculo}`}
+            rotuloStatusLeito={`Status do ${rotulos.leitoMinusculo}`}
+            rotuloSomenteLivres={`Somente ${rotulos.leitosMinusculo} livres`}
             setFiltrosMobileAbertos={setFiltrosMobileAbertos}
             setOrdenacaoAcomodacoes={setOrdenacaoAcomodacoes}
             tecnicos={tecnicos}
@@ -1047,7 +1065,7 @@ export default function Relatorios() {
 
           <section className="bg-white border border-gray-100 rounded-3xl shadow-sm p-4 mb-6">
             <div className="flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
-              {ABAS_RELATORIOS.map((item) => (
+              {abasRelatorios.map((item) => (
                 <button
                   key={item.id}
                   onClick={() => selecionarAba(item.id)}
@@ -1126,7 +1144,7 @@ export default function Relatorios() {
                   <p className="font-bold">Totais com ajuste manual de rotina</p>
                   <p className="mt-1">
                     {dadosEvolucao.diasComAjusteManual.length} dia(s) no período incluem complementos lançados pelo Gestor
-                    (falha de registro em tempo real). Os gráficos exibem registrados + ajuste; presença por convivente e SISA individual não são alterados.
+                    (falha de registro em tempo real). Os gráficos exibem registrados + ajuste; presença por {pessoa.singularMinusculo} e SISA individual não são alterados.
                   </p>
                 </div>
               )}
@@ -1138,6 +1156,7 @@ export default function Relatorios() {
                   estoqueCadastro={estoqueCadastro}
                   dadosPendenciasTecnicasEvolucao={dadosPendenciasTecnicasEvolucao}
                   filtros={filtros}
+                  rotuloNovosAcolhimentos={pessoa.novosAcolhimentos}
                   setTecnicoPendenciasEvolucaoId={setTecnicoPendenciasEvolucaoId}
                   tecnicoPendenciasSelecionadoId={tecnicoPendenciasSelecionadoId}
                   tecnicoPendenciasSelecionadoNome={tecnicoPendenciasSelecionadoNome}

@@ -1,4 +1,5 @@
 import { obterPortariaConfig } from '../config/configOperacionalDefaults';
+import { adaptarTextoPessoa } from './projetoPari';
 
 export const HORA_SAIDA_PADRAO = '17:00';
 export const HORA_ENTRADA_PADRAO = '19:00';
@@ -73,6 +74,7 @@ export function validarHorarioPortaria({
   justificativaHorario = '',
   momento = new Date(),
   configOperacional = null,
+  nomeProjeto = '',
 }) {
   if (!['Entrada', 'Saída'].includes(tipoRegistro)) {
     return null;
@@ -92,8 +94,10 @@ export function validarHorarioPortaria({
         return {
           bloqueado: true,
           exigeJustificativa: true,
-          mensagem:
+          mensagem: adaptarTextoPessoa(
             `Este convivente pernoitou fora da unidade. A entrada antes das ${horaEntradaPernoiteFora} exige justificativa de no mínimo ${minChars} caracteres.`,
+            nomeProjeto,
+          ),
           limiteHorario: horaEntradaPernoiteFora,
         };
       }
@@ -108,8 +112,10 @@ export function validarHorarioPortaria({
         return {
           bloqueado: true,
           exigeJustificativa: true,
-          mensagem:
+          mensagem: adaptarTextoPessoa(
             `Este convivente pernoitou dentro da unidade. Movimentação antes das ${horaMovimentoPernoiteDentro} exige justificativa de no mínimo ${minChars} caracteres.`,
+            nomeProjeto,
+          ),
           limiteHorario: horaMovimentoPernoiteDentro,
         };
       }

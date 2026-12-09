@@ -33,9 +33,10 @@ import { usuarioEhGlobalPuro } from './utils/rbacUtils';
 import { projetoLavanderiaSemSecagem, projetoUsaAgendaLavanderia } from './utils/projetoPari';
 import PariLavanderia from './PariLavanderia';
 import { moduloAtivo, projetoOcultaAcomodacoes } from './config/configOperacionalDefaults';
+import { useRotulosProjeto } from './hooks/useRotulosProjeto';
 
-function nomeConvivente(convivente) {
-  return convivente?.nome_social || convivente?.nome_completo || 'Convivente';
+function nomeConvivente(convivente, fallback = 'Convivente') {
+  return convivente?.nome_social || convivente?.nome_completo || fallback;
 }
 
 function formatarDataHora(valor) {
@@ -57,9 +58,9 @@ function saldoPendenteLavanderia(registro) {
   return Math.max(Number(registro?.quantidade_entregue || 0) - Number(jaRetiradas || 0), 0);
 }
 
-function montarDadosRelatorioLavanderia(registrosLista) {
+function montarDadosRelatorioLavanderia(registrosLista, rotuloPessoa = 'Convivente') {
   return (registrosLista || []).map((registro) => ({
-    'Convivente': registro.convivente_nome || '-',
+    [rotuloPessoa]: registro.convivente_nome || '-',
     'Prontuário': registro.prontuario || 'S/N',
     'Entrega': formatarDataHora(registro.entregue_em),
     'Prazo': formatarDataHora(registro.prazo_retirada_em),
@@ -79,6 +80,7 @@ export default function Lavanderia() {
     nomeProjeto,
     carregando: carregandoConfig,
   } = useConfigOperacional();
+  const { pessoa, texto } = useRotulosProjeto();
   const { usuario } = useAuth();
   const somenteLeitura = usuarioEhGlobalPuro(usuario);
   const nomePari = nomeProjeto || usuario?.projeto_nome;
@@ -241,9 +243,9 @@ export default function Lavanderia() {
 
   const selecionarConviventeEntrega = useCallback((convivente) => {
     atualizarCampo('convivente_id', convivente.id);
-    setBuscaConvivente(nomeConvivente(convivente));
+    setBuscaConvivente(nomeConvivente(convivente, pessoa.singular));
     setMostrarDropdownConvivente(false);
-  }, []);
+  }, [pessoa.singular]);
 
   const conviventesAtivosCadastro = useMemo(
     () => (conviventes || []).filter(item => item.status === 'Ativo'),
@@ -272,7 +274,7 @@ export default function Lavanderia() {
 
     if (scannerContexto === 'retirada') {
       if (!retirada || convivente.id !== retirada.convivente_id) {
-        setErro(`Carteirinha lida pertence a ${nomeConvivente(convivente)}, mas esta retirada é de ${retirada?.convivente_nome || 'outro convivente'}.`);
+        setErro(texto(`Carteirinha lida pertence a ${nomeConvivente(convivente, pessoa.singular)}, mas esta retirada é de ${retirada?.convivente_nome || 'outro convivente'}.`));
         return false;
       }
 
@@ -285,9 +287,9 @@ export default function Lavanderia() {
     }
 
     selecionarConviventeEntrega(convivente);
-    setSucesso(`Convivente identificado: ${nomeConvivente(convivente)}.`);
+    setSucesso(texto(`Convivente identificado: ${nomeConvivente(convivente, pessoa.singular)}.`));
     return true;
-  }, [conviventesAtivosCadastro, retirada, scannerContexto, selecionarConviventeEntrega]);
+  }, [conviventesAtivosCadastro, pessoa.singular, retirada, scannerContexto, selecionarConviventeEntrega, texto]);
 
   const processarLeituraGlobal = useCallback((codigo) => {
     setErro('');
@@ -295,13 +297,13 @@ export default function Lavanderia() {
 
     const convivente = encontrarConviventePorCodigo(conviventesAtivosCadastro, codigo);
     if (!convivente) {
-      setErro('Código lido, mas nenhum convivente ativo corresponde à carteirinha.');
+      setErro(texto('Código lido, mas nenhum convivente ativo corresponde à carteirinha.'));
       return;
     }
 
     if (retirada) {
       if (convivente.id !== retirada.convivente_id) {
-        setErro(`Carteirinha de ${nomeConvivente(convivente)}, mas a retirada aberta é de ${retirada.convivente_nome || 'outro convivente'}.`);
+        setErro(texto(`Carteirinha de ${nomeConvivente(convivente, pessoa.singular)}, mas a retirada aberta é de ${retirada.convivente_nome || 'outro convivente'}.`));
         return;
       }
 
@@ -321,19 +323,21 @@ export default function Lavanderia() {
 
     if (registroPendente) {
       abrirRetiradaPorRegistro(registroPendente, true);
-      setSucesso(`Retirada aberta para ${nomeConvivente(convivente)}. Ajuste a quantidade e confirme.`);
+      setSucesso(`Retirada aberta para ${nomeConvivente(convivente, pessoa.singular)}. Ajuste a quantidade e confirme.`);
       return;
     }
 
     selecionarConviventeEntrega(convivente);
-    setSucesso(`Nova entrega para ${nomeConvivente(convivente)}. Informe a quantidade de peças.`);
+    setSucesso(`Nova entrega para ${nomeConvivente(convivente, pessoa.singular)}. Informe a quantidade de peças.`);
     document.getElementById('lavanderia-form-entrega')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [
     abrirRetiradaPorRegistro,
     conviventesAtivosCadastro,
+    pessoa.singular,
     registros,
     retirada,
     selecionarConviventeEntrega,
+    texto,
   ]);
 
   useLeitorUsbGlobal({
@@ -345,7 +349,7 @@ export default function Lavanderia() {
     setPreparandoRelatorio(true);
     try {
       const registrosCompletos = await listarLavanderiaCompleta(statusFiltro, montarParamsLista());
-      const dados = montarDadosRelatorioLavanderia(registrosCompletos);
+      const dados = montarDadosRelatorioLavanderia(registrosCompletos, pessoa.singular);
       const periodoTexto = [
         filtrosPeriodo.dataInicio ? formatarDataBr(filtrosPeriodo.dataInicio) : null,
         filtrosPeriodo.dataFim ? formatarDataBr(filtrosPeriodo.dataFim) : null,
@@ -360,7 +364,7 @@ export default function Lavanderia() {
           'Total filtrado': totalRegistros,
         },
         colunas: [
-          'Convivente',
+          pessoa.singular,
           'Prontuário',
           'Entrega',
           'Prazo',
@@ -386,7 +390,7 @@ export default function Lavanderia() {
     setPreparandoRelatorio(true);
     try {
       const registrosCompletos = await listarLavanderiaCompleta(statusFiltro, montarParamsLista());
-      const dados = montarDadosRelatorioLavanderia(registrosCompletos);
+      const dados = montarDadosRelatorioLavanderia(registrosCompletos, pessoa.singular);
       const logoRelatorioDataUrl = await obterLogoRelatorioDataUrl(identidadeRelatorio);
       const periodoTexto = [
         filtrosPeriodo.dataInicio ? `De ${formatarDataBr(filtrosPeriodo.dataInicio)}` : null,
@@ -406,7 +410,7 @@ export default function Lavanderia() {
           { label: 'Peças em aberto', valor: resumo.pecasPendentes },
         ],
         colunas: [
-          'Convivente',
+          pessoa.singular,
           'Prontuário',
           'Entrega',
           'Prazo',
@@ -436,7 +440,7 @@ export default function Lavanderia() {
     setSucesso('');
 
     if (!form.convivente_id) {
-      setErro('Selecione o convivente.');
+      setErro(texto('Selecione o convivente.'));
       return;
     }
 
@@ -477,7 +481,7 @@ export default function Lavanderia() {
     const quantidade = Number(retirada.quantidade_retirada || 0);
     if (quantidade > 0 && !retirada.carteirinha_conferida) {
       avisar(
-        'Leia a carteirinha do convivente (QR Code ou código de barras) para confirmar que a retirada é desta pessoa. Sem essa leitura a retirada não pode ser confirmada.',
+        texto('Leia a carteirinha do convivente (QR Code ou código de barras) para confirmar que a retirada é desta pessoa. Sem essa leitura a retirada não pode ser confirmada.'),
         'Carteirinha obrigatória',
       );
       return;
@@ -638,7 +642,7 @@ export default function Lavanderia() {
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-[2fr_1fr]">
                 <div>
-                  <label className="mb-1 block text-xs font-black uppercase text-gray-500">Convivente</label>
+                  <label className="mb-1 block text-xs font-black uppercase text-gray-500">{pessoa.singular}</label>
                   <div className="relative">
                     <input
                       type="text"
@@ -665,7 +669,7 @@ export default function Lavanderia() {
                             }}
                             className="block w-full border-b border-gray-50 px-3 py-3 text-left text-sm text-gray-700 hover:bg-brand/10"
                           >
-                            <span className="font-bold">{nomeConvivente(convivente)}</span>
+                            <span className="font-bold">{nomeConvivente(convivente, pessoa.singular)}</span>
                             <span className="mt-0.5 block text-[10px] text-gray-500">
                               Prontuário: #{convivente.numero_institucional || 'S/N'} · CPF: {convivente.cpf || 'Não informado'}
                             </span>
@@ -674,7 +678,7 @@ export default function Lavanderia() {
 
                         {conviventesAtivos.length === 0 && (
                           <div className="p-3 text-center text-sm text-gray-500">
-                            Nenhum acolhido encontrado.
+                            {texto('Nenhum acolhido encontrado.')}
                           </div>
                         )}
                       </div>
@@ -683,7 +687,7 @@ export default function Lavanderia() {
 
                   {form.convivente_id && (
                     <p className="mt-2 text-[10px] font-bold text-green-600">
-                      ✓ Convivente selecionado com sucesso.
+                      ✓ {pessoa.singular} selecionado com sucesso.
                     </p>
                   )}
 
@@ -787,7 +791,7 @@ export default function Lavanderia() {
                             aplicarFiltrosLista();
                           }
                         }}
-                        placeholder="Buscar convivente ou observação..."
+                        placeholder={texto('Buscar convivente ou observação...')}
                         className="min-w-[220px] rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold"
                       />
                       <button
@@ -826,7 +830,7 @@ export default function Lavanderia() {
                             aplicarFiltrosLista();
                           }
                         }}
-                        placeholder="Buscar convivente ou observação..."
+                        placeholder={texto('Buscar convivente ou observação...')}
                         className="min-w-[220px] rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold"
                       />
                       <button
@@ -941,7 +945,7 @@ export default function Lavanderia() {
                     <table className="w-full min-w-[980px] text-sm">
                     <thead className="bg-gray-50 text-xs font-black uppercase text-gray-500">
                       <tr>
-                        <th className="px-4 py-3 text-left">Convivente</th>
+                        <th className="px-4 py-3 text-left">{pessoa.singular}</th>
                         <th className="px-4 py-3 text-left">Entrega</th>
                         <th className="px-4 py-3 text-left">Prazo</th>
                         <th className="px-4 py-3 text-left">Peças</th>
@@ -1052,7 +1056,7 @@ export default function Lavanderia() {
             </div>
             <div className="space-y-4 overflow-y-auto p-6">
               <div className="rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">
-                Leia a carteirinha do convivente para confirmar que a retirada corresponde a este registro.
+                {texto('Leia a carteirinha do convivente para confirmar que a retirada corresponde a este registro.')}
               </div>
               {retirada.carteirinha_conferida && (
                 <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700">
@@ -1183,7 +1187,7 @@ export default function Lavanderia() {
       <LeitorCarteirinhaModal
         aberto={Boolean(scannerContexto)}
         titulo={scannerContexto === 'retirada' ? 'Conferir carteirinha na retirada' : 'Abrir câmera'}
-        subtitulo="Aponte para o QR Code ou código de barras da carteirinha do convivente."
+        subtitulo={texto('Aponte para o QR Code ou código de barras da carteirinha do convivente.')}
         onCodigoLido={processarCodigoCarteirinha}
         onClose={() => setScannerContexto(null)}
       />

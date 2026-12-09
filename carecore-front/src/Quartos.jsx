@@ -17,7 +17,7 @@ import { decodificarPayloadJwt } from './utils/jwtUtils';
 import { criarHeadersAutenticados } from './utils/requestIdUtils';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
 import { moduloAtivo } from './config/configOperacionalDefaults';
-import { rotulosAcomodacao } from './utils/projetoPari';
+import { rotulosAcomodacao, rotulosPessoa } from './utils/projetoPari';
 import {
   classesLeitoReservadoTb,
   classesQuartoPorModalidade,
@@ -29,6 +29,7 @@ export default function Quartos() {
   const navigate = useNavigate();
   const { config: configOperacional, nomeProjeto } = useConfigOperacional();
   const rotulos = useMemo(() => rotulosAcomodacao(nomeProjeto), [nomeProjeto]);
+  const pessoa = useMemo(() => rotulosPessoa(nomeProjeto), [nomeProjeto]);
   const tbHabilitado = moduloAtivo(configOperacional, 'tb');
   const token = localStorage.getItem('@CareCore:token');
   const [quartos, setQuartos] = useState([]);
@@ -108,7 +109,7 @@ export default function Quartos() {
       setConviventes(resConviventes.data || []);
       conviventesCarregadosRef.current = true;
     } catch {
-      setErro('Erro ao carregar conviventes para alocação.');
+      setErro(`Erro ao carregar ${pessoa.pluralMinusculo} para alocação.`);
     } finally {
       setCarregandoConviventes(false);
     }
@@ -241,7 +242,7 @@ export default function Quartos() {
     if (reservaTb && leito.convivente_id) {
       setConviventeSelecionadoId(leito.convivente_id);
       setBuscaConvivente(
-        `#${leito.numero_institucional || 'S/N'} - ${leito.convivente_nome_completo || leito.convivente_nome || 'Convivente'}`
+        `#${leito.numero_institucional || 'S/N'} - ${leito.convivente_nome_completo || leito.convivente_nome || pessoa.singular}`
       );
     } else {
       setConviventeSelecionadoId('');
@@ -267,7 +268,7 @@ export default function Quartos() {
 
   const alocarConviventeNoLeito = async () => {
     if (!modalLeito || !conviventeSelecionadoId) {
-      setErro(`Selecione um convivente para alocar nesta ${rotulos.leitoMinusculo}.`);
+      setErro(`Selecione um ${pessoa.singularMinusculo} para alocar nesta ${rotulos.leitoMinusculo}.`);
       return;
     }
 
@@ -282,13 +283,13 @@ export default function Quartos() {
       conviventesCarregadosRef.current = false;
       setSucesso(
         modalLeito.leito.tipo_reserva === 'tb_fixo' || modalLeito.leito.status === 'Reservado'
-          ? `Convivente retornou à ${rotulos.leitoMinusculo} fixa com sucesso.`
-          : 'Convivente alocado com sucesso.'
+          ? `${pessoa.singular} retornou à ${rotulos.leitoMinusculo} fixa com sucesso.`
+          : pessoa.alocadoSucesso
       );
       await carregarQuartos();
       setTimeout(() => setSucesso(''), 3000);
     } catch (error) {
-      setErro(error.response?.data?.detail || 'Erro ao alocar convivente.');
+      setErro(error.response?.data?.detail || `Erro ao alocar ${pessoa.singularMinusculo}.`);
     } finally {
       setSalvandoAlocacao(false);
     }
@@ -456,7 +457,7 @@ export default function Quartos() {
                                 {reservaTb ? (
                                   <div className="mt-1.5 border-t border-fuchsia-200 pt-1.5 space-y-1">
                                     <div className="text-[10px] font-semibold text-fuchsia-950 truncate leading-tight">
-                                      {l.convivente_nome || 'Convivente'}
+                                      {l.convivente_nome || pessoa.singular}
                                     </div>
                                     <div className="text-[9px] font-medium text-fuchsia-800 truncate leading-tight">
                                       Pront. {l.numero_institucional ?? '--'}
@@ -581,9 +582,7 @@ export default function Quartos() {
                           <span className="text-xl">▣</span>
                           <span className="font-bold text-gray-700 text-sm">{cama.identificacao}</span>
                           <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded ${cama.status === 'Ocupado' ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`}>
-                            {cama.status === 'Ocupado'
-                              ? (rotulos.menu === 'Salas' ? 'Ocupada' : 'Ocupada (Acolhido Deitado)')
-                              : 'Livre'}
+                            {cama.status === 'Ocupado' ? pessoa.ocupadaDetalhe : 'Livre'}
                           </span>
                         </div>
                         
@@ -635,7 +634,7 @@ export default function Quartos() {
                     </h2>
                     <p className="mt-1 text-sm font-semibold text-slate-500">
                       {leitoReservaTb
-                        ? `Reservado para ${modalLeito.leito.convivente_nome_completo || modalLeito.leito.convivente_nome || 'convivente'}`
+                        ? `Reservado para ${modalLeito.leito.convivente_nome_completo || modalLeito.leito.convivente_nome || pessoa.singularMinusculo}`
                         : leitoOcupado
                         ? `Ocupado por ${modalLeito.leito.convivente_nome_completo || modalLeito.leito.convivente_nome}`
                         : `${rotulos.leito} livre para alocação`}
@@ -676,7 +675,7 @@ export default function Quartos() {
                 ) : leitoOcupado ? (
                   <div className="mt-5 space-y-4">
                     <div className="rounded-2xl border border-amber-100 bg-amber-50 p-4 text-sm text-amber-800">
-                      Liberar esta {rotulos.leitoMinusculo} remove apenas o vínculo de {rotulos.menu.toLowerCase()}. O convivente permanece ativo no sistema.
+                      Liberar esta {rotulos.leitoMinusculo} {pessoa.liberarVinculo}
                     </div>
 
                     <button
@@ -708,7 +707,7 @@ export default function Quartos() {
                         <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
                           {carregandoConviventes ? (
                             <div className="p-4 text-center text-sm font-semibold text-slate-500">
-                              Carregando conviventes ativos...
+                              {pessoa.carregandoAtivos}
                             </div>
                           ) : conviventesElegiveis.map(c => (
                             <button
@@ -732,7 +731,7 @@ export default function Quartos() {
 
                           {!carregandoConviventes && conviventesElegiveis.length === 0 && (
                             <div className="p-4 text-center text-sm font-semibold text-slate-500">
-                              Nenhum convivente ativo encontrado.
+                              {pessoa.nenhumAtivo}
                             </div>
                           )}
                         </div>
@@ -741,7 +740,7 @@ export default function Quartos() {
 
                     {conviventeSelecionadoId && (
                       <p className="rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-700">
-                        Convivente selecionado para alocação.
+                        {pessoa.selecionadoAlocacao}
                       </p>
                     )}
 
@@ -768,7 +767,7 @@ export default function Quartos() {
               <div className="text-xs font-bold uppercase tracking-wide text-slate-400">
                 {tooltipLeito.leito.tipo_reserva === 'tb_fixo'
                   ? `${rotulos.leito} reservado(a) — remanejamento TB`
-                  : 'Convivente alocado'}
+                  : pessoa.alocadoTooltip}
               </div>
 
               <div className="mt-1 text-sm font-semibold text-slate-900">
