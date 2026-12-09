@@ -17,6 +17,7 @@ import { decodificarPayloadJwt } from './utils/jwtUtils';
 import { criarHeadersAutenticados } from './utils/requestIdUtils';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
 import { moduloAtivo } from './config/configOperacionalDefaults';
+import { rotulosAcomodacao } from './utils/projetoPari';
 import {
   classesLeitoReservadoTb,
   classesQuartoPorModalidade,
@@ -26,7 +27,8 @@ import {
 
 export default function Quartos() {
   const navigate = useNavigate();
-  const { config: configOperacional } = useConfigOperacional();
+  const { config: configOperacional, nomeProjeto } = useConfigOperacional();
+  const rotulos = useMemo(() => rotulosAcomodacao(nomeProjeto), [nomeProjeto]);
   const tbHabilitado = moduloAtivo(configOperacional, 'tb');
   const token = localStorage.getItem('@CareCore:token');
   const [quartos, setQuartos] = useState([]);
@@ -70,9 +72,10 @@ export default function Quartos() {
   const [telaAtual, setTelaAtual] = useState('lista'); // 'lista' ou 'form'
   const [editandoId, setEditandoId] = useState(null);
 
-  // Controle de Camas (Leitos) Dinâmicos no Formulário
+  // Controle de Camas/Mesas (Leitos) Dinâmicos no Formulário
   const [leitosForm, setLeitosForm] = useState([{ id_temporario: 1, identificacao: 'Cama 1', status: 'Livre' }]);
-useEffect(() => {
+
+  useEffect(() => {
     if (!token) {
       navigate('/');
       return;
@@ -86,7 +89,7 @@ useEffect(() => {
       const lista = await listarQuartosOrdenados();
       setQuartos(lista);
     } catch {
-      setErro('Erro ao carregar lista de quartos.');
+      setErro(`Erro ao carregar lista de ${rotulos.unidadesMinusculo}.`);
     } finally {
       setLoading(false);
     }
@@ -113,7 +116,7 @@ useEffect(() => {
 
   const abrirFormNovoQuarto = () => {
     if (!podeGerenciarQuartos) {
-      setErro('Apenas Gestor ou Técnico podem criar quartos e leitos.');
+      setErro(`Apenas Gestor ou Técnico podem criar ${rotulos.unidadesMinusculo} e ${rotulos.leitosMinusculo}.`);
       return;
     }
 
@@ -121,7 +124,7 @@ useEffect(() => {
     setTipoPublico('Masculino');
     setModalidade('Fixo');
     setRotativo(false);
-    setLeitosForm([{ id_temporario: 1, identificacao: 'Cama 1', status: 'Livre' }]);
+    setLeitosForm([{ id_temporario: 1, identificacao: rotulos.identificacaoPadrao(1), status: 'Livre' }]);
     setEditandoId(null);
     setTelaAtual('form');
     setErro('');
@@ -129,23 +132,22 @@ useEffect(() => {
 
   const adicionarCamaNoForm = () => {
     const proximoNumero = leitosForm.length + 1;
-    setLeitosForm([...leitosForm, { id_temporario: Date.now(), identificacao: `Cama ${proximoNumero}`, status: 'Livre' }]);
+    setLeitosForm([...leitosForm, { id_temporario: Date.now(), identificacao: rotulos.identificacaoPadrao(proximoNumero), status: 'Livre' }]);
   };
 
   const removerCamaNoForm = (indexParaRemover) => {
-    if (leitosForm.length === 1) return; // Obriga a ter pelo menos 1 cama
+    if (leitosForm.length === 1) return;
     const novaLista = leitosForm.filter((_, idx) => idx !== indexParaRemover);
-    // Renomeia em ordem sequencial para ficar organizado
     const listaAjustada = novaLista.map((cama, idx) => ({
       ...cama,
-      identificacao: `Cama ${idx + 1}`
+      identificacao: rotulos.identificacaoPadrao(idx + 1)
     }));
     setLeitosForm(listaAjustada);
   };
 
   const abrirParaEdicao = (quarto) => {
     if (!podeGerenciarQuartos) {
-      setErro('Apenas Gestor ou Técnico podem editar quartos e leitos.');
+      setErro(`Apenas Gestor ou Técnico podem editar ${rotulos.unidadesMinusculo} e ${rotulos.leitosMinusculo}.`);
       return;
     }
 
@@ -155,12 +157,11 @@ useEffect(() => {
     setModalidade(quarto.modalidade);
     setRotativo(Boolean(quarto.rotativo));
     
-    // Mapeia os leitos do banco para o formato do formulário
     if (quarto.leitos && quarto.leitos.length > 0) {
       const leitosOrdenados = ordenarPorTextoNatural(quarto.leitos, (leito) => leito.identificacao);
       setLeitosForm(leitosOrdenados.map(l => ({ id: l.id, identificacao: l.identificacao, status: l.status })));
     } else {
-      setLeitosForm([{ id_temporario: 1, identificacao: 'Cama 1', status: 'Livre' }]);
+      setLeitosForm([{ id_temporario: 1, identificacao: rotulos.identificacaoPadrao(1), status: 'Livre' }]);
     }
     setTelaAtual('form');
     setErro('');
@@ -171,7 +172,7 @@ useEffect(() => {
     setErro(''); setSucesso('');
 
     if (!nome.trim()) {
-      setErro('Por favor, informe o nome ou número de identificação do Quarto.');
+      setErro(`Por favor, informe o nome ou número de identificação da ${rotulos.unidade}.`);
       return;
     }
 
@@ -188,38 +189,38 @@ useEffect(() => {
         await axios.put(`${API_ROOT}/quartos/${editandoId}`, payload, {
           headers: criarHeadersAutenticados(token)
         });
-        setSucesso('Quarto e leitos atualizados com sucesso!');
+        setSucesso(`${rotulos.unidade} e ${rotulos.leitosMinusculo} atualizados com sucesso!`);
       } else {
         await axios.post(`${API_ROOT}/quartos`, payload, {
           headers: criarHeadersAutenticados(token)
         });
-        setSucesso('Quarto criado com sucesso!');
+        setSucesso(`${rotulos.unidade} cadastrado(a) com sucesso!`);
       }
 
       setTelaAtual('lista');
       carregarQuartos();
       setTimeout(() => setSucesso(''), 3000);
     } catch (error) {
-      setErro(error.response?.data?.detail || 'Erro ao salvar quarto. Verifique as regras do banco.');
+      setErro(error.response?.data?.detail || `Erro ao salvar ${rotulos.unidadeMinusculo}. Verifique as regras do banco.`);
     }
   };
 
   const handleExcluirQuarto = async (quartoId) => {
     if (!podeGerenciarQuartos) {
-      setErro('Apenas Gestor ou Técnico podem excluir quartos.');
+      setErro(`Apenas Gestor ou Técnico podem excluir ${rotulos.unidadesMinusculo}.`);
       return;
     }
 
-    if (!window.confirm("Atenção: Ao excluir este quarto, todos os seus leitos associados serão removidos. Deseja continuar?")) return;
+    if (!window.confirm(`Atenção: Ao excluir esta ${rotulos.unidadeMinusculo}, todos os ${rotulos.leitosMinusculo} associados serão removidos. Deseja continuar?`)) return;
     try {
       await axios.delete(`${API_ROOT}/quartos/${quartoId}`, {
         headers: criarHeadersAutenticados(token)
       });
-      setSucesso('Quarto removido com sucesso.');
+      setSucesso(`${rotulos.unidade} removido(a) com sucesso.`);
       carregarQuartos();
       setTimeout(() => setSucesso(''), 3000);
     } catch (error) {
-      setErro(error.response?.data?.detail || 'Erro ao excluir quarto.');
+      setErro(error.response?.data?.detail || `Erro ao excluir ${rotulos.unidadeMinusculo}.`);
     }
   };
 
@@ -266,7 +267,7 @@ useEffect(() => {
 
   const alocarConviventeNoLeito = async () => {
     if (!modalLeito || !conviventeSelecionadoId) {
-      setErro('Selecione um convivente para alocar neste leito.');
+      setErro(`Selecione um convivente para alocar nesta ${rotulos.leitoMinusculo}.`);
       return;
     }
 
@@ -281,7 +282,7 @@ useEffect(() => {
       conviventesCarregadosRef.current = false;
       setSucesso(
         modalLeito.leito.tipo_reserva === 'tb_fixo' || modalLeito.leito.status === 'Reservado'
-          ? 'Convivente retornou ao leito fixo com sucesso.'
+          ? `Convivente retornou à ${rotulos.leitoMinusculo} fixa com sucesso.`
           : 'Convivente alocado com sucesso.'
       );
       await carregarQuartos();
@@ -305,11 +306,11 @@ useEffect(() => {
       );
       setModalLeito(null);
       conviventesCarregadosRef.current = false;
-      setSucesso('Leito liberado com sucesso.');
+      setSucesso(`${rotulos.leito} liberado(a) com sucesso.`);
       await carregarQuartos();
       setTimeout(() => setSucesso(''), 3000);
     } catch (error) {
-      setErro(error.response?.data?.detail || 'Erro ao liberar leito.');
+      setErro(error.response?.data?.detail || `Erro ao liberar ${rotulos.leitoMinusculo}.`);
     } finally {
       setSalvandoAlocacao(false);
     }
@@ -345,15 +346,15 @@ useEffect(() => {
       <MainShell>
         <PageHeader
           eyebrow="Operação"
-          title="Módulo de Acomodações"
-          subtitle="Configuração de quartos, leitos e mapa de ocupação da instituição."
+          title={rotulos.moduloTitulo}
+          subtitle={rotulos.moduloSubtitulo}
           icon="▣"
         />
 
         <ScrollArea>
           <div className="w-full max-w-7xl mx-auto">
           {somenteLeitura && (
-            <BannerSomenteLeituraGlobal modulo="acomodações (mapa de quartos e leitos)" />
+            <BannerSomenteLeituraGlobal modulo={rotulos.bannerModulo} />
           )}
           {erro && <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm mb-6 font-bold border border-red-100">! {erro}</div>}
           {sucesso && <div className="bg-green-50 text-green-700 p-4 rounded-xl text-sm mb-6 font-bold border border-green-100">{sucesso}</div>}
@@ -363,21 +364,23 @@ useEffect(() => {
             <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 h-full flex flex-col">
               <div className="flex justify-between items-center mb-5 border-b border-slate-100 pb-3">
                 <div>
-                  <h2 className="text-xl font-semibold text-slate-800 tracking-tight">Mapa de Quartos</h2>
-                  <p className="text-xs text-gray-400 font-medium mt-0.5">Visualize a ocupação das camas fisicamente no abrigo</p>
+                  <h2 className="text-xl font-semibold text-slate-800 tracking-tight">{rotulos.mapaTitulo}</h2>
+                  <p className="text-xs text-gray-400 font-medium mt-0.5">
+                    Visualize a ocupação das {rotulos.camasMinusculo} fisicamente no espaço
+                  </p>
                 </div>
                 {podeGerenciarQuartos && (
                   <button onClick={abrirFormNovoQuarto} className="bg-brand text-white px-6 py-2.5 rounded-xl hover:bg-brandDark font-bold transition-all shadow-md">
-                    + Novo Quarto
+                    {rotulos.novoUnidade}
                   </button>
                 )}
               </div>
 
               {loading ? (
-                <div className="flex justify-center p-12"><p className="text-brand font-bold animate-pulse text-lg">Carregando acomodações...</p></div>
+                <div className="flex justify-center p-12"><p className="text-brand font-bold animate-pulse text-lg">Carregando {rotulos.menu.toLowerCase()}...</p></div>
               ) : quartosOrdenados.length === 0 ? (
                 <div className="text-center py-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-2xl">
-                  <p className="text-gray-500 text-lg font-medium">Nenhum quarto cadastrado até o momento.</p>
+                  <p className="text-gray-500 text-lg font-medium">Nenhum(a) {rotulos.unidadeMinusculo} cadastrado(a) até o momento.</p>
                 </div>
               ) : (
                 // MAPA VISUAL EM GRID DOS QUARTOS
@@ -410,7 +413,7 @@ useEffect(() => {
 
                       {/* Camas Internas do Quarto */}
                       <div className="p-3 bg-slate-50/60 flex-1">
-                        <h4 className="text-[9px] font-semibold text-slate-400 uppercase tracking-wide mb-2">Disposição das Camas ({q.leitos?.length || 0})</h4>
+                        <h4 className="text-[9px] font-semibold text-slate-400 uppercase tracking-wide mb-2">{rotulos.disposicaoCamas} ({q.leitos?.length || 0})</h4>
                         
                         <div className="grid grid-cols-2 2xl:grid-cols-3 gap-2.5">
                           {q.leitos?.map(l => {
@@ -502,7 +505,9 @@ useEffect(() => {
           {telaAtual === 'form' && (
             <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 max-w-2xl mx-auto">
               <h2 className="text-xl font-black text-gray-800 border-b pb-3 mb-6">
-                {editandoId ? 'Editar estrutura de quarto' : 'Cadastrar novo quarto'}
+                {editandoId
+                  ? `Editar estrutura de ${rotulos.unidadeMinusculo}`
+                  : `Cadastrar ${rotulos.unidadeMinusculo}`}
               </h2>
 
               <form onSubmit={handleSalvarQuarto} className="space-y-6">
@@ -514,7 +519,9 @@ useEffect(() => {
                       value={nome} 
                       onChange={(e) => setNome(e.target.value)} 
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand outline-none"
-                      placeholder="Ex: Quarto 10, Ala Masculina A, Triagem"
+                      placeholder={rotulos.menu === 'Salas'
+                        ? 'Ex: Sala 10, Oficina A, Informática'
+                        : 'Ex: Quarto 10, Ala Masculina A, Triagem'}
                     />
                   </div>
 
@@ -549,21 +556,21 @@ useEffect(() => {
                         onChange={(e) => setRotativo(e.target.checked)}
                         className="h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"
                       />
-                      Quarto rotativo (carteirinha provisória por 7 dias ao alocar leito)
+                      {rotulos.unidade} rotativo(a) (carteirinha provisória por 7 dias ao alocar {rotulos.leitoMinusculo})
                     </label>
                   </div>
                 </div>
 
-                {/* ABA DE ENGENHARIA DE CAMAS */}
+                {/* ABA DE ENGENHARIA DE CAMAS/MESAS */}
                 <div className="pt-6 border-t border-gray-200">
                   <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-sm font-bold text-gray-600 uppercase tracking-wider">Camas deste Quarto</h3>
+                    <h3 className="text-sm font-bold text-gray-600 uppercase tracking-wider">{rotulos.camasDesteUnidade}</h3>
                     <button 
                       type="button" 
                       onClick={adicionarCamaNoForm}
                       className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg font-bold hover:bg-brandDark transition-colors"
                     >
-                      + Adicionar Cama
+                      {rotulos.adicionarCama}
                     </button>
                   </div>
 
@@ -574,16 +581,20 @@ useEffect(() => {
                           <span className="text-xl">▣</span>
                           <span className="font-bold text-gray-700 text-sm">{cama.identificacao}</span>
                           <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded ${cama.status === 'Ocupado' ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`}>
-                            {cama.status === 'Ocupado' ? 'Ocupada (Acolhido Deitado)' : 'Livre'}
+                            {cama.status === 'Ocupado'
+                              ? (rotulos.menu === 'Salas' ? 'Ocupada' : 'Ocupada (Acolhido Deitado)')
+                              : 'Livre'}
                           </span>
                         </div>
                         
                         <button 
                           type="button"
                           onClick={() => removerCamaNoForm(index)}
-                          disabled={cama.status === 'Ocupado'} // Bloqueia remoção se a cama tiver alguém deitado
+                          disabled={cama.status === 'Ocupado'}
                           className="text-xs font-bold text-red-600 hover:text-red-800 disabled:opacity-30 uppercase tracking-wider"
-                          title={cama.status === 'Ocupado' ? "Não é possível remover uma cama ocupada por um acolhido" : "Remover cama"}
+                          title={cama.status === 'Ocupado'
+                            ? `Não é possível remover uma ${rotulos.camaMinusculo} ocupada`
+                            : `Remover ${rotulos.camaMinusculo}`}
                         >
                           Remover
                         </button>
@@ -627,7 +638,7 @@ useEffect(() => {
                         ? `Reservado para ${modalLeito.leito.convivente_nome_completo || modalLeito.leito.convivente_nome || 'convivente'}`
                         : leitoOcupado
                         ? `Ocupado por ${modalLeito.leito.convivente_nome_completo || modalLeito.leito.convivente_nome}`
-                        : 'Leito livre para alocação'}
+                        : `${rotulos.leito} livre para alocação`}
                     </p>
                   </div>
 
@@ -649,7 +660,7 @@ useEffect(() => {
                       <p className="mt-2">
                         Confirme para realocar{' '}
                         <strong>{modalLeito.leito.convivente_nome_completo || modalLeito.leito.convivente_nome}</strong>
-                        {' '}neste leito fixo e encerrar o remanejamento TB.
+                        {' '}nesta {rotulos.leitoMinusculo} fixa e encerrar o remanejamento TB.
                       </p>
                     </div>
 
@@ -659,13 +670,13 @@ useEffect(() => {
                       disabled={salvandoAlocacao || !conviventeSelecionadoId}
                       className="w-full rounded-2xl bg-fuchsia-700 px-4 py-3 text-sm font-black text-white hover:bg-fuchsia-800 disabled:opacity-50"
                     >
-                      {salvandoAlocacao ? 'Retornando...' : 'Retornar ao leito fixo'}
+                      {salvandoAlocacao ? 'Retornando...' : `Retornar à ${rotulos.leitoMinusculo} fixa`}
                     </button>
                   </div>
                 ) : leitoOcupado ? (
                   <div className="mt-5 space-y-4">
                     <div className="rounded-2xl border border-amber-100 bg-amber-50 p-4 text-sm text-amber-800">
-                      Liberar este leito remove apenas o vínculo de acomodação. O convivente permanece ativo no sistema.
+                      Liberar esta {rotulos.leitoMinusculo} remove apenas o vínculo de {rotulos.menu.toLowerCase()}. O convivente permanece ativo no sistema.
                     </div>
 
                     <button
@@ -674,7 +685,7 @@ useEffect(() => {
                       disabled={salvandoAlocacao}
                       className="w-full rounded-2xl bg-red-600 px-4 py-3 text-sm font-black text-white hover:bg-red-700 disabled:opacity-50"
                     >
-                      {salvandoAlocacao ? 'Liberando...' : 'Liberar leito'}
+                      {salvandoAlocacao ? 'Liberando...' : `Liberar ${rotulos.leitoMinusculo}`}
                     </button>
                   </div>
                 ) : (
@@ -714,7 +725,7 @@ useEffect(() => {
                               </span>
                               <span className="mt-0.5 block text-xs font-semibold text-slate-500">
                                 Pront. #{c.numero_institucional || 'S/N'} · CPF {c.cpf || 'Não informado'}
-                                {c.leito_id ? ' · atualmente em outro leito' : ''}
+                                {c.leito_id ? ` · atualmente em outra ${rotulos.leitoMinusculo}` : ''}
                               </span>
                             </button>
                           ))}
@@ -740,7 +751,7 @@ useEffect(() => {
                       disabled={salvandoAlocacao || !conviventeSelecionadoId}
                       className="w-full rounded-2xl bg-brand px-4 py-3 text-sm font-black text-white hover:bg-brandDark disabled:opacity-50"
                     >
-                      {salvandoAlocacao ? 'Alocando...' : 'Alocar neste leito'}
+                      {salvandoAlocacao ? 'Alocando...' : `Alocar nesta ${rotulos.leitoMinusculo}`}
                     </button>
                   </div>
                 )}
@@ -756,7 +767,7 @@ useEffect(() => {
             >
               <div className="text-xs font-bold uppercase tracking-wide text-slate-400">
                 {tooltipLeito.leito.tipo_reserva === 'tb_fixo'
-                  ? 'Leito reservado — remanejamento TB'
+                  ? `${rotulos.leito} reservado(a) — remanejamento TB`
                   : 'Convivente alocado'}
               </div>
 
@@ -766,7 +777,7 @@ useEffect(() => {
 
               <div className="mt-2 grid gap-1 text-xs text-slate-600">
                 <div>
-                  <span className="font-semibold text-slate-800">Leito:</span>{' '}
+                  <span className="font-semibold text-slate-800">{rotulos.leito}:</span>{' '}
                   {tooltipLeito.leito.identificacao || '--'}
                 </div>
 
@@ -789,7 +800,7 @@ useEffect(() => {
 
                 {tooltipLeito.leito.convivente_status === 'Ausência justificada' && (
                   <div className="mt-1 rounded-lg bg-blue-50 px-2 py-1 font-semibold text-blue-700">
-                    Ausência justificada — leito reservado
+                    Ausência justificada — {rotulos.leitoMinusculo} reservado(a)
                   </div>
                 )}
                 {tooltipLeito.leito.tipo_reserva === 'tb_fixo' && (

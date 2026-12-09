@@ -3,6 +3,8 @@ import { conviventeEhMeuCaso } from '../../hooks/useConviventesLista';
 import AuthenticatedImage from '../AuthenticatedImage';
 import { getFotoUrl } from '../../utils/rotinaDiariaUtils';
 import { textoRotinaLista } from '../../utils/rotinaPariCampos';
+import { useConfigOperacional } from '../../hooks/useConfigOperacional';
+import { rotulosAcomodacao } from '../../utils/projetoPari';
 
 function textoObservacaoOperacional(convivente) {
   return textoRotinaLista(convivente);
@@ -68,6 +70,9 @@ export default function ConviventesLista({
   statusConviventeClasse,
   somenteLeitura = false,
 }) {
+  const { nomeProjeto } = useConfigOperacional();
+  const rotulos = rotulosAcomodacao(nomeProjeto);
+
   return (
     <div className="bg-white p-4 sm:p-8 rounded-2xl shadow-sm border border-gray-100">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center mb-8 border-b pb-4">
@@ -91,9 +96,11 @@ export default function ConviventesLista({
           </select>
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-500 uppercase mb-1.5">Acomodação</label>
+          <label className="block text-xs font-medium text-gray-500 uppercase mb-1.5">{rotulos.filtroLabel}</label>
           <select value={filtroLeito} onChange={(e) => setFiltroLeito(e.target.value)} className="w-full px-4 py-2.5 border border-gray-300 rounded-lg outline-none bg-white focus:ring-2 focus:ring-brand text-sm">
-            <option value="Todos">Todos</option><option value="Com Cama">Com Cama (Fixo/Trans.)</option><option value="Sem Cama">Sem Cama (Centro Dia)</option>
+            <option value="Todos">Todos</option>
+            <option value="Com Cama">{rotulos.filtroCom}</option>
+            <option value="Sem Cama">{rotulos.filtroSem}</option>
           </select>
         </div>
       </div>

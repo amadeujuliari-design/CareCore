@@ -117,7 +117,13 @@ async function montarHtmlCarteirinhaDeConvivente(
   identidadeRelatorio = null,
 ) {
   const elemento = domId ? document.getElementById(domId) : null;
-  const dados = resolverDadosCarteirinha(convivente, quartos, tecnicos, fotoCaminho);
+  const dados = resolverDadosCarteirinha(
+    convivente,
+    quartos,
+    tecnicos,
+    fotoCaminho,
+    identidadeRelatorio?.relatorio_nome_exibicao || '',
+  );
   if (!dados) return '';
 
   const { qrSvgHtml, barcodeSvgHtml } = extrairSvgsDoPreview(elemento);

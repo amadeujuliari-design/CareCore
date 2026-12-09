@@ -8,6 +8,7 @@ import {
   tecnicoIdEspecificoRelatorios,
 } from '../utils/relatoriosUtils';
 import { mapearResumoPeriodoHistorico } from '../utils/rotinaHistoricoUtils';
+import { rotulosAcomodacao } from '../utils/projetoPari';
 
 export function useRelatoriosIndicadores({
   aba,
@@ -28,7 +29,9 @@ export function useRelatoriosIndicadores({
   equipe = [],
   semFluxoPortaria = false,
   estoqueCadastro = null,
+  nomeProjeto = '',
 }) {
+  const rotulos = rotulosAcomodacao(nomeProjeto);
   const dados = useMemo(() => {
     const totalConviventes = conviventesFiltrados.length;
     const ativos = contar(conviventesFiltrados, (c) => c.status === 'Ativo');
@@ -245,13 +248,13 @@ export function useRelatoriosIndicadores({
       ],
       acomodacoes: [
         {
-          titulo: 'Relatório de acomodações',
-          descricao: 'Quartos, leitos, ocupação, vagas livres e distribuição por acomodação.',
+          titulo: `Relatório de ${rotulos.menu.toLowerCase()}`,
+          descricao: `${rotulos.unidades}, ${rotulos.leitosMinusculo}, ocupação, vagas livres e distribuição.`,
           status: 'pronto',
           link: '/quartos',
           metricas: [
-            { label: 'Quartos', valor: dados.quartosAcomodacoes },
-            { label: 'Leitos', valor: dados.leitosAcomodacoesTotal },
+            { label: rotulos.unidades, valor: dados.quartosAcomodacoes },
+            { label: rotulos.leitos, valor: dados.leitosAcomodacoesTotal },
             { label: 'Ocupados', valor: dados.leitosAcomodacoesOcupados },
             { label: 'Livres', valor: dados.leitosAcomodacoesLivres },
           ],
@@ -310,7 +313,7 @@ export function useRelatoriosIndicadores({
         },
       ],
     };
-  }, [dados, estoqueCadastro, semFluxoPortaria]);
+  }, [dados, estoqueCadastro, rotulos, semFluxoPortaria]);
 
   const relatoriosAtuais = relatoriosPorAba[aba] || [];
 
@@ -349,10 +352,10 @@ export function useRelatoriosIndicadores({
         { label: 'Pendentes/Revisar', valor: dados.piaPendentesOuRevisar, detalhe: 'Demandam atenção técnica' },
       ],
       acomodacoes: [
-        { label: 'Quartos filtrados', valor: dados.quartosAcomodacoes, detalhe: 'Conforme modalidade/público' },
-        { label: 'Leitos filtrados', valor: dados.leitosAcomodacoesTotal, detalhe: `${dados.leitosAcomodacoesOcupados} ocupados` },
+        { label: `${rotulos.unidades} filtrados(as)`, valor: dados.quartosAcomodacoes, detalhe: 'Conforme modalidade/público' },
+        { label: `${rotulos.leitos} filtrados(as)`, valor: dados.leitosAcomodacoesTotal, detalhe: `${dados.leitosAcomodacoesOcupados} ocupados` },
         { label: 'Livres', valor: dados.leitosAcomodacoesLivres, detalhe: 'Vagas disponíveis' },
-        { label: 'Ocupação', valor: `${dados.taxaOcupacaoAcomodacoes}%`, detalhe: 'No recorte de acomodações' },
+        { label: 'Ocupação', valor: `${dados.taxaOcupacaoAcomodacoes}%`, detalhe: `No recorte de ${rotulos.menu.toLowerCase()}` },
       ],
       documentacao: [
         { label: 'Sem foto', valor: dados.semFoto, detalhe: 'Prontuários filtrados' },
@@ -381,7 +384,7 @@ export function useRelatoriosIndicadores({
     };
 
     return cardsPorAba[aba] || cardsPorAba.conviventes;
-  }, [aba, dados, estoqueCadastro, semFluxoPortaria]);
+  }, [aba, dados, estoqueCadastro, rotulos, semFluxoPortaria]);
 
   return {
     cardsTopo,

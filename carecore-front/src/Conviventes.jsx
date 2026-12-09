@@ -63,7 +63,7 @@ import {
 import { consultarCep } from './services/cepService';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
 import api from './services/api';
-import { projetoUsaFamilias } from './utils/projetoPari';
+import { projetoUsaFamilias, rotulosAcomodacao } from './utils/projetoPari';
 
 const BNMP_PORTAL_URL = 'https://portalbnmp.cnj.jus.br/#/captcha/';
 const TIPO_DOC_CONSULTA_BNMP = 'Consulta BNMP';
@@ -804,12 +804,13 @@ export default function Conviventes() {
   };
 
   const obterLocalizacaoLeito = (leitoId) => {
-    if (!leitoId) return <span className="text-gray-400 text-xs">Apenas Atendimento Diurno</span>;
+    const rotulos = rotulosAcomodacao(nomeProjeto);
+    if (!leitoId) return <span className="text-gray-400 text-xs">{rotulos.apenasDiurno}</span>;
     for (let q of quartos) {
       const leitoEncontrado = q.leitos?.find(l => l.id === leitoId);
       if (leitoEncontrado) return <span className="text-xs bg-blue-50 text-brand font-semibold px-2 py-1 rounded border border-blue-100">{q.nome} - {leitoEncontrado.identificacao}</span>;
     }
-    return <span className="text-gray-400 text-xs">Carregando leito...</span>;
+    return <span className="text-gray-400 text-xs">Carregando {rotulos.leitoMinusculo}...</span>;
   };
 
 // === FIM DA SEÇÃO 3 ===

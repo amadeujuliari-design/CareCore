@@ -65,6 +65,84 @@ export function projetoEhSedeAeb(nome) {
   return texto === 'sede' || texto === 'sede aeb' || texto.startsWith('sede ');
 }
 
+/** CEDESP: acomodações viram salas; camas/leitos viram mesas. */
+export function projetoEhCedesp(nome) {
+  return textoProjeto(nome).includes('cedesp');
+}
+
+const ROTULOS_ACOMODACAO_PADRAO = {
+  menu: 'Acomodações',
+  moduloTitulo: 'Módulo de Acomodações',
+  moduloSubtitulo: 'Configuração de quartos, leitos e mapa de ocupação da instituição.',
+  bannerModulo: 'acomodações (mapa de quartos e leitos)',
+  mapaTitulo: 'Mapa de Quartos',
+  novoUnidade: '+ Novo Quarto',
+  unidade: 'Quarto',
+  unidades: 'Quartos',
+  unidadeMinusculo: 'quarto',
+  unidadesMinusculo: 'quartos',
+  leito: 'Leito',
+  leitos: 'Leitos',
+  leitoMinusculo: 'leito',
+  leitosMinusculo: 'leitos',
+  cama: 'Cama',
+  camas: 'Camas',
+  camaMinusculo: 'cama',
+  camasMinusculo: 'camas',
+  disposicaoCamas: 'Disposição das Camas',
+  camasDesteUnidade: 'Camas deste Quarto',
+  adicionarCama: '+ Adicionar Cama',
+  identificacaoPadrao: (n) => `Cama ${n}`,
+  alocacaoCampo: 'Alocação de Quarto / Cama',
+  alocacaoCampoTb: 'Alocação no quarto TB',
+  camaAtual: '(Cama Atual)',
+  filtroLabel: 'Acomodação',
+  filtroCom: 'Com Cama (Fixo/Trans.)',
+  filtroSem: 'Sem Cama (Centro Dia)',
+  semCamaCarteirinha: 'Sem Cama (Centro Dia)',
+  apenasDiurno: 'Apenas Atendimento Diurno',
+  ajudaEdicaoProntuario: 'Apenas Gestor e Técnico podem alterar quarto/cama pelo módulo Acomodações.',
+};
+
+const ROTULOS_ACOMODACAO_CEDESP = {
+  menu: 'Salas',
+  moduloTitulo: 'Módulo de Salas',
+  moduloSubtitulo: 'Configuração de salas, mesas e mapa de ocupação da instituição.',
+  bannerModulo: 'salas (mapa de salas e mesas)',
+  mapaTitulo: 'Mapa de Salas',
+  novoUnidade: '+ Nova Sala',
+  unidade: 'Sala',
+  unidades: 'Salas',
+  unidadeMinusculo: 'sala',
+  unidadesMinusculo: 'salas',
+  leito: 'Mesa',
+  leitos: 'Mesas',
+  leitoMinusculo: 'mesa',
+  leitosMinusculo: 'mesas',
+  cama: 'Mesa',
+  camas: 'Mesas',
+  camaMinusculo: 'mesa',
+  camasMinusculo: 'mesas',
+  disposicaoCamas: 'Disposição das Mesas',
+  camasDesteUnidade: 'Mesas desta Sala',
+  adicionarCama: '+ Adicionar Mesa',
+  identificacaoPadrao: (n) => `Mesa ${n}`,
+  alocacaoCampo: 'Alocação de Sala / Mesa',
+  alocacaoCampoTb: 'Alocação na sala TB',
+  camaAtual: '(Mesa Atual)',
+  filtroLabel: 'Sala / Mesa',
+  filtroCom: 'Com Mesa (Fixo/Trans.)',
+  filtroSem: 'Sem Mesa (Centro Dia)',
+  semCamaCarteirinha: 'Sem Mesa (Centro Dia)',
+  apenasDiurno: 'Apenas Atendimento Diurno',
+  ajudaEdicaoProntuario: 'Apenas Gestor e Técnico podem alterar sala/mesa pelo módulo Salas.',
+};
+
+/** Rótulos de acomodação (CEDESP: Salas / Mesas). */
+export function rotulosAcomodacao(nomeProjeto) {
+  return projetoEhCedesp(nomeProjeto) ? ROTULOS_ACOMODACAO_CEDESP : ROTULOS_ACOMODACAO_PADRAO;
+}
+
 /** Casas que já têm rotina, atividades e convênio próprios. */
 export function projetoTemCustomizacaoOperacional(nome) {
   const texto = textoProjeto(nome);

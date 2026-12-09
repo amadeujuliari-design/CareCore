@@ -274,6 +274,7 @@ export default function Relatorios() {
     equipe,
     semFluxoPortaria,
     estoqueCadastro,
+    nomeProjeto: nomeProjeto || usuario?.projeto_nome || '',
   });
 
   const dadosEvolucao = useMemo(() => {

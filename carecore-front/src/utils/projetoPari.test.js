@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   menuOcultoNoProjeto,
   projetoEhCaeFPauliceia,
+  projetoEhCedesp,
   projetoEhCtaCaninde,
   projetoEhReencontroPari,
   projetoEhSedeAeb,
@@ -13,6 +14,7 @@ import {
   projetoTemCustomizacaoOperacional,
   projetoUsaAgendaLavanderia,
   projetoUsaFamilias,
+  rotulosAcomodacao,
 } from './projetoPari.js';
 
 test('modelo do PARI vale para Anhangabaú, Cruzeiro do Sul e Jabaquara', () => {
@@ -78,4 +80,23 @@ test('CTA Canindé vê atividades e lavanderia sem secagem', () => {
   assert.equal(menuOcultoNoProjeto('/rotina/historico', 'CTA 18 – CANINDÉ'), true);
   assert.equal(menuOcultoNoProjeto('/rotina/pertences-recolhidos', 'CTA 18 – CANINDÉ'), true);
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CTA 18 – CANINDÉ'), true);
+});
+
+test('CEDESP usa Salas e Mesas no vocabulário de acomodação', () => {
+  assert.equal(projetoEhCedesp('CEDESP'), true);
+  assert.equal(projetoEhCedesp('Projeto CEDESP'), true);
+  assert.equal(projetoEhCedesp('CEI BELÉM'), false);
+
+  const cedesp = rotulosAcomodacao('CEDESP');
+  assert.equal(cedesp.menu, 'Salas');
+  assert.equal(cedesp.unidade, 'Sala');
+  assert.equal(cedesp.cama, 'Mesa');
+  assert.equal(cedesp.leito, 'Mesa');
+  assert.equal(cedesp.identificacaoPadrao(2), 'Mesa 2');
+
+  const padrao = rotulosAcomodacao('CEI BELÉM');
+  assert.equal(padrao.menu, 'Acomodações');
+  assert.equal(padrao.unidade, 'Quarto');
+  assert.equal(padrao.cama, 'Cama');
+  assert.equal(padrao.identificacaoPadrao(1), 'Cama 1');
 });

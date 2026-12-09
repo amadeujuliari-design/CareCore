@@ -408,6 +408,7 @@ Título **Resumo mensal**. Campos: **Mês de referência**, **Data inicial**, **
 | **Arquivo** | `Quartos.jsx` |
 | **Função** | Configurar quartos/leitos e mapa de ocupação |
 | **Casa Porto** | Menu oculto |
+| **CEDESP** | Vocabulário próprio: menu **Salas**; quartos → **Salas**; camas/leitos → **Mesas** (`rotulosAcomodacao` em `projetoPari.js`) |
 
 **Campos do formulário de quarto:**
 

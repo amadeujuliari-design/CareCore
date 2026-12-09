@@ -22,6 +22,7 @@ import {
   Receipt,
   Send,
   ShoppingCart,
+  Table2,
   Tags,
   Target,
   Truck,
@@ -41,7 +42,13 @@ import { API_ROOT } from './config/apiBase';
 import { carecoreVersaoRotulo } from './config/versao';
 import { MENU_ACOMPANHAMENTOS, MENU_CONVIVENTES } from './config/acompanhamentosConfig';
 import { acompanhamentoAtivo, moduloAtivo, projetoOcultaAcomodacoes } from './config/configOperacionalDefaults';
-import { menuOcultoNoProjeto, projetoEhCtaCaninde, projetoEhReencontroPari, projetoUsaAgendaLavanderia } from './utils/projetoPari';
+import {
+  menuOcultoNoProjeto,
+  projetoEhCtaCaninde,
+  projetoEhReencontroPari,
+  projetoUsaAgendaLavanderia,
+  rotulosAcomodacao,
+} from './utils/projetoPari';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
 import { usuarioEhAdmCompras, usuarioEhAdmComprasInfraestrutura, usuarioEhAdmComprasSuprimentos, usuarioEhAdmGlobal, usuarioEhAdmPedidos, usuarioEhAdmProducao, usuarioEhOficineiro, usuarioEhGlobalPuro, usuarioGlobalAssinaOrcamento, normalizarPerfilRbac, usuarioPodeVerCompras, usuarioPodeAcessarNfp, usuarioPodeAcessarModuloOperacional, PERFIS_ADM_COMPRAS_SEDE, PERFIL_ADM_COMPRAS_INFRAESTRUTURA, PERFIL_ADM_COMPRAS_SUPRIMENTOS, PERFIL_ADM_GLOBAL, PERFIL_ADM_PRODUCAO } from './utils/rbacUtils';
 import { decodificarPayloadJwt } from './utils/jwtUtils';
@@ -227,6 +234,7 @@ export default function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { config: configOperacional, nomeProjeto: nomeProjetoOperacional } = useConfigOperacional();
+  const rotulosAcomod = rotulosAcomodacao(nomeProjetoOperacional);
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
   const [menusExpandidos, setMenusExpandidos] = useState({});
   const [historicoLegadoApiAtivo, setHistoricoLegadoApiAtivo] = useState(false);
@@ -417,8 +425,8 @@ export default function Sidebar() {
         },
         {
           path: '/quartos',
-          icon: BedDouble,
-          label: 'Acomodações',
+          icon: rotulosAcomod.menu === 'Salas' ? Table2 : BedDouble,
+          label: rotulosAcomod.menu,
           perfis: ['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global']
         },
         {

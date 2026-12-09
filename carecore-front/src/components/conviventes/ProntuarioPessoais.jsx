@@ -4,7 +4,7 @@ import { useConfigOperacional } from '../../hooks/useConfigOperacional';
 import AuthenticatedImage from '../AuthenticatedImage';
 import FamiliaVinculoCampo from './FamiliaVinculoCampo';
 import RotinaPariCampos from './RotinaPariCampos';
-import { projetoEhReencontroPari } from '../../utils/projetoPari';
+import { projetoEhReencontroPari, rotulosAcomodacao } from '../../utils/projetoPari';
 import ProntuarioFamilia from './ProntuarioFamilia';
 import { EQUIPAMENTO_ANTERIOR_OUTROS } from '../../config/piaFichaConfig';
 import { calcularIdade } from '../../utils/conviventesUtils';
@@ -59,8 +59,9 @@ export default function ProntuarioPessoais({
 }) {
   const { config, nomeProjeto } = useConfigOperacional();
   const projetoPari = projetoEhReencontroPari(nomeProjeto);
+  const rotulos = rotulosAcomodacao(nomeProjeto);
   const { usuario } = useAuth();
-  const acomodacoesAtivas = !projetoOcultaAcomodacoes(usuario?.projeto_nome)
+  const acomodacoesAtivas = !projetoOcultaAcomodacoes(usuario?.projeto_nome || nomeProjeto)
     && moduloAtivo(config, 'acomodacoes');
   const situacaoTb = formData.tb_remanejamento_situacao || '';
   const modalidadeTbEsperada = situacaoTbParaModalidade(situacaoTb);
@@ -395,7 +396,7 @@ export default function ProntuarioPessoais({
         {acomodacoesAtivas ? (
         <div className="lg:col-span-3">
           <label className="block text-xs font-bold text-brand mb-1">
-            {situacaoTb ? 'Alocação no quarto TB' : 'Alocação de Quarto / Cama'}
+            {situacaoTb ? rotulos.alocacaoCampoTb : rotulos.alocacaoCampo}
           </label>
           <select
             name="leito_id"
@@ -414,8 +415,8 @@ export default function ProntuarioPessoais({
                   const disponivel = l.status === 'Livre' || l.id === formData.leito_id || ehLeitoReservadoProprio;
                   if (!disponivel) return null;
                   const rotuloLeito = ehLeitoReservadoProprio && situacaoTb
-                    ? '(Leito fixo reservado — retorno)'
-                    : (l.id === formData.leito_id ? '(Cama Atual)' : '(Livre)');
+                    ? `(${rotulos.leito} fixo(a) reservado(a) — retorno)`
+                    : (l.id === formData.leito_id ? rotulos.camaAtual : '(Livre)');
                   return (
                     <option key={l.id} value={l.id}>
                       {q.nome} - {l.identificacao} {rotuloLeito}
@@ -427,22 +428,23 @@ export default function ProntuarioPessoais({
           </select>
           {situacaoTb && (
             <p className="mt-1 text-[10px] font-semibold text-amber-800">
-              Selecione um leito em quarto {situacaoTb === 'Suspeita' ? 'TB Suspeita' : 'TB Confirmado'}.
+              Selecione uma {rotulos.leitoMinusculo} em {rotulos.unidadeMinusculo}{' '}
+              {situacaoTb === 'Suspeita' ? 'TB Suspeita' : 'TB Confirmado'}.
             </p>
           )}
           {formData.leito_reservado_id && formData.reservar_leito_fixo && (
             <p className="mt-1 text-[10px] font-semibold text-violet-800">
-              Leito fixo reservado enquanto a opção de reserva estiver ativa.
+              {rotulos.leito} fixo(a) reservado(a) enquanto a opção de reserva estiver ativa.
             </p>
           )}
           {!formData.leito_id && formData.leito_reservado_id && formData.reservar_leito_fixo && (
             <p className="mt-1 text-[10px] font-semibold text-fuchsia-800">
-              Sem leito atual no cadastro. Selecione o leito fixo reservado acima ou encerre o remanejamento TB para retornar automaticamente.
+              Sem {rotulos.leitoMinusculo} atual no cadastro. Selecione o(a) {rotulos.leitoMinusculo} fixo(a) reservado(a) acima ou encerre o remanejamento TB para retornar automaticamente.
             </p>
           )}
           {!podeEditarLeitoPeloProntuario && (
             <p className="mt-1 text-[10px] font-bold text-slate-500">
-              Apenas Gestor e Técnico podem alterar quarto/cama pelo módulo Acomodações.
+              {rotulos.ajudaEdicaoProntuario}
             </p>
           )}
         </div>

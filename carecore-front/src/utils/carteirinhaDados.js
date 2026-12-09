@@ -1,6 +1,7 @@
 /** Dados normalizados da carteirinha — compartilhado entre preview e impressão. */
 import { avaliarCarteirinhaConvivente } from './carteirinhaValidadeUtils.js';
 import { formatarDataBr } from './dataBrasilUtils.js';
+import { rotulosAcomodacao } from './projetoPari.js';
 
 /** Casa Porto não usa acomodação na carteirinha. */
 export function carteirinhaOcultaAcomodacao(nomeProjeto) {
@@ -12,10 +13,17 @@ export function carteirinhaOcultaAcomodacao(nomeProjeto) {
   return texto.includes('casa porto');
 }
 
-export function resolverDadosCarteirinha(convivente, quartos = [], tecnicos = [], fotoCaminho = null) {
+export function resolverDadosCarteirinha(
+  convivente,
+  quartos = [],
+  tecnicos = [],
+  fotoCaminho = null,
+  nomeProjeto = '',
+) {
   if (!convivente) return null;
 
-  let nomeAcomodacao = 'Sem Cama (Centro Dia)';
+  const rotulos = rotulosAcomodacao(nomeProjeto);
+  let nomeAcomodacao = rotulos.semCamaCarteirinha;
   let tipoAcomodacao = '-';
 
   if (convivente.leito_id) {

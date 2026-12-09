@@ -8,6 +8,7 @@ import { obterCodigoCarteirinhaConvivente } from '../utils/rotinaDiariaUtils';
 import { carteirinhaOcultaAcomodacao } from '../utils/carteirinhaDados';
 import { avaliarCarteirinhaConvivente } from '../utils/carteirinhaValidadeUtils';
 import { formatarDataBr } from '../utils/dataBrasilUtils';
+import { rotulosAcomodacao } from '../utils/projetoPari';
 
 // Blindagem: aceita funções e objetos React (como forwardRef do QRCode)
 const getValidComponent = (Lib) => {
@@ -37,7 +38,10 @@ export default function CarteirinhaCard({
 }) {
   if (!convivente) return null;
 
-  let nomeAcomodacao = 'Sem Cama (Centro Dia)';
+  const logoProjeto = identidadeRelatorio?.relatorio_logo_url || null;
+  const nomeProjeto = identidadeRelatorio?.relatorio_nome_exibicao || 'Projeto';
+  const rotulos = rotulosAcomodacao(nomeProjeto);
+  let nomeAcomodacao = rotulos.semCamaCarteirinha;
   let tipoAcomodacao = '-';
 
   if (convivente.leito_id) {
@@ -65,8 +69,6 @@ export default function CarteirinhaCard({
     ? 'bg-orange-600'
     : (carteirinhaStatus.preferencial ? 'bg-amber-500' : 'bg-brand');
   const foto = fotoCaminho ?? convivente.foto_url ?? null;
-  const logoProjeto = identidadeRelatorio?.relatorio_logo_url || null;
-  const nomeProjeto = identidadeRelatorio?.relatorio_nome_exibicao || 'Projeto';
   const exibirAcomodacao = !carteirinhaOcultaAcomodacao(nomeProjeto);
 
   const tecnicoResponsavel = tecnicos.find(
