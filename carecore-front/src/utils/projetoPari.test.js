@@ -5,6 +5,7 @@ import {
   adaptarTextoPessoa,
   menuOcultoNoProjeto,
   projetoEhCaeFPauliceia,
+  projetoEhCaeFRivoli,
   projetoEhCedesp,
   projetoEhCtaCaninde,
   projetoEhReencontroPari,
@@ -41,6 +42,8 @@ test('sede e projeto sem customização escondem rotina, atividades e convênio'
   assert.equal(menuOcultoNoProjeto('/atividades/chamada', 'CAE I CENTRO'), true);
   assert.equal(menuOcultoNoProjeto('/rotina', 'CAE I CENTRO'), false);
   assert.equal(menuOcultoNoProjeto('/rotina/historico', 'CAE I CENTRO'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/dashboard', 'CAE I CENTRO'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/ajustes-totais', 'CAE I CENTRO'), false);
   assert.equal(menuOcultoNoProjeto('/rotina/lavanderia', 'CAE I CENTRO'), true);
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CAE I CENTRO'), true);
   assert.equal(projetoSemFluxoPortaria('CAE I CENTRO'), true);
@@ -52,10 +55,23 @@ test('sede e projeto sem customização escondem rotina, atividades e convênio'
   assert.equal(projetoRotinaSoRefeicoes('CAE F PAULICEIA'), true);
   assert.equal(menuOcultoNoProjeto('/rotina', 'CAE F PAULICEIA'), false);
   assert.equal(menuOcultoNoProjeto('/rotina/historico', 'CAE F PAULICEIA'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/dashboard', 'CAE F PAULICEIA'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/ajustes-totais', 'CAE F PAULICEIA'), false);
   assert.equal(menuOcultoNoProjeto('/rotina/lavanderia', 'CAE F PAULICEIA'), true);
   assert.equal(menuOcultoNoProjeto('/atividades', 'CAE F PAULICEIA'), true);
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CAE F PAULICEIA'), true);
   assert.equal(projetoSemFluxoPortaria('CAE F PAULICEIA'), true);
+  assert.equal(projetoEhCaeFRivoli('CAE F RIVOLI'), true);
+  assert.equal(projetoRotinaSoRefeicoes('CAE F RIVOLI'), true);
+  assert.equal(menuOcultoNoProjeto('/rotina', 'CAE F RIVOLI'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/historico', 'CAEF Rivoli'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/dashboard', 'CAE F RIVOLI'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/ajustes-totais', 'CAE F RIVOLI'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/lavanderia', 'CAE F RIVOLI'), true);
+  assert.equal(menuOcultoNoProjeto('/atividades', 'CAE F RIVOLI'), true);
+  assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CAE F RIVOLI'), true);
+  assert.equal(projetoSemFluxoPortaria('CAE F RIVOLI'), true);
+  assert.equal(projetoUsaFamilias('CAE F RIVOLI'), false);
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CEI BELÉM'), true);
   assert.equal(menuOcultoNoProjeto('/conviventes', 'SEDE AEB'), true);
   assert.equal(menuOcultoNoProjeto('/quartos', 'SEDE AEB'), true);

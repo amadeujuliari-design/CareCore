@@ -30,14 +30,19 @@ export function projetoEhCaeFPauliceia(nome) {
   return textoProjeto(nome).includes('pauliceia');
 }
 
+/** CAE F Rivoli — rotina só-refeições (mesmo padrão do Pauliceia / CAE I Centro). */
+export function projetoEhCaeFRivoli(nome) {
+  return textoProjeto(nome).includes('rivoli');
+}
+
 /** Reencontro Pari, Pauliceia e CTA Canindé: vínculo familiar e navegação entre membros na ficha. */
 export function projetoUsaFamilias(nome) {
   return projetoEhReencontroPari(nome) || projetoEhCaeFPauliceia(nome) || projetoEhCtaCaninde(nome);
 }
 
-/** CAE I Centro e CAE F Pauliceia: registro/histórico da rotina só com refeições. */
+/** CAE I Centro, CAE F Pauliceia e CAE F Rivoli: registro/histórico da rotina só com refeições. */
 export function projetoRotinaSoRefeicoes(nome) {
-  return projetoEhCaeICentro(nome) || projetoEhCaeFPauliceia(nome);
+  return projetoEhCaeICentro(nome) || projetoEhCaeFPauliceia(nome) || projetoEhCaeFRivoli(nome);
 }
 
 /** CTA 18 – CANINDÉ / Projeto Canindé: Atividades e lavanderia de peças, sem secagem. */
@@ -54,7 +59,7 @@ export function projetoUsaAgendaLavanderia(nome) {
   return projetoEhReencontroPari(nome) || projetoEhCtaCaninde(nome);
 }
 
-/** Pari, Anhangabaú, Cruzeiro, CAE I Centro e Pauliceia não bipam entrada e saída. O Jabaquara bipa. */
+/** Pari, Anhangabaú, Cruzeiro, CAE I Centro, Pauliceia e Rivoli não bipam entrada e saída. O Jabaquara bipa. */
 export function projetoSemFluxoPortaria(nome) {
   if (projetoRotinaSoRefeicoes(nome)) return true;
   return projetoEhReencontroPari(nome) && !projetoEhJabaquara(nome);
@@ -300,15 +305,17 @@ export function projetoTemCustomizacaoOperacional(nome) {
 
 const MENUS_SEM_CUSTOMIZACAO = ['/rotina', '/atividades', '/convenio-sisa'];
 const MENUS_SO_SEDE = ['/conviventes', '/quartos'];
-const ROTINA_VISIVEL_SO_REFEICOES = new Set(['/rotina', '/rotina/historico']);
-const ROTINA_VISIVEL_CTA_CANINDE = new Set(['/rotina', '/rotina/lavanderia']);
-/** CEDESP: almoços e registros da rotina; sem lavanderia/pertences/kit por enquanto. */
-const ROTINA_VISIVEL_CEDESP = new Set([
+/** Base da Rotina Diária em todos os projetos que a têm: registro, histórico, dashboard e ajustes. */
+const ROTINA_VISIVEL_BASE = new Set([
   '/rotina',
   '/rotina/historico',
   '/rotina/dashboard',
   '/rotina/ajustes-totais',
 ]);
+const ROTINA_VISIVEL_SO_REFEICOES = ROTINA_VISIVEL_BASE;
+const ROTINA_VISIVEL_CTA_CANINDE = new Set(['/rotina', '/rotina/lavanderia']);
+/** CEDESP: mesma base da rotina; sem lavanderia/pertences/kit por enquanto. */
+const ROTINA_VISIVEL_CEDESP = ROTINA_VISIVEL_BASE;
 
 function caminhoDoMenu(pathname) {
   return String(pathname || '').split('?')[0];
@@ -319,7 +326,7 @@ function caminhoCoberto(pathname, prefixos) {
   return prefixos.some((prefixo) => path === prefixo || path.startsWith(`${prefixo}/`));
 }
 
-/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro e Pauliceia veem só a rotina diária e o histórico. O CTA Canindé vê Atividades e Lavanderia (sem secagem). CEDESP vê Rotina (registro, histórico, dashboard e ajustes), sem Atividades/Convênio. */
+/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro, Pauliceia, Rivoli e CEDESP veem Rotina (registro, histórico, dashboard e ajustes). O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
 export function menuOcultoNoProjeto(pathname, nomeProjeto) {
   if (!String(nomeProjeto || '').trim()) return false;
   if (projetoRotinaSoRefeicoes(nomeProjeto)) {

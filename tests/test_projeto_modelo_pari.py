@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from config_operacional_projeto import (
     projeto_descontinuado,
     projeto_e_cae_f_pauliceia,
+    projeto_e_cae_f_rivoli,
     projeto_e_cae_i_centro,
     projeto_e_cta_caninde,
     projeto_e_reencontro_pari,
@@ -54,6 +55,16 @@ def test_pauliceia_rotina_so_refeicoes():
     assert not projeto_e_reencontro_pari(pauliceia)
     assert projeto_usa_familias(_projeto("REENCONTRO PARI"))
     assert not projeto_usa_familias(_projeto("CEI BELÉM"))
+
+
+def test_rivoli_rotina_so_refeicoes():
+    rivoli = _projeto("CAE F RIVOLI")
+    assert projeto_e_cae_f_rivoli(rivoli)
+    assert projeto_rotina_so_refeicoes(rivoli)
+    assert projeto_sem_fluxo_portaria(rivoli)
+    assert not projeto_usa_familias(rivoli)
+    assert not projeto_e_cae_f_pauliceia(rivoli)
+    assert not projeto_e_cae_i_centro(rivoli)
 
 
 def test_modelo_pari_nao_pega_outro_projeto():
