@@ -71,7 +71,7 @@ test('sede e projeto sem customização escondem rotina, atividades e convênio'
   assert.equal(menuOcultoNoProjeto('/atividades', 'CAE F RIVOLI'), true);
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CAE F RIVOLI'), true);
   assert.equal(projetoSemFluxoPortaria('CAE F RIVOLI'), true);
-  assert.equal(projetoUsaFamilias('CAE F RIVOLI'), false);
+  assert.equal(projetoUsaFamilias('CAE F RIVOLI'), true);
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CEI BELÉM'), true);
   assert.equal(menuOcultoNoProjeto('/conviventes', 'SEDE AEB'), true);
   assert.equal(menuOcultoNoProjeto('/quartos', 'SEDE AEB'), true);

@@ -62,7 +62,7 @@ def test_rivoli_rotina_so_refeicoes():
     assert projeto_e_cae_f_rivoli(rivoli)
     assert projeto_rotina_so_refeicoes(rivoli)
     assert projeto_sem_fluxo_portaria(rivoli)
-    assert not projeto_usa_familias(rivoli)
+    assert projeto_usa_familias(rivoli)
     assert not projeto_e_cae_f_pauliceia(rivoli)
     assert not projeto_e_cae_i_centro(rivoli)
 

@@ -23,6 +23,7 @@ build/
 *.sqlite3
 backups/
 backups_locais/
+tools/pgsql/
 CARECORE_CODIGO_PARA_ANALISE_VIDEO.txt
 Logo_CARECORE*
 

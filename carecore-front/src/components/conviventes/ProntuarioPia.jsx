@@ -4,6 +4,9 @@ import { classeOrigemPia, rotuloOrigemPia } from '../../config/piaOrigemConfig';
 import ModalAlertaOk from '../ModalAlertaOk';
 import { piaPrincipalTemProjetoDeVida, rotulosDestinosPia } from '../../utils/conviventesProntuarioUtils';
 
+/** Texto importado de PIA (linhas com _____) não pode estourar o card. */
+const CLASSE_TEXTO_PIA = 'whitespace-pre-wrap break-words [overflow-wrap:anywhere] max-w-full';
+
 function BadgeOrigemPia({ origemModulo }) {
   const rotulo = rotuloOrigemPia(origemModulo);
   if (!rotulo) return null;
@@ -27,13 +30,13 @@ function BlocoProjetoDeVidaPia({ registro, compacto = false }) {
       {registro.expectativas_servico && (
         <div>
           <p className="font-bold text-violet-700">Expectativas em relação ao serviço</p>
-          <p className="whitespace-pre-wrap text-violet-950">{registro.expectativas_servico}</p>
+          <p className={`${CLASSE_TEXTO_PIA} text-violet-950`}>{registro.expectativas_servico}</p>
         </div>
       )}
       {registro.expectativas_vida_projetos && (
         <div>
           <p className="font-bold text-violet-700">Expectativas de vida / projetos</p>
-          <p className="whitespace-pre-wrap text-violet-950">{registro.expectativas_vida_projetos}</p>
+          <p className={`${CLASSE_TEXTO_PIA} text-violet-950`}>{registro.expectativas_vida_projetos}</p>
         </div>
       )}
       {destinos.length > 0 && (
@@ -45,13 +48,13 @@ function BlocoProjetoDeVidaPia({ registro, compacto = false }) {
       {registro.destino_explicacao && (
         <div>
           <p className="font-bold text-violet-700">Explicação dos destinos</p>
-          <p className="whitespace-pre-wrap text-violet-950">{registro.destino_explicacao}</p>
+          <p className={`${CLASSE_TEXTO_PIA} text-violet-950`}>{registro.destino_explicacao}</p>
         </div>
       )}
       {registro.dificuldades_planos && (
         <div>
           <p className="font-bold text-violet-700">Dificuldades para realizar planos</p>
-          <p className="whitespace-pre-wrap text-violet-950">{registro.dificuldades_planos}</p>
+          <p className={`${CLASSE_TEXTO_PIA} text-violet-950`}>{registro.dificuldades_planos}</p>
         </div>
       )}
     </div>
@@ -67,15 +70,15 @@ function ResumoPiaPrincipalFixo({ registro }) {
   if (!registro) return null;
 
   return (
-    <div className="rounded-xl border border-violet-200 bg-white p-3 space-y-2">
+    <div className="rounded-xl border border-violet-200 bg-white p-3 space-y-2 min-w-0 overflow-hidden">
       <p className="text-[10px] font-black uppercase text-violet-700">Em vigor no PIA principal</p>
-      <div className="rounded-lg border border-blue-100 bg-blue-50 p-2 text-xs">
+      <div className="rounded-lg border border-blue-100 bg-blue-50 p-2 text-xs min-w-0 overflow-hidden">
         <p className="font-black uppercase text-blue-700 mb-1">Objetivos</p>
-        <p className="whitespace-pre-wrap text-blue-900">{textoOuNaoInformado(registro.objetivos)}</p>
+        <p className={`${CLASSE_TEXTO_PIA} text-blue-900`}>{textoOuNaoInformado(registro.objetivos)}</p>
       </div>
-      <div className="rounded-lg border border-emerald-100 bg-emerald-50 p-2 text-xs">
+      <div className="rounded-lg border border-emerald-100 bg-emerald-50 p-2 text-xs min-w-0 overflow-hidden">
         <p className="font-black uppercase text-emerald-700 mb-1">Encaminhamentos</p>
-        <p className="whitespace-pre-wrap text-emerald-900">{textoOuNaoInformado(registro.encaminhamentos)}</p>
+        <p className={`${CLASSE_TEXTO_PIA} text-emerald-900`}>{textoOuNaoInformado(registro.encaminhamentos)}</p>
       </div>
       {piaPrincipalTemProjetoDeVida(registro) ? (
         <BlocoProjetoDeVidaPia registro={registro} compacto />
@@ -112,20 +115,20 @@ function EvolucaoPiaCard({ evolucao, evolucoesPorRegistroPia, profundidade = 0, 
           </div>
         </div>
 
-        <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{evolucao.descricao}</p>
+        <p className={`mt-2 text-sm text-gray-700 ${CLASSE_TEXTO_PIA}`}>{evolucao.descricao}</p>
 
         {(evolucao.objetivos || evolucao.encaminhamentos) && (
-          <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs min-w-0">
             {evolucao.objetivos && (
-              <div className="rounded-lg border border-blue-100 bg-white p-3">
+              <div className="rounded-lg border border-blue-100 bg-white p-3 min-w-0 overflow-hidden">
                 <p className="font-black uppercase text-blue-700 mb-1">Objetivos</p>
-                <p className="whitespace-pre-wrap text-blue-900">{evolucao.objetivos}</p>
+                <p className={`${CLASSE_TEXTO_PIA} text-blue-900`}>{evolucao.objetivos}</p>
               </div>
             )}
             {evolucao.encaminhamentos && (
-              <div className="rounded-lg border border-emerald-100 bg-white p-3">
+              <div className="rounded-lg border border-emerald-100 bg-white p-3 min-w-0 overflow-hidden">
                 <p className="font-black uppercase text-emerald-700 mb-1">Encaminhamentos</p>
-                <p className="whitespace-pre-wrap text-emerald-900">{evolucao.encaminhamentos}</p>
+                <p className={`${CLASSE_TEXTO_PIA} text-emerald-900`}>{evolucao.encaminhamentos}</p>
               </div>
             )}
           </div>
@@ -264,8 +267,8 @@ export default function ProntuarioPia({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-1 bg-indigo-50 p-4 rounded-xl border border-indigo-100 h-fit space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 min-w-0">
+        <div className="lg:col-span-1 bg-indigo-50 p-4 rounded-xl border border-indigo-100 h-fit space-y-3 min-w-0 overflow-hidden">
           <div>
             <h3 className="text-sm font-black text-indigo-900">
               {tituloFormularioPia({ formularioPiaEdicao, formularioPiaEvolucao })}
@@ -467,7 +470,7 @@ export default function ProntuarioPia({
                       </div>
                     </div>
 
-                    <p className="mt-3 whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-700 border border-gray-100">{registro.descricao}</p>
+                    <p className={`mt-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-700 border border-gray-100 ${CLASSE_TEXTO_PIA}`}>{registro.descricao}</p>
 
                     <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <span className="rounded-full bg-gray-100 px-3 py-1 text-[10px] font-black uppercase text-gray-600 w-fit">{registro.status}</span>

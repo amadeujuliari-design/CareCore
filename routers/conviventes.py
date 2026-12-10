@@ -1096,6 +1096,8 @@ async def listar_registros_pia(
         select(func.count()).select_from(base.subquery())
     )).scalar_one() or 0)
 
+    # Principais primeiro: com muitas evoluções a paginação por data escondia o PIA
+    # principal (data antiga) e a tela ficava "Nenhum PIA principal" com total > 0.
     registros = (
         await db.execute(
             select(RegistroPIADB, UsuarioDB.nome.label("usuario_nome"))
@@ -1104,7 +1106,10 @@ async def listar_registros_pia(
                 RegistroPIADB.convivente_id == convivente_id,
                 RegistroPIADB.instituicao_id == instituicao_id,
             )
-            .order_by(RegistroPIADB.data_registro.desc())
+            .order_by(
+                RegistroPIADB.registro_pai_id.isnot(None).asc(),
+                RegistroPIADB.data_registro.desc(),
+            )
             .offset(deslocamento)
             .limit(limite)
         )

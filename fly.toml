@@ -12,6 +12,12 @@ primary_region = "gru"
   CARECORE_LOG_FORMAT = "json"
   CARECORE_LOG_LEVEL = "INFO"
   SQLALCHEMY_ECHO = "false"
+  # Pooler Supabase session mode limita ~15 clientes; 15+10 estoura EMAXCONNSESSION
+  SQLALCHEMY_POOL_SIZE = "5"
+  SQLALCHEMY_MAX_OVERFLOW = "5"
+  SQLALCHEMY_POOL_TIMEOUT = "30"
+  SQLALCHEMY_POOL_RECYCLE = "600"
+  SQLALCHEMY_CONNECT_TIMEOUT = "20"
 
 [http_service]
   internal_port = 8080

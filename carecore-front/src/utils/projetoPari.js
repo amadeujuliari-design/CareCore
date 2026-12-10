@@ -35,9 +35,14 @@ export function projetoEhCaeFRivoli(nome) {
   return textoProjeto(nome).includes('rivoli');
 }
 
-/** Reencontro Pari, Pauliceia e CTA Canindé: vínculo familiar e navegação entre membros na ficha. */
+/** Reencontro Pari, Pauliceia, Rivoli e CTA Canindé: vínculo familiar e navegação entre membros na ficha. */
 export function projetoUsaFamilias(nome) {
-  return projetoEhReencontroPari(nome) || projetoEhCaeFPauliceia(nome) || projetoEhCtaCaninde(nome);
+  return (
+    projetoEhReencontroPari(nome) ||
+    projetoEhCaeFPauliceia(nome) ||
+    projetoEhCaeFRivoli(nome) ||
+    projetoEhCtaCaninde(nome)
+  );
 }
 
 /** CAE I Centro, CAE F Pauliceia e CAE F Rivoli: registro/histórico da rotina só com refeições. */

@@ -637,9 +637,16 @@ async def lifespan(app: FastAPI):
                 "ON chat_conversas (instituicao_id, atualizado_em)"
             ))
 
-    async with AsyncSessionLocal() as session:
-        await provisionar_usuario_manutencao(session)
-        await session.commit()
+    try:
+        async with AsyncSessionLocal() as session:
+            await provisionar_usuario_manutencao(session)
+            await session.commit()
+    except Exception:
+        # Não derruba a API se o Postgres/pooler estiver instável no boot
+        # (ex.: incidente Supabase sa-east-1). Rotas voltam ao normal quando o DB responder.
+        logger.exception(
+            "Falha ao provisionar usuário de manutenção no startup; API sobe mesmo assim."
+        )
 
     async def _job_snapshots_dashboard_operacional():
         """Captura retrato 22:40 SP (um por dia/instituição); não sobrescreve."""
