@@ -7,6 +7,7 @@ import {
   projetoEhCaeFPauliceia,
   projetoEhCaeFRivoli,
   projetoEhCaeFVictory,
+  projetoEhRepublicaRecomecar,
   projetoEhCedesp,
   projetoEhCtaCaninde,
   projetoEhReencontroPari,
@@ -84,6 +85,17 @@ test('sede e projeto sem customização escondem rotina, atividades e convênio'
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CAE F VICTORY'), true);
   assert.equal(projetoSemFluxoPortaria('CAE F VICTORY'), true);
   assert.equal(projetoUsaFamilias('CAE F VICTORY'), true);
+  assert.equal(projetoEhRepublicaRecomecar('REPUBLICA RECOMEÇAR'), true);
+  assert.equal(projetoRotinaSoRefeicoes('REPUBLICA RECOMEÇAR'), true);
+  assert.equal(menuOcultoNoProjeto('/rotina', 'REPUBLICA RECOMEÇAR'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/historico', 'República Recomeçar'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/dashboard', 'REPUBLICA RECOMEÇAR'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/ajustes-totais', 'REPUBLICA RECOMEÇAR'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/lavanderia', 'REPUBLICA RECOMEÇAR'), true);
+  assert.equal(menuOcultoNoProjeto('/atividades', 'REPUBLICA RECOMEÇAR'), true);
+  assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'REPUBLICA RECOMEÇAR'), true);
+  assert.equal(projetoSemFluxoPortaria('REPUBLICA RECOMEÇAR'), true);
+  assert.equal(projetoUsaFamilias('REPUBLICA RECOMEÇAR'), true);
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CEI BELÉM'), true);
   assert.equal(menuOcultoNoProjeto('/conviventes', 'SEDE AEB'), true);
   assert.equal(menuOcultoNoProjeto('/quartos', 'SEDE AEB'), true);

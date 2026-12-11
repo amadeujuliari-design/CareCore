@@ -7,6 +7,7 @@ from config_operacional_projeto import (
     projeto_e_cae_f_pauliceia,
     projeto_e_cae_f_rivoli,
     projeto_e_cae_f_victory,
+    projeto_e_republica_recomecar,
     projeto_e_cae_i_centro,
     projeto_e_cta_caninde,
     projeto_e_reencontro_pari,
@@ -76,6 +77,17 @@ def test_victory_mesmo_padrao_rivoli():
     assert projeto_usa_familias(victory)
     assert not projeto_e_cae_f_rivoli(victory)
     assert not projeto_e_cae_f_pauliceia(victory)
+
+
+def test_republica_recomecar_mesmo_padrao_rivoli():
+    projeto = _projeto("REPUBLICA RECOMEÇAR")
+    assert projeto_e_republica_recomecar(projeto)
+    assert projeto_e_republica_recomecar(_projeto("República Recomeçar"))
+    assert projeto_rotina_so_refeicoes(projeto)
+    assert projeto_sem_fluxo_portaria(projeto)
+    assert projeto_usa_familias(projeto)
+    assert not projeto_e_cae_f_victory(projeto)
+    assert not projeto_e_cae_f_rivoli(projeto)
 
 
 def test_modelo_pari_nao_pega_outro_projeto():
