@@ -1,0 +1,39 @@
+# CareCore+ API em Lightsail (São Paulo).
+# Uso na VM: a partir deste diretório, com .env preenchido.
+# Ver docs/migracao-fly.md
+
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: carecoreplus-api:lightsail
+    restart: unless-stopped
+    env_file:
+      - .env
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=5)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:

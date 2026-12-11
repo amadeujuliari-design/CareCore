@@ -1,0 +1,15 @@
+---
+description: Migração Fly → Lightsail SP. Ativar quando o usuário disser "migração fly", Lightsail, sair da Fly GRU ou consolidação de região Fly.
+alwaysApply: false
+---
+
+# Migração Fly (Lightsail São Paulo)
+
+Quando o usuário pedir **migração fly** (ou equivalente):
+
+1. Ler obrigatoriamente `docs/migracao-fly.md` e `deploy/lightsail/`.
+2. Não inventar secrets; copiar da Fly só na máquina/VM do operador (`fly ssh … printenv`), sem colar no chat.
+3. Não destruir o app Fly até ok explícito pós-corte e período de rollback.
+4. Preferir plano Lightsail **~4 GB** em `sa-east-1`; validar `bundle-id` no dia com `aws lightsail get-bundles`.
+5. Após go-live, atualizar docs de entrega (`operacao-producao.md`, `checklist-entrega.md`, `carecore-deploy.mdc`) trocando o fluxo `fly deploy` pelo deploy Lightsail.
+6. Front: alinhar `VITE_API_BASE_URL` / `apiBase.js` (hoje default `*.fly.dev`).

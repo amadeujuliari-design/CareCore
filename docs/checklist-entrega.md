@@ -4,6 +4,8 @@ Use em toda entrega com mudança visível ou deploy. **Cada etapa é independent
 
 **Agentes Cursor:** esta leitura e obrigatoria antes de `fly deploy` ou de afirmar que o backend esta no ar — regra `carecore-deploy.mdc` (`alwaysApply: true`).
 
+**Migracao da API fora da Fly (jan/2027):** ver [`docs/migracao-fly.md`](./migracao-fly.md). No chat, chamar **migração fly**.
+
 ## Ordem obrigatória quando há migration de schema
 
 Em produção, `CARECORE_AUTO_CREATE_TABLES=false` (`fly.toml`). O backend **não** cria colunas no Postgres no startup — só o Alembic.

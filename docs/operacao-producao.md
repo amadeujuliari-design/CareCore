@@ -4,11 +4,13 @@ Este guia concentra os cuidados obrigatorios para manter o CareCore+ em padrao S
 
 **Agentes Cursor:** regras obrigatorias em `.cursor/rules/carecore-deploy.mdc` e `carecore-git-entrega.mdc` (`alwaysApply: true`). Ler `docs/checklist-entrega.md` antes de todo `fly deploy`.
 
+**Migracao Fly GRU → Lightsail SP (jan/2027):** playbook completo em [`docs/migracao-fly.md`](./migracao-fly.md) + pasta `deploy/lightsail/`. No chat, chamar por **migração fly**. Ate o corte, o fluxo abaixo (Fly) continua valido.
+
 ## Ambientes
 
 | Camada | Tecnologia | Producao | Cuidados |
 | --- | --- | --- | --- |
-| API | FastAPI / Uvicorn | Fly.io app `carecoreplus-api`, regiao `gru` | Secrets ficam no Fly; validar `/api/health` apos deploy. |
+| API | FastAPI / Uvicorn | Fly.io app `carecoreplus-api`, regiao `gru` (ate migracao) | Secrets ficam no Fly; validar `/api/health` apos deploy. Pos-migracao: ver `migracao-fly.md`. |
 | Banco | PostgreSQL / Alembic | Supabase Postgres | Fazer backup/ponto de restauracao antes de migration relevante. |
 | App | React / Vite | Vercel, dominio `app.carecoreplus.com.br` | Conferir `VITE_API_BASE_URL` e CORS da API. |
 | Site | Astro / Tailwind | Vercel, dominio `carecoreplus.com.br` | Projeto separado do app operacional. |

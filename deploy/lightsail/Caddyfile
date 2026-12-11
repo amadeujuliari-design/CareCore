@@ -1,0 +1,15 @@
+# Substitua o hostname pelo FQDN real da API (ex.: api.carecoreplus.com.br).
+# DNS A deve apontar para o IP estático da Lightsail antes do certificado sair.
+# Nunca rode `docker compose down -v` sem backup do volume caddy_data (certificados LE).
+
+{
+	email {$CARECORE_LETSENCRYPT_EMAIL:ops@carecoreplus.com.br}
+}
+
+{$CARECORE_API_HOSTNAME:api.carecoreplus.com.br} {
+	encode gzip
+	reverse_proxy api:8080
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+	}
+}
