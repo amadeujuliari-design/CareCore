@@ -102,22 +102,28 @@ def projeto_e_cae_f_rivoli(projeto: InstituicaoDB | None) -> bool:
     return "rivoli" in _referencias_projeto(projeto)
 
 
+def projeto_e_cae_f_victory(projeto: InstituicaoDB | None) -> bool:
+    return "victory" in _referencias_projeto(projeto)
+
+
 def projeto_usa_familias(projeto: InstituicaoDB | None) -> bool:
-    """Reencontro Pari, CAE F Pauliceia, CAE F Rivoli e CTA Canindé: vínculo familiar e navegação entre membros."""
+    """Reencontro Pari, CAE F Pauliceia, Rivoli, Victory e CTA Canindé: vínculo familiar e navegação entre membros."""
     return (
         projeto_e_reencontro_pari(projeto)
         or projeto_e_cae_f_pauliceia(projeto)
         or projeto_e_cae_f_rivoli(projeto)
+        or projeto_e_cae_f_victory(projeto)
         or projeto_e_cta_caninde(projeto)
     )
 
 
 def projeto_rotina_so_refeicoes(projeto: InstituicaoDB | None) -> bool:
-    """CAE I Centro, CAE F Pauliceia e CAE F Rivoli: presença por refeição, sem bip de entrada/saída."""
+    """CAE I Centro, Pauliceia, Rivoli e Victory: presença por refeição, sem bip de entrada/saída."""
     return (
         projeto_e_cae_i_centro(projeto)
         or projeto_e_cae_f_pauliceia(projeto)
         or projeto_e_cae_f_rivoli(projeto)
+        or projeto_e_cae_f_victory(projeto)
     )
 
 
@@ -135,7 +141,7 @@ def projeto_usa_agenda_lavanderia(projeto: InstituicaoDB | None) -> bool:
 
 
 def projeto_sem_fluxo_portaria(projeto: InstituicaoDB | None) -> bool:
-    """Pari, Anhangabaú, Cruzeiro, CAE I Centro, Pauliceia e Rivoli não bipam entrada e saída. O Jabaquara bipa."""
+    """Pari, Anhangabaú, Cruzeiro, CAE I Centro, Pauliceia, Rivoli e Victory não bipam entrada e saída. O Jabaquara bipa."""
     if projeto_rotina_so_refeicoes(projeto):
         return True
     return projeto_e_reencontro_pari(projeto) and not projeto_e_jabaquara(projeto)

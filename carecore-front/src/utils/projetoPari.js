@@ -35,19 +35,30 @@ export function projetoEhCaeFRivoli(nome) {
   return textoProjeto(nome).includes('rivoli');
 }
 
-/** Reencontro Pari, Pauliceia, Rivoli e CTA Canindé: vínculo familiar e navegação entre membros na ficha. */
+/** CAE F Victory — mesmo padrão operacional do Rivoli (rotina só-refeições + famílias). */
+export function projetoEhCaeFVictory(nome) {
+  return textoProjeto(nome).includes('victory');
+}
+
+/** Reencontro Pari, Pauliceia, Rivoli, Victory e CTA Canindé: vínculo familiar e navegação entre membros na ficha. */
 export function projetoUsaFamilias(nome) {
   return (
     projetoEhReencontroPari(nome) ||
     projetoEhCaeFPauliceia(nome) ||
     projetoEhCaeFRivoli(nome) ||
+    projetoEhCaeFVictory(nome) ||
     projetoEhCtaCaninde(nome)
   );
 }
 
-/** CAE I Centro, CAE F Pauliceia e CAE F Rivoli: registro/histórico da rotina só com refeições. */
+/** CAE I Centro, Pauliceia, Rivoli e Victory: registro/histórico da rotina só com refeições. */
 export function projetoRotinaSoRefeicoes(nome) {
-  return projetoEhCaeICentro(nome) || projetoEhCaeFPauliceia(nome) || projetoEhCaeFRivoli(nome);
+  return (
+    projetoEhCaeICentro(nome) ||
+    projetoEhCaeFPauliceia(nome) ||
+    projetoEhCaeFRivoli(nome) ||
+    projetoEhCaeFVictory(nome)
+  );
 }
 
 /** CTA 18 – CANINDÉ / Projeto Canindé: Atividades e lavanderia de peças, sem secagem. */
@@ -64,7 +75,7 @@ export function projetoUsaAgendaLavanderia(nome) {
   return projetoEhReencontroPari(nome) || projetoEhCtaCaninde(nome);
 }
 
-/** Pari, Anhangabaú, Cruzeiro, CAE I Centro, Pauliceia e Rivoli não bipam entrada e saída. O Jabaquara bipa. */
+/** Pari, Anhangabaú, Cruzeiro, CAE I Centro, Pauliceia, Rivoli e Victory não bipam entrada e saída. O Jabaquara bipa. */
 export function projetoSemFluxoPortaria(nome) {
   if (projetoRotinaSoRefeicoes(nome)) return true;
   return projetoEhReencontroPari(nome) && !projetoEhJabaquara(nome);
@@ -331,7 +342,7 @@ function caminhoCoberto(pathname, prefixos) {
   return prefixos.some((prefixo) => path === prefixo || path.startsWith(`${prefixo}/`));
 }
 
-/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro, Pauliceia, Rivoli e CEDESP veem Rotina (registro, histórico, dashboard e ajustes). O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
+/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro, Pauliceia, Rivoli, Victory e CEDESP veem Rotina (registro, histórico, dashboard e ajustes). O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
 export function menuOcultoNoProjeto(pathname, nomeProjeto) {
   if (!String(nomeProjeto || '').trim()) return false;
   if (projetoRotinaSoRefeicoes(nomeProjeto)) {

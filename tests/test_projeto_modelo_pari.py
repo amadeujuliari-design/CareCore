@@ -6,6 +6,7 @@ from config_operacional_projeto import (
     projeto_descontinuado,
     projeto_e_cae_f_pauliceia,
     projeto_e_cae_f_rivoli,
+    projeto_e_cae_f_victory,
     projeto_e_cae_i_centro,
     projeto_e_cta_caninde,
     projeto_e_reencontro_pari,
@@ -65,6 +66,16 @@ def test_rivoli_rotina_so_refeicoes():
     assert projeto_usa_familias(rivoli)
     assert not projeto_e_cae_f_pauliceia(rivoli)
     assert not projeto_e_cae_i_centro(rivoli)
+
+
+def test_victory_mesmo_padrao_rivoli():
+    victory = _projeto("CAE F VICTORY")
+    assert projeto_e_cae_f_victory(victory)
+    assert projeto_rotina_so_refeicoes(victory)
+    assert projeto_sem_fluxo_portaria(victory)
+    assert projeto_usa_familias(victory)
+    assert not projeto_e_cae_f_rivoli(victory)
+    assert not projeto_e_cae_f_pauliceia(victory)
 
 
 def test_modelo_pari_nao_pega_outro_projeto():

@@ -6,6 +6,7 @@ import {
   menuOcultoNoProjeto,
   projetoEhCaeFPauliceia,
   projetoEhCaeFRivoli,
+  projetoEhCaeFVictory,
   projetoEhCedesp,
   projetoEhCtaCaninde,
   projetoEhReencontroPari,
@@ -72,6 +73,17 @@ test('sede e projeto sem customização escondem rotina, atividades e convênio'
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CAE F RIVOLI'), true);
   assert.equal(projetoSemFluxoPortaria('CAE F RIVOLI'), true);
   assert.equal(projetoUsaFamilias('CAE F RIVOLI'), true);
+  assert.equal(projetoEhCaeFVictory('CAE F VICTORY'), true);
+  assert.equal(projetoRotinaSoRefeicoes('CAE F VICTORY'), true);
+  assert.equal(menuOcultoNoProjeto('/rotina', 'CAE F VICTORY'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/historico', 'CAE F VICTORY'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/dashboard', 'CAE F VICTORY'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/ajustes-totais', 'CAE F VICTORY'), false);
+  assert.equal(menuOcultoNoProjeto('/rotina/lavanderia', 'CAE F VICTORY'), true);
+  assert.equal(menuOcultoNoProjeto('/atividades', 'CAE F VICTORY'), true);
+  assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CAE F VICTORY'), true);
+  assert.equal(projetoSemFluxoPortaria('CAE F VICTORY'), true);
+  assert.equal(projetoUsaFamilias('CAE F VICTORY'), true);
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CEI BELÉM'), true);
   assert.equal(menuOcultoNoProjeto('/conviventes', 'SEDE AEB'), true);
   assert.equal(menuOcultoNoProjeto('/quartos', 'SEDE AEB'), true);
