@@ -36,7 +36,7 @@ CAPTADORES_PADRAO = [
     "CA Grants",
     "CAE I CENTRO",
     "CECOM",
-    "CENTRO DIA IDOSOS",
+    "CDI - CENTRO DIA IDOSOS",
     "CRIAR & TOCAR",
     "CEDESP",
     "REPUBLICA RECOMEÇAR",

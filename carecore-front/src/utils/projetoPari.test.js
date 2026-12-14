@@ -140,8 +140,8 @@ test('CEDESP vê Rotina Diária (registro/histórico/dashboard/ajustes), sem Ati
   assert.equal(menuOcultoNoProjeto('/conviventes', 'CEDESP'), false);
 });
 
-test('CDI e Criar & Tocar repetem o menu do CEDESP', () => {
-  for (const nome of ['CDI - ARTE DE VIVER', 'CRIAR & TOCAR', 'Criar e Tocar']) {
+test('Criar & Tocar repete o menu e o vocabulário do CEDESP', () => {
+  for (const nome of ['CRIAR & TOCAR', 'Criar e Tocar']) {
     assert.equal(projetoUsaPerfilCedesp(nome), true);
     assert.equal(menuOcultoNoProjeto('/rotina', nome), false);
     assert.equal(menuOcultoNoProjeto('/rotina/historico', nome), false);
@@ -157,11 +157,30 @@ test('CDI e Criar & Tocar repetem o menu do CEDESP', () => {
     assert.equal(rotulosAcomodacao(nome).cama, 'Mesa');
     assert.match(adaptarTextoPessoa('Selecione o Acolhido', nome), /Aluno/);
   }
-  assert.equal(projetoEhCdiArteDeViver('CDI - ARTE DE VIVER'), true);
   assert.equal(projetoEhCriarETocar('CRIAR & TOCAR'), true);
-  assert.equal(projetoEhCedesp('CDI - ARTE DE VIVER'), false);
   assert.equal(projetoUsaPerfilCedesp('CEI BELÉM'), false);
+});
+
+test('CDI volta a conviventes, esconde Salas e mostra Atividades', () => {
+  for (const nome of ['CDI - CENTRO DIA IDOSOS', 'CDI - ARTE DE VIVER', 'CENTRO DIA IDOSOS']) {
+    assert.equal(projetoEhCdiArteDeViver(nome), true);
+    assert.equal(projetoUsaPerfilCedesp(nome), false);
+    assert.equal(menuOcultoNoProjeto('/rotina', nome), false);
+    assert.equal(menuOcultoNoProjeto('/rotina/historico', nome), false);
+    assert.equal(menuOcultoNoProjeto('/rotina/dashboard', nome), false);
+    assert.equal(menuOcultoNoProjeto('/rotina/ajustes-totais', nome), false);
+    assert.equal(menuOcultoNoProjeto('/rotina/lavanderia', nome), true);
+    assert.equal(menuOcultoNoProjeto('/rotina/pertences-recolhidos', nome), true);
+    assert.equal(menuOcultoNoProjeto('/atividades', nome), false);
+    assert.equal(menuOcultoNoProjeto('/atividades/chamada', nome), false);
+    assert.equal(menuOcultoNoProjeto('/convenio-sisa', nome), true);
+    assert.equal(menuOcultoNoProjeto('/conviventes', nome), false);
+    assert.equal(menuOcultoNoProjeto('/quartos', nome), true);
+    assert.equal(rotulosPessoa(nome).menu, 'Conviventes');
+    assert.equal(adaptarTextoPessoa('Selecione o Acolhido', nome), 'Selecione o Acolhido');
+  }
   assert.equal(projetoEhCdiArteDeViver('CEI BELÉM'), false);
+  assert.equal(projetoEhCedesp('CDI - CENTRO DIA IDOSOS'), false);
 });
 
 test('CEDESP usa Salas e Mesas no vocabulário de acomodação', () => {

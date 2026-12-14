@@ -5,6 +5,9 @@ def test_codigo_projeto_aliases():
     assert codigo_projeto_metas("SEDE AEB") == "SEDE"
     assert codigo_projeto_metas("CEI BELÉM") == "CEI BELÉM"
     assert codigo_projeto_metas("CTA 17 – LIBERDADE") == "CTA 17 - LIBERDADE"
+    assert codigo_projeto_metas("CENTRO DIA IDOSOS") == "CDI - CENTRO DIA IDOSOS"
+    assert codigo_projeto_metas("CDI - ARTE DE VIVER") == "CDI - CENTRO DIA IDOSOS"
+    assert codigo_projeto_metas("CDI - CENTRO DIA IDOSOS") == "CDI - CENTRO DIA IDOSOS"
 
 
 def test_ref_credito_padrao_atras_4_meses():

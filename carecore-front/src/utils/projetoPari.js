@@ -98,10 +98,14 @@ export function projetoEhCedesp(nome) {
   return textoProjeto(nome).includes('cedesp');
 }
 
-/** CDI - ARTE DE VIVER. */
+/** CDI - CENTRO DIA IDOSOS. Aceita os nomes antigos durante a unificação. */
 export function projetoEhCdiArteDeViver(nome) {
   const texto = textoProjeto(nome);
-  return texto.includes('arte de viver') || (texto.includes('cdi') && texto.includes('arte'));
+  return (
+    texto.includes('centro dia idosos') ||
+    texto.includes('arte de viver') ||
+    (texto.includes('cdi') && texto.includes('arte'))
+  );
 }
 
 /** CRIAR & TOCAR. */
@@ -110,9 +114,9 @@ export function projetoEhCriarETocar(nome) {
   return texto.includes('criar') && texto.includes('tocar');
 }
 
-/** CEDESP, CDI - ARTE DE VIVER e CRIAR & TOCAR: alunos, salas e mesas. */
+/** CEDESP e CRIAR & TOCAR: alunos, salas e mesas. O CDI usa conviventes. */
 export function projetoUsaPerfilCedesp(nome) {
-  return projetoEhCedesp(nome) || projetoEhCdiArteDeViver(nome) || projetoEhCriarETocar(nome);
+  return projetoEhCedesp(nome) || projetoEhCriarETocar(nome);
 }
 
 const ROTULOS_ACOMODACAO_PADRAO = {
@@ -356,6 +360,8 @@ const ROTINA_VISIVEL_SO_REFEICOES = ROTINA_VISIVEL_BASE;
 const ROTINA_VISIVEL_CTA_CANINDE = new Set(['/rotina', '/rotina/lavanderia']);
 /** Perfil CEDESP: mesma base da rotina; sem lavanderia/pertences/kit por enquanto. */
 const ROTINA_VISIVEL_CEDESP = ROTINA_VISIVEL_BASE;
+/** CDI: mesma base da rotina, sem o módulo de salas/acomodações. */
+const MENUS_OCULTOS_CDI = ['/quartos'];
 
 function caminhoDoMenu(pathname) {
   return String(pathname || '').split('?')[0];
@@ -366,7 +372,7 @@ function caminhoCoberto(pathname, prefixos) {
   return prefixos.some((prefixo) => path === prefixo || path.startsWith(`${prefixo}/`));
 }
 
-/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro, Pauliceia, Rivoli, Victory, República Recomeçar, CEDESP, CDI - ARTE DE VIVER e CRIAR & TOCAR veem Rotina (registro, histórico, dashboard e ajustes). O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
+/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro, Pauliceia, Rivoli, Victory, República Recomeçar, CEDESP, CDI - CENTRO DIA IDOSOS e CRIAR & TOCAR veem Rotina (registro, histórico, dashboard e ajustes). O CDI vê Atividades e não vê Acomodações/Salas. O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
 export function menuOcultoNoProjeto(pathname, nomeProjeto) {
   if (!String(nomeProjeto || '').trim()) return false;
   if (projetoRotinaSoRefeicoes(nomeProjeto)) {
@@ -383,6 +389,16 @@ export function menuOcultoNoProjeto(pathname, nomeProjeto) {
     if (caminhoCoberto(path, ['/convenio-sisa'])) return true;
     if (path === '/rotina' || path.startsWith('/rotina/')) {
       return !ROTINA_VISIVEL_CTA_CANINDE.has(path);
+    }
+    return false;
+  }
+  if (projetoEhCdiArteDeViver(nomeProjeto)) {
+    const path = caminhoDoMenu(pathname);
+    if (caminhoCoberto(path, MENUS_OCULTOS_CDI)) return true;
+    if (caminhoCoberto(path, ['/atividades'])) return false;
+    if (caminhoCoberto(path, ['/convenio-sisa'])) return true;
+    if (path === '/rotina' || path.startsWith('/rotina/')) {
+      return !ROTINA_VISIVEL_CEDESP.has(path);
     }
     return false;
   }

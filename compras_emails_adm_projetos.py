@@ -16,7 +16,7 @@ EMAILS_ADM_COMPRAS_AEB: dict[str, str] = {
     "CAE F VICTORY": "caef.victory.adm@aeb-brasil.org.br",
     "CAE I CENTRO": "caei.centro.adm@aeb-brasil.org.br",
     "CASA PORTO SEGURO": "casaporto.adm@aeb-brasil.org.br",
-    "CDI - ARTE DE VIVER": "cdi.adm@aeb-brasil.org.br",
+    "CDI - CENTRO DIA IDOSOS": "cdi.adm@aeb-brasil.org.br",
     "CECOM": "cecom.adm@aeb-brasil.org.br",
     "CEDESP": "cedesp.adm@aeb-brasil.org.br",
     "CEI BELÉM": "cei.belem.adm@aeb-brasil.org.br",
