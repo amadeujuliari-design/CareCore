@@ -4,7 +4,7 @@ import { useConfigOperacional } from '../../hooks/useConfigOperacional';
 import AuthenticatedImage from '../AuthenticatedImage';
 import FamiliaVinculoCampo from './FamiliaVinculoCampo';
 import RotinaPariCampos from './RotinaPariCampos';
-import { projetoEhCedesp, projetoEhReencontroPari, rotulosAcomodacao, rotulosPessoa } from '../../utils/projetoPari';
+import { projetoEhReencontroPari, projetoUsaPerfilCedesp, rotulosAcomodacao, rotulosPessoa } from '../../utils/projetoPari';
 import ProntuarioFamilia from './ProntuarioFamilia';
 import { EQUIPAMENTO_ANTERIOR_OUTROS } from '../../config/piaFichaConfig';
 import { calcularIdade } from '../../utils/conviventesUtils';
@@ -407,7 +407,7 @@ export default function ProntuarioPessoais({
             className={`w-full px-3 py-1.5 border border-brand/50 rounded-lg outline-none text-sm ${podeEditarLeitoPeloProntuario ? 'bg-white focus:ring-2 focus:ring-brand' : 'bg-gray-100 cursor-not-allowed text-gray-500'}`}
           >
             <option value="">
-              {projetoEhCedesp(nomeProjeto) ? 'Sem mesa alocada' : 'Apenas Convivência Diurna (Sem Pernoite)'}
+              {projetoUsaPerfilCedesp(nomeProjeto) ? 'Sem mesa alocada' : 'Apenas Convivência Diurna (Sem Pernoite)'}
             </option>
             {quartosFiltrados.map(q => (
               <optgroup key={q.id} label={`${q.nome} - [${q.tipo_publico} / ${rotuloModalidadeQuarto(q.modalidade)}]`}>

@@ -8,7 +8,10 @@ import {
   projetoEhCaeFRivoli,
   projetoEhCaeFVictory,
   projetoEhRepublicaRecomecar,
+  projetoEhCdiArteDeViver,
   projetoEhCedesp,
+  projetoEhCriarETocar,
+  projetoUsaPerfilCedesp,
   projetoEhCtaCaninde,
   projetoEhReencontroPari,
   projetoEhSedeAeb,
@@ -135,6 +138,30 @@ test('CEDESP vê Rotina Diária (registro/histórico/dashboard/ajustes), sem Ati
   assert.equal(menuOcultoNoProjeto('/atividades', 'CEDESP'), true);
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CEDESP'), true);
   assert.equal(menuOcultoNoProjeto('/conviventes', 'CEDESP'), false);
+});
+
+test('CDI e Criar & Tocar repetem o menu do CEDESP', () => {
+  for (const nome of ['CDI - ARTE DE VIVER', 'CRIAR & TOCAR', 'Criar e Tocar']) {
+    assert.equal(projetoUsaPerfilCedesp(nome), true);
+    assert.equal(menuOcultoNoProjeto('/rotina', nome), false);
+    assert.equal(menuOcultoNoProjeto('/rotina/historico', nome), false);
+    assert.equal(menuOcultoNoProjeto('/rotina/dashboard', nome), false);
+    assert.equal(menuOcultoNoProjeto('/rotina/ajustes-totais', nome), false);
+    assert.equal(menuOcultoNoProjeto('/rotina/lavanderia', nome), true);
+    assert.equal(menuOcultoNoProjeto('/rotina/pertences-recolhidos', nome), true);
+    assert.equal(menuOcultoNoProjeto('/atividades', nome), true);
+    assert.equal(menuOcultoNoProjeto('/convenio-sisa', nome), true);
+    assert.equal(menuOcultoNoProjeto('/conviventes', nome), false);
+    assert.equal(rotulosPessoa(nome).menu, 'Alunos');
+    assert.equal(rotulosAcomodacao(nome).menu, 'Salas');
+    assert.equal(rotulosAcomodacao(nome).cama, 'Mesa');
+    assert.match(adaptarTextoPessoa('Selecione o Acolhido', nome), /Aluno/);
+  }
+  assert.equal(projetoEhCdiArteDeViver('CDI - ARTE DE VIVER'), true);
+  assert.equal(projetoEhCriarETocar('CRIAR & TOCAR'), true);
+  assert.equal(projetoEhCedesp('CDI - ARTE DE VIVER'), false);
+  assert.equal(projetoUsaPerfilCedesp('CEI BELÉM'), false);
+  assert.equal(projetoEhCdiArteDeViver('CEI BELÉM'), false);
 });
 
 test('CEDESP usa Salas e Mesas no vocabulário de acomodação', () => {

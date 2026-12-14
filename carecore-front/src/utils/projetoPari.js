@@ -98,6 +98,23 @@ export function projetoEhCedesp(nome) {
   return textoProjeto(nome).includes('cedesp');
 }
 
+/** CDI - ARTE DE VIVER. */
+export function projetoEhCdiArteDeViver(nome) {
+  const texto = textoProjeto(nome);
+  return texto.includes('arte de viver') || (texto.includes('cdi') && texto.includes('arte'));
+}
+
+/** CRIAR & TOCAR. */
+export function projetoEhCriarETocar(nome) {
+  const texto = textoProjeto(nome);
+  return texto.includes('criar') && texto.includes('tocar');
+}
+
+/** CEDESP, CDI - ARTE DE VIVER e CRIAR & TOCAR: alunos, salas e mesas. */
+export function projetoUsaPerfilCedesp(nome) {
+  return projetoEhCedesp(nome) || projetoEhCdiArteDeViver(nome) || projetoEhCriarETocar(nome);
+}
+
 const ROTULOS_ACOMODACAO_PADRAO = {
   menu: 'Acomodações',
   moduloTitulo: 'Módulo de Acomodações',
@@ -166,9 +183,9 @@ const ROTULOS_ACOMODACAO_CEDESP = {
   ajudaEdicaoProntuario: 'Apenas Gestor e Técnico podem alterar sala/mesa pelo módulo Salas.',
 };
 
-/** Rótulos de acomodação (CEDESP: Salas / Mesas). */
+/** Rótulos de acomodação (perfil CEDESP: Salas / Mesas). */
 export function rotulosAcomodacao(nomeProjeto) {
-  return projetoEhCedesp(nomeProjeto) ? ROTULOS_ACOMODACAO_CEDESP : ROTULOS_ACOMODACAO_PADRAO;
+  return projetoUsaPerfilCedesp(nomeProjeto) ? ROTULOS_ACOMODACAO_CEDESP : ROTULOS_ACOMODACAO_PADRAO;
 }
 
 const ROTULOS_PESSOA_PADRAO = {
@@ -251,19 +268,19 @@ const ROTULOS_PESSOA_CEDESP = {
   liberarVinculo: 'remove apenas o vínculo de sala. O aluno permanece ativo no sistema.',
 };
 
-/** Rótulos de pessoa (CEDESP: Aluno). */
+/** Rótulos de pessoa (perfil CEDESP: Aluno). */
 export function rotulosPessoa(nomeProjeto) {
-  return projetoEhCedesp(nomeProjeto) ? ROTULOS_PESSOA_CEDESP : ROTULOS_PESSOA_PADRAO;
+  return projetoUsaPerfilCedesp(nomeProjeto) ? ROTULOS_PESSOA_CEDESP : ROTULOS_PESSOA_PADRAO;
 }
 
 /**
- * Adapta texto de UI para o vocabulário do projeto (CEDESP: aluno).
+ * Adapta texto de UI para o vocabulário do projeto (perfil CEDESP: aluno).
  * Não altera valores de API/status — só o que a pessoa lê na tela.
  * Protege o status "Em acolhimento".
  */
 export function adaptarTextoPessoa(texto, nomeProjeto) {
   if (texto == null) return texto;
-  if (!projetoEhCedesp(nomeProjeto)) return texto;
+  if (!projetoUsaPerfilCedesp(nomeProjeto)) return texto;
   const original = String(texto);
   if (!original) return original;
 
@@ -337,7 +354,7 @@ const ROTINA_VISIVEL_BASE = new Set([
 ]);
 const ROTINA_VISIVEL_SO_REFEICOES = ROTINA_VISIVEL_BASE;
 const ROTINA_VISIVEL_CTA_CANINDE = new Set(['/rotina', '/rotina/lavanderia']);
-/** CEDESP: mesma base da rotina; sem lavanderia/pertences/kit por enquanto. */
+/** Perfil CEDESP: mesma base da rotina; sem lavanderia/pertences/kit por enquanto. */
 const ROTINA_VISIVEL_CEDESP = ROTINA_VISIVEL_BASE;
 
 function caminhoDoMenu(pathname) {
@@ -349,7 +366,7 @@ function caminhoCoberto(pathname, prefixos) {
   return prefixos.some((prefixo) => path === prefixo || path.startsWith(`${prefixo}/`));
 }
 
-/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro, Pauliceia, Rivoli, Victory, República Recomeçar e CEDESP veem Rotina (registro, histórico, dashboard e ajustes). O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
+/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro, Pauliceia, Rivoli, Victory, República Recomeçar, CEDESP, CDI - ARTE DE VIVER e CRIAR & TOCAR veem Rotina (registro, histórico, dashboard e ajustes). O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
 export function menuOcultoNoProjeto(pathname, nomeProjeto) {
   if (!String(nomeProjeto || '').trim()) return false;
   if (projetoRotinaSoRefeicoes(nomeProjeto)) {
@@ -369,7 +386,7 @@ export function menuOcultoNoProjeto(pathname, nomeProjeto) {
     }
     return false;
   }
-  if (projetoEhCedesp(nomeProjeto)) {
+  if (projetoUsaPerfilCedesp(nomeProjeto)) {
     const path = caminhoDoMenu(pathname);
     if (caminhoCoberto(path, ['/atividades', '/convenio-sisa'])) return true;
     if (path === '/rotina' || path.startsWith('/rotina/')) {
