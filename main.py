@@ -63,6 +63,7 @@ from routers import atividades_sisa
 from routers import texto
 from routers import nfp
 from routers import compras
+from routers import documentos_assinatura
 from routers import avaliacao_mensal
 
 
@@ -1032,5 +1033,6 @@ app.include_router(atividades.router)
 app.include_router(texto.router)
 app.include_router(nfp.router)
 app.include_router(compras.router)
+app.include_router(documentos_assinatura.router)
 app.include_router(avaliacao_mensal.router)
 

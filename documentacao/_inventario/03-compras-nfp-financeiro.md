@@ -342,6 +342,24 @@ A antiga fila **Concluídos Infraestrutura** (OK final) foi removida: o encerram
 
 Lista contratos já assinados (saem da fila). Visualizar / Baixar / Abrir / Substituir o PDF, se o processo ainda não estiver encerrado.
 
+---
+
+## 1.5d Documentos para assinatura — `/documentos-assinatura`
+
+**Arquivos:** `carecore-front/src/DocumentosAssinatura.jsx`, `AlertaFilaDocumentosAssinatura.jsx`, `services/documentosAssinaturaService.js`, `routers/documentos_assinatura.py`, `documentos_assinatura_regras.py`
+
+**Menu:** logo abaixo de Compras. No projeto: Gestor, Técnico e Administrativo. Na sede: ADM Global Compras Infraestrutura e a representante legal (Noemi / Global autorizada a assinar). Manutenção vê ambos.
+
+**O que faz:** o projeto envia PDF para assinatura da sede (opcional: marcar “precisa de rúbrica”). Infraestrutura e Noemi recebem badge + alerta pop-up (mesmo espírito da fila de Compras). A Noemi aplica a rúbrica digital (PDF de assinatura já cadastrado em Compras) nas folhas e, em seguida, arquiva o PDF assinado no gov.br — fluxo manual como nos contratos.
+
+### Status
+
+`pendente` → (rúbrica, se marcada) `aguardando_govbr` → `assinado` | `cancelado`
+
+### Botões / ações
+
+Enviar documento · Atualizar · Baixar · Aplicar rúbrica · Enviar PDF gov.br · Cancelar
+
 ### Campos / uploads
 
 | Rótulo | Obrig. | Ligação |

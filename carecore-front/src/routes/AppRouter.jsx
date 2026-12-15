@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AusenciaJustificadaAlerta from '../components/AusenciaJustificadaAlerta';
 import AlertaContratoAssinado from '../components/AlertaContratoAssinado';
 import AlertaFilaAssinatura from '../components/AlertaFilaAssinatura';
+import AlertaFilaDocumentosAssinatura from '../components/AlertaFilaDocumentosAssinatura';
 import AlertaFilaInfra from '../components/AlertaFilaInfra';
 import AlertaFilaExtrato from '../components/AlertaFilaExtrato';
 import AlertaPresencaOperacional from '../components/AlertaPresencaOperacional';
@@ -70,6 +71,7 @@ const ComprasPedidoNovo = lazy(() => import('../ComprasPedidoNovo'));
 const ComprasAguardandoAssinatura = lazy(() => import('../ComprasAguardandoAssinatura'));
 const ComprasFilaInfra = lazy(() => import('../ComprasFilaInfra'));
 const ComprasDocumentosAssinados = lazy(() => import('../ComprasDocumentosAssinados'));
+const DocumentosAssinatura = lazy(() => import('../DocumentosAssinatura'));
 const FinanceDashboard = lazy(() => import('../financeiro/FinanceDashboardPro'));
 const FinanceContas = lazy(() => import('../financeiro/FinanceContasPro'));
 const FinanceExtrato = lazy(() => import('../financeiro/FinanceExtratoPro'));
@@ -478,6 +480,15 @@ function RotasAplicacao() {
         />
 
         <Route
+          path="/documentos-assinatura"
+          element={
+            <ProtectedRoute perfis={['Gestor', 'Técnico', 'Administrativo', PERFIL_ADM_COMPRAS_INFRAESTRUTURA, 'Manutenção']}>
+              <DocumentosAssinatura />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
           path="/compras/aguardando-assinatura"
           element={
             <ProtectedRoute perfis={[...PERFIS_ADM_COMPRAS_SEDE, 'Manutenção']}>
@@ -701,6 +712,7 @@ function RotasAplicacao() {
       <AusenciaJustificadaAlerta />
       <AlertaPresencaOperacional />
       <AlertaFilaAssinatura />
+      <AlertaFilaDocumentosAssinatura />
       <AlertaFilaInfra />
       <AlertaFilaExtrato />
       <AlertaContratoAssinado />

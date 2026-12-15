@@ -2629,3 +2629,53 @@ class FinanceiroRegraCategoriaDB(Base):
     categoria = Column(String, nullable=False)
     criado_em = Column(DateTime, default=agora_operacional_naive)
 
+
+class DocumentoAssinaturaDB(Base):
+    """Documentos enviados pelos projetos para rúbrica/assinatura da representante legal."""
+    __tablename__ = "documentos_assinatura"
+    __table_args__ = (
+        Index("ix_doc_assinatura_org_status", "organizacao_id", "status"),
+        Index("ix_doc_assinatura_instituicao", "instituicao_id"),
+    )
+
+    id = Column(String, primary_key=True, default=get_uuid)
+    organizacao_id = Column(String, ForeignKey("organizacoes.id"), nullable=False)
+    instituicao_id = Column(String, ForeignKey("instituicoes.id"), nullable=False)
+    titulo = Column(String, nullable=False)
+    descricao = Column(Text, nullable=True)
+    # pendente | aguardando_govbr | assinado | cancelado
+    status = Column(String, nullable=False, default="pendente")
+    precisa_rubrica = Column(Boolean, default=False, nullable=False)
+    rubrica_aplicada = Column(Boolean, default=False, nullable=False)
+    nome_arquivo = Column(String, nullable=False)
+    caminho_arquivo = Column(String, nullable=False)
+    content_type = Column(String, nullable=True)
+    tamanho_bytes = Column(Integer, nullable=True)
+    nome_arquivo_trabalho = Column(String, nullable=True)
+    caminho_arquivo_trabalho = Column(String, nullable=True)
+    nome_arquivo_assinado = Column(String, nullable=True)
+    caminho_arquivo_assinado = Column(String, nullable=True)
+    ativo = Column(Boolean, default=True, nullable=False)
+    criado_por_id = Column(String, ForeignKey("usuarios.id"), nullable=True)
+    criado_em = Column(DateTime, default=agora_operacional_naive)
+    rubricado_por_id = Column(String, ForeignKey("usuarios.id"), nullable=True)
+    rubricado_em = Column(DateTime, nullable=True)
+    assinado_por_id = Column(String, ForeignKey("usuarios.id"), nullable=True)
+    assinado_em = Column(DateTime, nullable=True)
+    cancelado_por_id = Column(String, ForeignKey("usuarios.id"), nullable=True)
+    cancelado_em = Column(DateTime, nullable=True)
+
+
+class DocumentoAssinaturaEventoDB(Base):
+    __tablename__ = "documentos_assinatura_eventos"
+    __table_args__ = (Index("ix_doc_assinatura_evento_doc", "documento_id"),)
+
+    id = Column(String, primary_key=True, default=get_uuid)
+    documento_id = Column(String, ForeignKey("documentos_assinatura.id"), nullable=False)
+    tipo = Column(String, nullable=False)
+    texto = Column(Text, nullable=True)
+    usuario_id = Column(String, ForeignKey("usuarios.id"), nullable=True)
+    status_anterior = Column(String, nullable=True)
+    status_novo = Column(String, nullable=True)
+    criado_em = Column(DateTime, default=agora_operacional_naive)
+

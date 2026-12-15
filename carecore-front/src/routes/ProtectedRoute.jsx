@@ -12,6 +12,7 @@ import {
   normalizarPerfilRbac,
   rotaEhLeituraCuponsNfp,
   rotaEhModuloAtividades,
+  rotaEhDocumentosAssinatura,
   rotaEhModuloCompras,
   rotaEhModuloNfp,
   rotaInicialPosLogin,
@@ -19,6 +20,7 @@ import {
   rotaPermitidaAdmGlobal,
   rotaPermitidaAdmPedidos,
   usuarioEhAdmCompras,
+  usuarioEhAdmComprasInfraestrutura,
   usuarioEhAdmGlobal,
   usuarioEhAdmPedidos,
   usuarioEhAdmProducao,
@@ -175,13 +177,17 @@ export default function ProtectedRoute({
   const globalAssinaNestaRota = (
     pathname === '/compras/aguardando-assinatura'
     || pathname === '/compras/documentos-assinados'
+    || rotaEhDocumentosAssinatura(pathname)
   ) && usuarioGlobalAssinaOrcamento(usuario);
+  const infraDocsAssinatura = rotaEhDocumentosAssinatura(pathname)
+    && usuarioEhAdmComprasInfraestrutura(usuario);
 
   if (
     perfis.length > 0 &&
     usuario.is_manutencao !== true &&
     !perfilDaRota &&
-    !globalAssinaNestaRota
+    !globalAssinaNestaRota &&
+    !infraDocsAssinatura
   ) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">

@@ -285,8 +285,13 @@ export function rotaPermitidaAdmGlobal(pathname) {
   return false;
 }
 
+export function rotaEhDocumentosAssinatura(pathname) {
+  return pathname === '/documentos-assinatura' || pathname.startsWith('/documentos-assinatura/');
+}
+
 export function rotaPermitidaAdmCompras(pathname) {
   if (rotaEhModuloCompras(pathname)) return true;
+  if (rotaEhDocumentosAssinatura(pathname)) return true;
   if (pathname === '/usuarios' || pathname.startsWith('/usuarios/')) return true;
   return false;
 }

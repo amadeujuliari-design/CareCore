@@ -245,6 +245,7 @@ export default function Sidebar() {
   const [filaAssinaturaPendentes, setFilaAssinaturaPendentes] = useState(0);
   const [filaNfPendentes, setFilaNfPendentes] = useState(0);
   const [filaNfSuprimentosPendentes, setFilaNfSuprimentosPendentes] = useState(0);
+  const [filaDocsAssinaturaPendentes, setFilaDocsAssinaturaPendentes] = useState(0);
   const [modalSenhaAberto, setModalSenhaAberto] = useState(false);
   const [modalPasskeysAberto, setModalPasskeysAberto] = useState(false);
   const [senhaAtual, setSenhaAtual] = useState('');
@@ -399,6 +400,22 @@ export default function Sidebar() {
         });
     } else {
       setFilaNfSuprimentosPendentes(0);
+    }
+
+    if (
+      usuarioEhAdmComprasInfraestrutura(usuarioSessao)
+      || isManutencao
+      || usuarioGlobalAssinaOrcamento(usuarioSessao)
+    ) {
+      api.get(`${API_ROOT}/documentos-assinatura/resumo`)
+        .then((response) => {
+          if (ativo) setFilaDocsAssinaturaPendentes(Number(response.data?.pendentes) || 0);
+        })
+        .catch(() => {
+          if (ativo) setFilaDocsAssinaturaPendentes(0);
+        });
+    } else {
+      setFilaDocsAssinaturaPendentes(0);
     }
 
     return () => {
@@ -619,6 +636,13 @@ export default function Sidebar() {
           children: COMPRAS_CHILDREN_PROJETO,
         },
         {
+          path: '/documentos-assinatura',
+          icon: FilePenLine,
+          label: 'Documentos para assinatura',
+          escopoDocsAssinatura: 'projeto',
+          perfis: ['Gestor', 'Técnico', 'Administrativo', 'Manutenção'],
+        },
+        {
           path: '/nfp/leitura-cupons',
           icon: Receipt,
           label: 'NFP – Créditos',
@@ -651,6 +675,17 @@ export default function Sidebar() {
             filaNfPendentes,
             filaNfSuprimentosPendentes,
           ),
+        },
+        {
+          path: '/documentos-assinatura',
+          icon: FilePenLine,
+          label: 'Documentos para assinatura',
+          escopoDocsAssinatura: 'sede',
+          badgeCount: filaDocsAssinaturaPendentes,
+          labelTitle: filaDocsAssinaturaPendentes
+            ? `${filaDocsAssinaturaPendentes} documento(s) pendente(s) de assinatura`
+            : undefined,
+          perfis: [PERFIL_ADM_COMPRAS_INFRAESTRUTURA, 'Manutenção'],
         },
         {
           path: '/nfp',
@@ -907,10 +942,12 @@ export default function Sidebar() {
         item.path === '/compras'
         || item.path?.startsWith('/compras/')
         || item.path?.startsWith('/compras?')
+        || item.path === '/documentos-assinatura'
         || item.path === '/usuarios'
       );
       if (!pathOk) return false;
       if (item.escopoCompras === 'projeto') return false;
+      if (item.escopoDocsAssinatura === 'projeto') return false;
       if (item.perfis?.length && !item.perfis.includes(perfilNormalizado)) return false;
       return true;
     }
@@ -934,6 +971,17 @@ export default function Sidebar() {
       && usuarioGlobalAssinaOrcamento(usuarioSessao)
     ) {
       return true;
+    }
+    if (item.path === '/documentos-assinatura' && usuarioGlobalAssinaOrcamento(usuarioSessao)) {
+      return item.escopoDocsAssinatura !== 'projeto';
+    }
+    if (item.escopoDocsAssinatura === 'projeto') {
+      if (isManutencao || ehAdmCompras || usuarioEhGlobalPuro(usuarioSessao)) return false;
+      return ['Gestor', 'Técnico', 'Administrativo'].includes(perfilNormalizado);
+    }
+    if (item.escopoDocsAssinatura === 'sede') {
+      if (usuarioGlobalAssinaOrcamento(usuarioSessao) || isManutencao) return true;
+      if (!usuarioEhAdmComprasInfraestrutura(usuarioSessao)) return false;
     }
     if (item.escopoCompras === 'projeto') {
       if (isManutencao || ehAdmCompras || usuarioEhGlobalPuro(usuarioSessao)) return false;
@@ -1198,8 +1246,13 @@ export default function Sidebar() {
                 >
                   <IconBox icon={item.icon} active={active} />
 
-                  <span className="truncate">
+                  <span className="truncate" title={item.labelTitle || item.label}>
                     {item.label}
+                    {Number(item.badgeCount) > 0 ? (
+                      <span className="ml-1 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white">
+                        {item.badgeCount}
+                      </span>
+                    ) : null}
                   </span>
 
                   {temSubmenu ? (
