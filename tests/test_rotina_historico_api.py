@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import date, datetime
+from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
@@ -11,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from models import Base, ConviventeDB, InstituicaoDB, RegistroRotinaDB, UsuarioDB
 from routers.conviventes import (
+    _linha_historico_para_dict,
     cancelar_registro_rotina,
     relatorio_presenca_periodo,
     verificar_permissao_edicao,
@@ -101,6 +103,37 @@ async def _rodar_com_banco(coro_factory):
         return await coro_factory(session)
 
     await engine.dispose()
+
+
+def test_linha_historico_inclui_numero_sisa():
+    registro = SimpleNamespace(
+        id="1",
+        instituicao_id=INSTITUICAO_ID,
+        convivente_id=CONVIVENTE_ID,
+        tipo_registro="Entrada",
+        observacao=None,
+        data_registro=None,
+        usuario_id=TECNICO_RESP_ID,
+        retorno_rapido=False,
+        justificativa_retorno_rapido=None,
+        justificativa_horario_portaria=None,
+        repeticao_extra_refeicao=None,
+        foi_editado=False,
+        editado_por_id=None,
+        editado_em=None,
+        motivo_edicao=None,
+        tipo_registro_original=None,
+        data_registro_original=None,
+        cancelado=False,
+        cancelado_por_id=None,
+        cancelado_em=None,
+        motivo_cancelamento=None,
+    )
+    linha = _linha_historico_para_dict(
+        registro, "Nome Completo", None, 301, " 445566 ", "Operador", "Gestor",
+    )
+    assert linha["numero_sisa"] == "445566"
+    assert linha["numero_institucional"] == 301
 
 
 def test_api_rotina_gestor_cancela_entrada():

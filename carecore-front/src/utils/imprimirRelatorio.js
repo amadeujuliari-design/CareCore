@@ -255,6 +255,7 @@ export function imprimirRelatorio({
   orientacao = null,
   paginasHtml = null,
   margemPagina = "",
+  fonteTabela = "",
 }) {
   const dataAtual = new Date().toLocaleString("pt-BR");
   const tituloSeguro = escaparHtml(titulo);
@@ -272,6 +273,8 @@ export function imprimirRelatorio({
   const paginasSeparadas = Array.isArray(paginasHtml) && paginasHtml.length > 0;
   const orientacaoInicial = orientacao || (colunas.length > 6 ? "landscape" : "portrait");
   const tabelaLarga = colunas.length >= 8;
+  const fonteCabecalho = fonteTabela || (tabelaLarga ? "8px" : "10px");
+  const fonteDados = fonteTabela || (tabelaLarga ? "8.5px" : "12px");
   const estilosColunas = montarEstilosColunas(colunas);
 
   const tabelaCabecalho = colunas.map(montarCabecalhoColuna).join("");
@@ -466,7 +469,7 @@ export function imprimirRelatorio({
             text-align: left;
             vertical-align: bottom;
             line-height: 1.2;
-            font-size: ${tabelaLarga ? "8px" : "10px"};
+            font-size: ${fonteCabecalho};
             padding: ${tabelaLarga ? "5px 4px" : "8px"};
             word-break: normal;
             overflow-wrap: normal;
@@ -476,7 +479,7 @@ export function imprimirRelatorio({
           .tabela-dados td {
             vertical-align: top;
             line-height: 1.25;
-            font-size: ${tabelaLarga ? "8.5px" : "12px"};
+            font-size: ${fonteDados};
             padding: ${tabelaLarga ? "4px 4px" : "8px"};
             overflow: hidden;
           }

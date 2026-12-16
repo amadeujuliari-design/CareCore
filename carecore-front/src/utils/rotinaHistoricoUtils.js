@@ -342,6 +342,7 @@ export function montarDadosImpressaoHistoricoRotina(registros, rotuloPessoa = 'C
     'Data/Hora': formatarDataHoraRotina(registro.data_registro),
     [rotuloPessoa]: registro.convivente_nome || '-',
     Prontuário: `#${registro.numero_institucional || 'S/N'}`,
+    'N SISA': String(registro.numero_sisa || '').trim() || '-',
     Tipo: rotuloRepeticaoExtraRefeicao(registro.repeticao_extra_refeicao)
       ? `${registro.tipo_registro || '-'} · ${rotuloRepeticaoExtraRefeicao(registro.repeticao_extra_refeicao)}`
       : (registro.tipo_registro || '-'),

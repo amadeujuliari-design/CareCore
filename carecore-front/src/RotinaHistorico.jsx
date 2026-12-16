@@ -559,6 +559,7 @@ export default function RotinaHistorico() {
         'Data/Hora',
         pessoa.singular,
         'Prontuário',
+        'N SISA',
         'Tipo',
         'Operador',
         'Status',
@@ -593,6 +594,7 @@ export default function RotinaHistorico() {
           ...identidadeRelatorio,
           logo_src: logoRelatorioDataUrl,
         },
+        fonteTabela: '10px',
       });
     } catch (error) {
       console.error(error);

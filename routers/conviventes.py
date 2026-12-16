@@ -4788,6 +4788,7 @@ def _query_base_historico_rotina(usuario_atual: dict):
             ConviventeDB.nome_completo,
             ConviventeDB.nome_social,
             ConviventeDB.numero_institucional,
+            ConviventeDB.numero_sisa,
             UsuarioDB.nome.label("usuario_nome"),
             UsuarioDB.perfil_acesso.label("usuario_perfil")
         )
@@ -4841,6 +4842,7 @@ def _linha_historico_para_dict(
     nome_completo,
     nome_social,
     numero_institucional,
+    numero_sisa,
     usuario_nome,
     usuario_perfil
 ):
@@ -4851,6 +4853,7 @@ def _linha_historico_para_dict(
         "convivente_nome": nome_social or nome_completo,
         "convivente_nome_completo": nome_completo,
         "numero_institucional": numero_institucional,
+        "numero_sisa": (numero_sisa or "").strip() or None,
 
         "tipo_registro": registro.tipo_registro,
         "observacao": registro.observacao,
@@ -4886,6 +4889,7 @@ def _evento_fluxo_operacional_dict(
     convivente_id: str,
     convivente_nome: str | None,
     numero_institucional,
+    numero_sisa,
     tipo_registro: str,
     observacao: str | None,
     data_registro,
@@ -4902,6 +4906,7 @@ def _evento_fluxo_operacional_dict(
         "convivente_nome": convivente_nome,
         "convivente_nome_completo": convivente_nome,
         "numero_institucional": numero_institucional,
+        "numero_sisa": (numero_sisa or "").strip() or None,
         "tipo_registro": tipo_registro,
         "observacao": observacao,
         "data_registro": data_registro,
@@ -4962,6 +4967,7 @@ async def _coletar_eventos_fluxo_operacional_convivente(
     convivente_id: str,
     convivente_nome: str | None,
     numero_institucional,
+    numero_sisa: str | None = None,
     data_inicio: str = None,
     data_fim: str = None,
 ) -> list[dict]:
@@ -5067,6 +5073,7 @@ async def _coletar_eventos_fluxo_operacional_convivente(
                     convivente_id=convivente_id,
                     convivente_nome=convivente_nome,
                     numero_institucional=numero_institucional,
+                    numero_sisa=numero_sisa,
                     tipo_registro="Lavanderia - Entrega",
                     observacao=obs_entrega,
                     data_registro=registro.entregue_em,
@@ -5101,6 +5108,7 @@ async def _coletar_eventos_fluxo_operacional_convivente(
                     convivente_id=convivente_id,
                     convivente_nome=convivente_nome,
                     numero_institucional=numero_institucional,
+                    numero_sisa=numero_sisa,
                     tipo_registro="Lavanderia - Retirada",
                     observacao=obs_retirada,
                     data_registro=registro.retirado_em,
@@ -5122,6 +5130,7 @@ async def _coletar_eventos_fluxo_operacional_convivente(
                     convivente_id=convivente_id,
                     convivente_nome=convivente_nome,
                     numero_institucional=numero_institucional,
+                    numero_sisa=numero_sisa,
                     tipo_registro="Lavanderia - Cancelamento",
                     observacao=f"Registro de lavanderia cancelado. Motivo: {registro.motivo_cancelamento or '—'}",
                     data_registro=registro.cancelado_em,
@@ -5148,6 +5157,7 @@ async def _coletar_eventos_fluxo_operacional_convivente(
                 convivente_id=convivente_id,
                 convivente_nome=convivente_nome,
                 numero_institucional=numero_institucional,
+                numero_sisa=numero_sisa,
                 tipo_registro="Pertences recolhidos - Retirada",
                 observacao=obs,
                 data_registro=baixa.baixado_em,
@@ -5396,8 +5406,9 @@ async def listar_historico_rotina(
 
         convivente_nome = None
         numero_institucional = None
+        numero_sisa = None
         if linhas:
-            _, nome_completo, nome_social, numero_institucional, _, _ = linhas[0]
+            _, nome_completo, nome_social, numero_institucional, numero_sisa, _, _ = linhas[0]
             convivente_nome = nome_social or nome_completo
         else:
             convivente = (
@@ -5411,6 +5422,7 @@ async def listar_historico_rotina(
             if convivente:
                 convivente_nome = convivente.nome_social or convivente.nome_completo
                 numero_institucional = convivente.numero_institucional
+                numero_sisa = convivente.numero_sisa
 
         itens = [
             _linha_historico_para_dict(
@@ -5418,10 +5430,11 @@ async def listar_historico_rotina(
                 nome_completo,
                 nome_social,
                 numero_institucional_linha,
+                numero_sisa_linha,
                 usuario_nome,
                 usuario_perfil,
             )
-            for registro, nome_completo, nome_social, numero_institucional_linha, usuario_nome, usuario_perfil in linhas
+            for registro, nome_completo, nome_social, numero_institucional_linha, numero_sisa_linha, usuario_nome, usuario_perfil in linhas
         ]
 
         eventos_operacionais = await _coletar_eventos_fluxo_operacional_convivente(
@@ -5430,6 +5443,7 @@ async def listar_historico_rotina(
             convivente_id,
             convivente_nome,
             numero_institucional,
+            numero_sisa,
             data_inicio=data_inicio,
             data_fim=data_fim,
         )
@@ -5522,10 +5536,11 @@ async def listar_historico_rotina(
             nome_completo,
             nome_social,
             numero_institucional,
+            numero_sisa,
             usuario_nome,
             usuario_perfil,
         )
-        for registro, nome_completo, nome_social, numero_institucional, usuario_nome, usuario_perfil in linhas
+        for registro, nome_completo, nome_social, numero_institucional, numero_sisa, usuario_nome, usuario_perfil in linhas
     ]
 
     inst_estoque = obter_instituicao_escopo(usuario_atual)
@@ -5595,10 +5610,11 @@ async def exportar_historico_rotina_xlsx(
             nome_completo,
             nome_social,
             numero_institucional,
+            numero_sisa,
             usuario_nome,
             usuario_perfil
         )
-        for registro, nome_completo, nome_social, numero_institucional, usuario_nome, usuario_perfil in linhas
+        for registro, nome_completo, nome_social, numero_institucional, numero_sisa, usuario_nome, usuario_perfil in linhas
     ]
 
     arquivo = gerar_xlsx_historico(historico)

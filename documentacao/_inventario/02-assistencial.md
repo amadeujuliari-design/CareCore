@@ -591,6 +591,8 @@ Retrato aberto mostra: Dentro/Fora · Entradas/Saídas · Ativos · Interações
 
 **Filtros:** Busca · Data Inicial · Data Final · Tipo de registro · Por técnico · Status · Auditoria · **Limpar** · paginação.
 
+**Impressão e XLSX:** em todos os projetos, a coluna **N SISA** fica ao lado do prontuário. No impresso, os dados da tabela saem em 10px.
+
 **Modal editar:** Novo Tipo · Motivo da Edição · **Salvar**  
 **Modal cancelar:** Motivo do Cancelamento · **Confirmar Cancelamento**
 
