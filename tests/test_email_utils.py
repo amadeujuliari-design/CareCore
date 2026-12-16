@@ -275,3 +275,81 @@ def test_compras_graph_html_com_assinatura_inline(monkeypatch):
     )
 
     assert resultado.enviado
+
+
+def _graph_configurado(monkeypatch):
+    monkeypatch.setattr(email_utils, "_carregar_env_email_local", lambda: None)
+    monkeypatch.setenv("CARECORE_GRAPH_TENANT_ID", "tenant-id")
+    monkeypatch.setenv("CARECORE_GRAPH_CLIENT_ID", "client-id")
+    monkeypatch.setenv("CARECORE_GRAPH_CLIENT_SECRET", "secret")
+    monkeypatch.setenv("CARECORE_GRAPH_MAILBOX", "suprimentos@aeb-brasil.org.br")
+    monkeypatch.setenv("CARECORE_GRAPH_COPIA", "infraestrutura@aeb-brasil.org.br")
+
+
+def test_graph_anexo_pode_ir_sem_copia_padrao(monkeypatch):
+    _graph_configurado(monkeypatch)
+
+    def urlopen_fake(req, timeout=0):
+        url = getattr(req, "full_url", None) or req.get_full_url()
+        if "oauth2" in url:
+            return _RespFake(200, json.dumps({"access_token": "tok"}).encode())
+        payload = json.loads(req.data.decode())
+        assert "ccRecipients" not in payload["message"]
+        assert payload["message"]["toRecipients"][0]["emailAddress"]["address"] == "sede.adm.fin@aeb-brasil.org.br"
+        return _RespFake(202, b"")
+
+    monkeypatch.setattr(email_utils.urllib.request, "urlopen", urlopen_fake)
+    resultado = email_utils.enviar_email_graph_com_anexo(
+        assunto="Documento",
+        corpo="Anexo",
+        para="sede.adm.fin@aeb-brasil.org.br",
+        anexo_nome="anexo.pdf",
+        anexo_bytes=b"%PDF",
+        incluir_copia_padrao=False,
+    )
+    assert resultado.enviado
+
+
+def test_graph_anexo_grande_usa_sessao_de_upload(monkeypatch):
+    _graph_configurado(monkeypatch)
+    monkeypatch.setattr(email_utils, "GRAPH_ANEXO_DIRETO_MAX_BYTES", 4)
+    vistos = []
+
+    def urlopen_fake(req, timeout=0):
+        url = getattr(req, "full_url", None) or req.get_full_url()
+        metodo = req.get_method()
+        vistos.append((metodo, url))
+        if "oauth2" in url:
+            return _RespFake(200, json.dumps({"access_token": "tok"}).encode())
+        if url.endswith("/messages") and metodo == "POST":
+            payload = json.loads(req.data.decode())
+            assert "ccRecipients" not in payload
+            assert payload["toRecipients"][0]["emailAddress"]["address"] == "sede.adm.fin@aeb-brasil.org.br"
+            return _RespFake(201, json.dumps({"id": "msg-1"}).encode())
+        if url.endswith("/createUploadSession"):
+            item = json.loads(req.data.decode())["AttachmentItem"]
+            assert item["name"] == "anexo.pdf"
+            assert item["size"] == 8
+            return _RespFake(201, json.dumps({"uploadUrl": "https://upload.example/sessao"}).encode())
+        if url == "https://upload.example/sessao":
+            assert metodo == "PUT"
+            assert req.data == b"12345678"
+            faixa = req.get_header("Content-range") or req.get_header("Content-Range")
+            assert faixa == "bytes 0-7/8"
+            return _RespFake(201, b"")
+        if url.endswith("/messages/msg-1/send"):
+            return _RespFake(202, b"")
+        raise AssertionError(f"{metodo} {url}")
+
+    monkeypatch.setattr(email_utils.urllib.request, "urlopen", urlopen_fake)
+    resultado = email_utils.enviar_email_graph_com_anexo(
+        assunto="Documento",
+        corpo="Anexo grande",
+        para="sede.adm.fin@aeb-brasil.org.br",
+        anexo_nome="anexo.pdf",
+        anexo_bytes=b"12345678",
+        incluir_copia_padrao=False,
+    )
+    assert resultado.enviado
+    assert any(url.endswith("/createUploadSession") for _, url in vistos)
+    assert any(url.endswith("/send") for _, url in vistos)

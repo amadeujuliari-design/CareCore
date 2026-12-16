@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from compras_assinatura_pdf import carimbar_assinatura_pdf
 from compras_pedido_fluxo import ler_bytes_anexo
 from database import get_db
-from documentos_assinatura_aviso import avisar_documento_enviado
+from documentos_assinatura_aviso import avisar_documento_enviado, encaminhar_documento_financeiro
 from documentos_assinatura_regras import (
     STATUS_ABERTOS,
     STATUS_AGUARDANDO_GOVBR,
@@ -93,6 +93,31 @@ async def _avisar_sede(*, projeto: str | None, titulo: str, precisa_rubrica: boo
         return
     if not resultado.enviado:
         logger.warning("Aviso de documento para assinatura não enviado: %s", resultado.erro)
+
+
+async def _encaminhar_financeiro(
+    *,
+    projeto: str | None,
+    titulo: str,
+    nome_arquivo: str,
+    conteudo: bytes,
+    assinado: bool,
+) -> None:
+    """Falha de e-mail não desfaz o envio nem a assinatura."""
+    try:
+        resultado = await asyncio.to_thread(
+            encaminhar_documento_financeiro,
+            projeto=projeto or "Projeto",
+            titulo=titulo,
+            nome_arquivo=nome_arquivo,
+            conteudo=conteudo,
+            assinado=assinado,
+        )
+    except Exception:  # noqa: BLE001
+        logger.exception("Falha ao encaminhar documento para o financeiro da sede")
+        return
+    if not resultado.enviado:
+        logger.warning("Documento não encaminhado ao financeiro: %s", resultado.erro)
 
 
 def _serializar(doc: DocumentoAssinaturaDB, *, projeto: str | None = None, pode_operar_sede: bool = False) -> dict:
@@ -276,6 +301,13 @@ async def criar_documento(
         await db.execute(select(InstituicaoDB.nome_fantasia).where(InstituicaoDB.id == doc.instituicao_id))
     ).scalar_one_or_none()
     await _avisar_sede(projeto=projeto, titulo=doc.titulo, precisa_rubrica=bool(doc.precisa_rubrica))
+    await _encaminhar_financeiro(
+        projeto=projeto,
+        titulo=doc.titulo,
+        nome_arquivo=doc.nome_arquivo,
+        conteudo=conteudo,
+        assinado=False,
+    )
     return _serializar(doc, projeto=projeto, pode_operar_sede=False)
 
 
@@ -447,6 +479,13 @@ async def registrar_assinado_govbr(
     projeto = (
         await db.execute(select(InstituicaoDB.nome_fantasia).where(InstituicaoDB.id == doc.instituicao_id))
     ).scalar_one_or_none()
+    await _encaminhar_financeiro(
+        projeto=projeto,
+        titulo=doc.titulo,
+        nome_arquivo=nome,
+        conteudo=conteudo,
+        assinado=True,
+    )
     return _serializar(doc, projeto=projeto, pode_operar_sede=True)
 
 

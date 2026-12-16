@@ -132,6 +132,11 @@ def _graph_obter_token(tenant_id: str, client_id: str, client_secret: str) -> st
     return token
 
 
+# O sendMail do Graph aceita o arquivo direto só abaixo de 3 MB.
+GRAPH_ANEXO_DIRETO_MAX_BYTES = 3 * 1024 * 1024
+_GRAPH_UPLOAD_PEDACO = 327680 * 4
+
+
 def _monta_anexo_graph(
     *,
     nome: str,
@@ -190,6 +195,179 @@ def _aplicar_corpo_email(
         )
 
 
+def _graph_requisicao(method: str, url: str, token: str, payload: dict | None, timeout: int) -> tuple[int, bytes]:
+    headers = {"Authorization": f"Bearer {token}"}
+    if payload is None:
+        data = b"" if method in {"POST", "PUT", "PATCH"} else None
+    else:
+        data = json.dumps(payload).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.status, resp.read()
+
+
+def _graph_apagar_rascunho(token: str, base: str, mensagem_id: str | None) -> None:
+    if not mensagem_id:
+        return
+    try:
+        req = urllib.request.Request(
+            f"{base}/messages/{urllib.parse.quote(mensagem_id)}",
+            method="DELETE",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        with urllib.request.urlopen(req, timeout=20):
+            return
+    except Exception:  # noqa: BLE001
+        return
+
+
+def _graph_anexar_por_sessao(
+    *,
+    base: str,
+    token: str,
+    mensagem_id: str,
+    nome: str,
+    conteudo: bytes,
+    content_type: str,
+) -> None:
+    status, body = _graph_requisicao(
+        "POST",
+        f"{base}/messages/{urllib.parse.quote(mensagem_id)}/attachments/createUploadSession",
+        token,
+        {
+            "AttachmentItem": {
+                "attachmentType": "file",
+                "name": nome,
+                "size": len(conteudo),
+                "contentType": content_type or "application/octet-stream",
+            }
+        },
+        45,
+    )
+    if status not in (200, 201):
+        raise RuntimeError(f"Graph sessão de anexo status {status}.")
+    upload_url = (json.loads(body.decode("utf-8")).get("uploadUrl") or "").strip()
+    if not upload_url:
+        raise RuntimeError("Graph não devolveu a sessão de anexo.")
+
+    total = len(conteudo)
+    inicio = 0
+    while inicio < total:
+        fim = min(inicio + _GRAPH_UPLOAD_PEDACO, total)
+        pedaco = conteudo[inicio:fim]
+        req = urllib.request.Request(
+            upload_url,
+            data=pedaco,
+            method="PUT",
+            headers={
+                "Content-Length": str(len(pedaco)),
+                "Content-Range": f"bytes {inicio}-{fim - 1}/{total}",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            if resp.status not in (200, 201, 202):
+                raise RuntimeError(f"Graph upload status {resp.status}.")
+        inicio = fim
+
+
+def _enviar_graph_anexo_por_rascunho(
+    *,
+    assunto: str,
+    corpo: str,
+    corpo_html: str | None,
+    destinatario: str,
+    caixa: str,
+    cc: str,
+    anexos_arquivos: list[tuple[str, bytes, str]],
+    imagens_inline: list[dict] | None,
+) -> ResultadoEnvioEmail:
+    """Anexo a partir de 3 MB sai por rascunho e sessão de upload do Graph."""
+    cred = _credenciais_graph_compras()
+    try:
+        token = _graph_obter_token(cred["tenant_id"], cred["client_id"], cred["client_secret"])
+    except Exception as exc:  # noqa: BLE001
+        return ResultadoEnvioEmail(False, str(exc)[:1000])
+
+    mensagem: dict = {
+        "subject": assunto,
+        "body": _corpo_mensagem_graph(corpo=corpo, corpo_html=corpo_html),
+        "toRecipients": [{"emailAddress": {"address": destinatario}}],
+    }
+    if cc and cc.lower() != destinatario.lower():
+        mensagem["ccRecipients"] = [{"emailAddress": {"address": cc}}]
+
+    base = f"https://graph.microsoft.com/v1.0/users/{urllib.parse.quote(caixa)}"
+    mensagem_id = None
+    try:
+        status, body = _graph_requisicao("POST", f"{base}/messages", token, mensagem, 45)
+        if status not in (200, 201):
+            return ResultadoEnvioEmail(False, f"Graph rascunho status {status}.")
+        mensagem_id = (json.loads(body.decode("utf-8")).get("id") or "").strip()
+        if not mensagem_id:
+            return ResultadoEnvioEmail(False, "Graph não devolveu o rascunho.")
+
+        for nome, conteudo, tipo in anexos_arquivos:
+            if len(conteudo) >= GRAPH_ANEXO_DIRETO_MAX_BYTES:
+                _graph_anexar_por_sessao(
+                    base=base,
+                    token=token,
+                    mensagem_id=mensagem_id,
+                    nome=nome,
+                    conteudo=conteudo,
+                    content_type=tipo,
+                )
+                continue
+            _graph_requisicao(
+                "POST",
+                f"{base}/messages/{urllib.parse.quote(mensagem_id)}/attachments",
+                token,
+                _monta_anexo_graph(nome=nome, conteudo=conteudo, content_type=tipo),
+                60,
+            )
+        for img in imagens_inline or []:
+            cid = (img.get("cid") or "").strip()
+            dados = img.get("bytes")
+            if not cid or dados is None:
+                continue
+            _graph_requisicao(
+                "POST",
+                f"{base}/messages/{urllib.parse.quote(mensagem_id)}/attachments",
+                token,
+                _monta_anexo_graph(
+                    nome=img.get("nome") or f"{cid}.jpg",
+                    conteudo=dados,
+                    content_type=img.get("content_type") or "image/jpeg",
+                    is_inline=True,
+                    content_id=cid,
+                ),
+                60,
+            )
+        status, _ = _graph_requisicao(
+            "POST",
+            f"{base}/messages/{urllib.parse.quote(mensagem_id)}/send",
+            token,
+            None,
+            60,
+        )
+        if status not in (200, 202):
+            _graph_apagar_rascunho(token, base, mensagem_id)
+            return ResultadoEnvioEmail(False, f"Graph envio status {status}.")
+    except urllib.error.HTTPError as exc:
+        detalhe = ""
+        try:
+            detalhe = exc.read().decode("utf-8", errors="replace")[:800]
+        except Exception:  # noqa: BLE001
+            detalhe = str(exc)
+        _graph_apagar_rascunho(token, base, mensagem_id)
+        return ResultadoEnvioEmail(False, f"Graph HTTP {exc.code}: {detalhe}"[:1000])
+    except Exception as exc:  # noqa: BLE001
+        _graph_apagar_rascunho(token, base, mensagem_id)
+        return ResultadoEnvioEmail(False, str(exc)[:1000])
+
+    return ResultadoEnvioEmail(True)
+
+
 def enviar_email_graph_com_anexo(
     *,
     assunto: str,
@@ -202,6 +380,7 @@ def enviar_email_graph_com_anexo(
     anexos_extras: list[tuple[str, bytes, str]] | None = None,
     corpo_html: str | None = None,
     imagens_inline: list[dict] | None = None,
+    incluir_copia_padrao: bool = True,
 ) -> ResultadoEnvioEmail:
     """Envia e-mail via Microsoft Graph (app Entra + Mail.Send), sem SMTP AUTH."""
     _carregar_env_email_local()
@@ -219,7 +398,24 @@ def enviar_email_graph_com_anexo(
         )
 
     caixa = (mailbox or "").strip() or cred["mailbox"]
-    cc = (cred["copia"] or "").strip()
+    cc = (cred["copia"] or "").strip() if incluir_copia_padrao else ""
+    anexos_arquivos = [(anexo_nome, anexo_bytes or b"", anexo_content_type or "application/pdf")]
+    anexos_arquivos.extend(
+        (nome_extra, bytes_extra or b"", tipo_extra or "application/octet-stream")
+        for nome_extra, bytes_extra, tipo_extra in (anexos_extras or [])
+        if nome_extra and bytes_extra is not None
+    )
+    if any(len(conteudo) >= GRAPH_ANEXO_DIRETO_MAX_BYTES for _, conteudo, _ in anexos_arquivos):
+        return _enviar_graph_anexo_por_rascunho(
+            assunto=assunto,
+            corpo=corpo,
+            corpo_html=corpo_html,
+            destinatario=destinatario,
+            caixa=caixa,
+            cc=cc,
+            anexos_arquivos=anexos_arquivos,
+            imagens_inline=imagens_inline,
+        )
     anexos_payload = [
         _monta_anexo_graph(
             nome=anexo_nome,
