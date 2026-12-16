@@ -56,6 +56,25 @@ export function docsAssinaturaUrlArquivo(documentoId, versao = 'atual') {
   return `${base}/api/documentos-assinatura/${documentoId}/arquivo?${q.toString()}`;
 }
 
+export async function docsAssinaturaCiencia(documentoId) {
+  const { data } = await api.post(`/api/documentos-assinatura/${documentoId}/ciencia`);
+  return data;
+}
+
+export async function docsAssinaturaAbrirBlob(documentoId, versao = 'atual') {
+  const { data, headers } = await api.get(`/api/documentos-assinatura/${documentoId}/arquivo`, {
+    params: { versao },
+    responseType: 'blob',
+  });
+  const tipo = String(headers?.['content-type'] || data?.type || 'application/pdf').split(';')[0];
+  const blob = data instanceof Blob ? data : new Blob([data], { type: tipo });
+  return {
+    url: URL.createObjectURL(blob),
+    contentType: tipo,
+    tamanho: blob.size,
+  };
+}
+
 export async function docsAssinaturaBaixar(documentoId, nomeArquivo, versao = 'atual') {
   const { data } = await api.get(`/api/documentos-assinatura/${documentoId}/arquivo`, {
     params: { versao },

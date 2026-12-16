@@ -52,7 +52,7 @@ import {
   rotulosPessoa,
 } from './utils/projetoPari';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
-import { usuarioEhAdmCompras, usuarioEhAdmComprasInfraestrutura, usuarioEhAdmComprasSuprimentos, usuarioEhAdmGlobal, usuarioEhAdmPedidos, usuarioEhAdmProducao, usuarioEhOficineiro, usuarioEhGlobalPuro, usuarioGlobalAssinaOrcamento, normalizarPerfilRbac, usuarioPodeVerCompras, usuarioPodeAcessarNfp, usuarioPodeAcessarModuloOperacional, PERFIS_ADM_COMPRAS_SEDE, PERFIL_ADM_COMPRAS_INFRAESTRUTURA, PERFIL_ADM_COMPRAS_SUPRIMENTOS, PERFIL_ADM_GLOBAL, PERFIL_ADM_PRODUCAO } from './utils/rbacUtils';
+import { usuarioEhAdmCompras, usuarioEhAdmComprasInfraestrutura, usuarioEhAdmComprasSuprimentos, usuarioEhAdmGlobal, usuarioEhAdmPedidos, usuarioEhAdmProducao, usuarioEhOficineiro, usuarioEhGlobalPuro, usuarioGlobalAssinaOrcamento, usuarioVeAvisoDocsAssinadosProjeto, normalizarPerfilRbac, usuarioPodeVerCompras, usuarioPodeAcessarNfp, usuarioPodeAcessarModuloOperacional, PERFIS_ADM_COMPRAS_SEDE, PERFIL_ADM_COMPRAS_INFRAESTRUTURA, PERFIL_ADM_COMPRAS_SUPRIMENTOS, PERFIL_ADM_GLOBAL, PERFIL_ADM_PRODUCAO } from './utils/rbacUtils';
 import { decodificarPayloadJwt } from './utils/jwtUtils';
 import { usuarioOrganizacaoFinanceira } from './utils/orgPacoteUtils';
 import FinanceSidebar from './components/FinanceSidebar';
@@ -414,6 +414,7 @@ export default function Sidebar() {
       usuarioEhAdmComprasInfraestrutura(usuarioSessao)
       || isManutencao
       || usuarioGlobalAssinaOrcamento(usuarioSessao)
+      || usuarioVeAvisoDocsAssinadosProjeto(usuarioSessao)
     )
   );
 
@@ -642,6 +643,10 @@ export default function Sidebar() {
           icon: FilePenLine,
           label: 'Documentos para assinatura',
           escopoDocsAssinatura: 'projeto',
+          badgeCount: filaDocsAssinaturaPendentes,
+          labelTitle: filaDocsAssinaturaPendentes
+            ? `${filaDocsAssinaturaPendentes} documento(s) assinado(s) para visualizar ou baixar`
+            : undefined,
           perfis: ['Gestor', 'Técnico', 'Administrativo', 'Manutenção'],
         },
         {

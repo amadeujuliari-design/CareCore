@@ -11,11 +11,13 @@ import {
   ScrollArea,
   SectionCard,
 } from './components/PremiumUI';
+import ModalVisualizarDocumentoAssinatura from './components/ModalVisualizarDocumentoAssinatura';
 import {
   docsAssinaturaAcesso,
   docsAssinaturaAplicarRubrica,
   docsAssinaturaBaixar,
   docsAssinaturaCancelar,
+  docsAssinaturaCiencia,
   docsAssinaturaCriar,
   docsAssinaturaGovbr,
   docsAssinaturaListar,
@@ -94,6 +96,7 @@ function DocumentosAssinaturaConteudo() {
   const [arquivo, setArquivo] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [acaoId, setAcaoId] = useState('');
+  const [visualizando, setVisualizando] = useState(null);
 
   async function carregar() {
     setErro('');
@@ -123,6 +126,26 @@ function DocumentosAssinaturaConteudo() {
   const sede = escopo === 'sede'
     || usuarioGlobalAssinaOrcamento(usuario)
     || usuarioEhAdmComprasInfraestrutura(usuario);
+
+  const nomeArquivoItem = (item) => (
+    item?.nome_arquivo_assinado || item?.nome_arquivo_trabalho || item?.nome_arquivo || 'documento.pdf'
+  );
+
+  const registrarCiencia = async (item) => {
+    if (sede || item?.status !== 'assinado') return;
+    try {
+      await docsAssinaturaCiencia(item.id);
+      await atualizarFilaDocumentosAssinatura();
+    } catch (err) {
+      setErro(detalheErro(err) || 'Não foi possível concluir o aviso deste arquivo.');
+    }
+  };
+
+  const baixarItem = (item) => {
+    docsAssinaturaBaixar(item.id, nomeArquivoItem(item))
+      .then(() => registrarCiencia(item))
+      .catch((err) => setErro(detalheErro(err) || 'Não foi possível baixar.'));
+  };
 
   const enviar = async (event) => {
     event.preventDefault();
@@ -167,7 +190,7 @@ function DocumentosAssinaturaConteudo() {
           subtitle={
             sede
               ? 'Fila dos projetos. A Noemi aplica a rúbrica (quando houver) e arquiva o PDF assinado no gov.br.'
-              : 'Envie PDFs para assinatura da sede. Marque se o documento precisa de rúbrica nas folhas.'
+              : 'Envie PDFs para assinatura da sede. Marque se o documento precisa de rúbrica nas folhas. Quando a sede assinar, o aviso fica até você visualizar ou baixar o PDF.'
           }
           icon={<FilePenLine className="h-5 w-5" />}
           actions={(
@@ -286,13 +309,17 @@ function DocumentosAssinaturaConteudo() {
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <PremiumButton
                           type="button"
-                          variant="secondary"
                           onClick={() => {
-                            docsAssinaturaBaixar(
-                              item.id,
-                              item.nome_arquivo_assinado || item.nome_arquivo_trabalho || item.nome_arquivo,
-                            ).catch((err) => setErro(detalheErro(err) || 'Não foi possível baixar.'));
+                            setErro('');
+                            setVisualizando(item);
                           }}
+                        >
+                          Visualizar
+                        </PremiumButton>
+                        <PremiumButton
+                          type="button"
+                          variant="secondary"
+                          onClick={() => baixarItem(item)}
                         >
                           Baixar
                         </PremiumButton>
@@ -382,6 +409,14 @@ function DocumentosAssinaturaConteudo() {
           </div>
         </ScrollArea>
       </MainShell>
+      <ModalVisualizarDocumentoAssinatura
+        aberto={Boolean(visualizando)}
+        documento={visualizando}
+        onFechar={() => setVisualizando(null)}
+        onAberto={registrarCiencia}
+        onBaixar={baixarItem}
+        onErro={(mensagem) => setErro(mensagem || 'Não foi possível visualizar.')}
+      />
     </AppShell>
   );
 }

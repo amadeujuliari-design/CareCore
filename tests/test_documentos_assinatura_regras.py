@@ -116,6 +116,65 @@ def test_pdf_assinado_vai_anexo_para_o_financeiro(monkeypatch):
     assert "documento assinado" in capturado["assunto"]
 
 
+def test_ciencia_do_pdf_assinado_e_por_pessoa():
+    import asyncio
+
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+    from models import Base, DocumentoAssinaturaDB
+    from routers.documentos_assinatura import (
+        _consulta_assinados_sem_ciencia,
+        marcar_ciencia_documento,
+    )
+
+    async def caso():
+        engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        fabrica = async_sessionmaker(engine, expire_on_commit=False)
+        async with fabrica() as db:
+            doc = DocumentoAssinaturaDB(
+                id="doc-1",
+                organizacao_id="org-1",
+                instituicao_id="inst-1",
+                titulo="Anexo III",
+                status="assinado",
+                nome_arquivo="anexo.pdf",
+                caminho_arquivo="original",
+                nome_arquivo_assinado="anexo-assinado.pdf",
+                caminho_arquivo_assinado="assinado",
+            )
+            outro = DocumentoAssinaturaDB(
+                id="doc-2",
+                organizacao_id="org-1",
+                instituicao_id="inst-1",
+                titulo="Ainda aberto",
+                status="pendente",
+                nome_arquivo="aberto.pdf",
+                caminho_arquivo="aberto",
+            )
+            db.add(doc)
+            db.add(outro)
+            await db.commit()
+
+            async def contar(usuario_id):
+                return int((await db.execute(
+                    _consulta_assinados_sem_ciencia("org-1", "inst-1", usuario_id)
+                )).scalar_one() or 0)
+
+            assert await contar("gestor") == 1
+            assert await marcar_ciencia_documento(db, doc, "gestor") is True
+            await db.commit()
+            assert await contar("gestor") == 0
+            assert await contar("tecnico") == 1
+            assert await marcar_ciencia_documento(db, doc, "gestor") is False
+            assert await marcar_ciencia_documento(db, outro, "tecnico") is False
+            assert await contar("tecnico") == 1
+        await engine.dispose()
+
+    asyncio.run(caso())
+
+
 def test_global_comum_nao_acessa():
     u = {
         "perfil_acesso": "Global",

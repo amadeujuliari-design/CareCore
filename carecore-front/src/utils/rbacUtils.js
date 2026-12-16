@@ -201,6 +201,13 @@ export const EMAILS_GLOBAL_ASSINA_ORCAMENTO = Object.freeze([
   'noemi@aeb-brasil.org.br',
 ]);
 
+export function usuarioVeAvisoDocsAssinadosProjeto(usuario) {
+  if (!usuario || usuarioEhManutencao(usuario) || usuarioEhAdmCompras(usuario)) return false;
+  if (usuarioEhGlobalPuro(usuario)) return false;
+  const perfil = normalizarPerfilRbac(usuario.perfil_acesso);
+  return perfil === 'Gestor' || perfil === 'Técnico' || perfil === 'Administrativo';
+}
+
 export function usuarioGlobalAssinaOrcamento(usuario) {
   if (!usuarioEhGlobalPuro(usuario)) return false;
   let email = String(usuario.email || '').trim().toLowerCase();

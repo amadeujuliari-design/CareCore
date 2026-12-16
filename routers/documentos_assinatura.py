@@ -43,6 +43,7 @@ from time_operacional import agora_operacional_naive
 
 router = APIRouter(prefix="/api/documentos-assinatura", tags=["Documentos para assinatura"])
 logger = logging.getLogger(__name__)
+TIPO_CIENCIA = "ciencia"
 
 
 def _exige_acesso(usuario: dict) -> None:
@@ -169,27 +170,87 @@ async def me_acesso(usuario_atual: dict = Depends(get_usuario_logado)):
     }
 
 
+def _consulta_assinados_sem_ciencia(org_id: str, instituicao_id: str, usuario_id: str):
+    vistos = (
+        select(DocumentoAssinaturaEventoDB.documento_id)
+        .where(
+            DocumentoAssinaturaEventoDB.tipo == TIPO_CIENCIA,
+            DocumentoAssinaturaEventoDB.usuario_id == usuario_id,
+        )
+    )
+    return (
+        select(func.count())
+        .select_from(DocumentoAssinaturaDB)
+        .where(
+            DocumentoAssinaturaDB.organizacao_id == org_id,
+            DocumentoAssinaturaDB.instituicao_id == instituicao_id,
+            DocumentoAssinaturaDB.ativo.is_(True),
+            DocumentoAssinaturaDB.status == STATUS_ASSINADO,
+            DocumentoAssinaturaDB.id.not_in(vistos),
+        )
+    )
+
+
+async def marcar_ciencia_documento(db: AsyncSession, doc: DocumentoAssinaturaDB, usuario_id: str) -> bool:
+    """Registra que esta pessoa do projeto abriu ou baixou o PDF assinado."""
+    if doc.status != STATUS_ASSINADO or not usuario_id:
+        return False
+    ja_viu = (
+        await db.execute(
+            select(DocumentoAssinaturaEventoDB.id)
+            .where(
+                DocumentoAssinaturaEventoDB.documento_id == doc.id,
+                DocumentoAssinaturaEventoDB.tipo == TIPO_CIENCIA,
+                DocumentoAssinaturaEventoDB.usuario_id == usuario_id,
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if ja_viu:
+        return False
+    await _registrar_evento(
+        db,
+        documento_id=doc.id,
+        tipo=TIPO_CIENCIA,
+        texto="Projeto visualizou ou baixou o PDF assinado.",
+        usuario_id=usuario_id,
+        status_anterior=doc.status,
+        status_novo=doc.status,
+    )
+    return True
+
+
 @router.get("/resumo")
 async def resumo_pendentes(
     db: AsyncSession = Depends(get_db),
     usuario_atual: dict = Depends(get_usuario_logado),
 ):
-    """Badge: documentos abertos para Infraestrutura e Noemi."""
-    if not usuario_ve_fila_sede_docs(usuario_atual):
-        return {"pendentes": 0}
+    """Badge da sede (fila aberta) ou do projeto (assinados ainda não abertos por esta pessoa)."""
+    if not usuario_pode_acessar_modulo_docs(usuario_atual):
+        return {"pendentes": 0, "motivo": ""}
     org_id = _exige_org(usuario_atual)
-    total = (
-        await db.execute(
-            select(func.count())
-            .select_from(DocumentoAssinaturaDB)
-            .where(
-                DocumentoAssinaturaDB.organizacao_id == org_id,
-                DocumentoAssinaturaDB.ativo.is_(True),
-                DocumentoAssinaturaDB.status.in_(list(STATUS_ABERTOS)),
+    if usuario_ve_fila_sede_docs(usuario_atual):
+        total = (
+            await db.execute(
+                select(func.count())
+                .select_from(DocumentoAssinaturaDB)
+                .where(
+                    DocumentoAssinaturaDB.organizacao_id == org_id,
+                    DocumentoAssinaturaDB.ativo.is_(True),
+                    DocumentoAssinaturaDB.status.in_(list(STATUS_ABERTOS)),
+                )
             )
-        )
+        ).scalar_one()
+        return {"pendentes": int(total or 0), "motivo": "fila"}
+
+    instituicao_id = str(usuario_atual.get("instituicao_id") or "")
+    usuario_id = str(usuario_atual.get("id") or usuario_atual.get("sub") or "")
+    if not instituicao_id or not usuario_id:
+        return {"pendentes": 0, "motivo": "assinado"}
+    total = (
+        await db.execute(_consulta_assinados_sem_ciencia(org_id, instituicao_id, usuario_id))
     ).scalar_one()
-    return {"pendentes": int(total or 0)}
+    return {"pendentes": int(total or 0), "motivo": "assinado"}
 
 
 @router.get("")
@@ -346,6 +407,27 @@ async def baixar_arquivo(
         media_type=content_type or "application/pdf",
         headers={"Content-Disposition": f'inline; filename="{nome}"'},
     )
+
+
+@router.post("/{documento_id}/ciencia")
+async def registrar_ciencia(
+    documento_id: str,
+    db: AsyncSession = Depends(get_db),
+    usuario_atual: dict = Depends(get_usuario_logado),
+):
+    """O projeto viu ou baixou o PDF assinado: o aviso daquele arquivo para esta pessoa para."""
+    _exige_acesso(usuario_atual)
+    if usuario_ve_fila_sede_docs(usuario_atual) or not usuario_pode_enviar_docs_projeto(usuario_atual):
+        return {"registrada": False}
+    org_id = _exige_org(usuario_atual)
+    doc = await _buscar_doc(db, documento_id, org_id)
+    if doc.instituicao_id != usuario_atual.get("instituicao_id"):
+        raise HTTPException(status_code=403, detail="Documento de outro projeto.")
+    usuario_id = str(usuario_atual.get("id") or usuario_atual.get("sub") or "")
+    registrada = await marcar_ciencia_documento(db, doc, usuario_id)
+    if registrada:
+        await db.commit()
+    return {"registrada": registrada}
 
 
 @router.post("/{documento_id}/aplicar-rubrica")
