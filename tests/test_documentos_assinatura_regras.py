@@ -2,7 +2,6 @@ from email_utils import ResultadoEnvioEmail
 from security import caminho_api_permitido_para_adm_compras
 from documentos_assinatura_aviso import (
     EMAIL_FINANCEIRO_SEDE,
-    avisar_documento_enviado,
     encaminhar_documento_financeiro,
 )
 from documentos_assinatura_regras import (
@@ -48,25 +47,11 @@ def test_infra_passa_no_middleware_de_compras():
     assert caminho_api_permitido_para_adm_compras("/api/conviventes") is False
 
 
-def test_aviso_email_vai_para_infra_e_noemi(monkeypatch):
-    capturado = {}
+def test_envio_nao_dispara_email_para_infra_nem_noemi():
+    import documentos_assinatura_aviso as aviso
 
-    def falso(**kwargs):
-        capturado.update(kwargs)
-        return ResultadoEnvioEmail(True)
-
-    monkeypatch.setattr("documentos_assinatura_aviso.enviar_email_graph", falso)
-    resultado = avisar_documento_enviado(
-        projeto="CEI MONTE AZUL",
-        titulo="Anexo III",
-        precisa_rubrica=False,
-    )
-    assert resultado.enviado is True
-    assert capturado["para"] == "infraestrutura@aeb-brasil.org.br"
-    assert "noemi@aeb-brasil.org.br" in capturado["cc"]
-    assert "CEI MONTE AZUL" in capturado["corpo"]
-    assert "Anexo III" in capturado["corpo"]
-    assert "Não." in capturado["corpo"]
+    assert not hasattr(aviso, "avisar_documento_enviado")
+    assert not hasattr(aviso, "EMAIL_INFRAESTRUTURA")
 
 
 def test_pdf_do_envio_vai_anexo_para_o_financeiro(monkeypatch):

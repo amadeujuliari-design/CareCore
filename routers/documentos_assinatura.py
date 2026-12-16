@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from compras_assinatura_pdf import carimbar_assinatura_pdf
 from compras_pedido_fluxo import ler_bytes_anexo
 from database import get_db
-from documentos_assinatura_aviso import avisar_documento_enviado, encaminhar_documento_financeiro
+from documentos_assinatura_aviso import encaminhar_documento_financeiro
 from documentos_assinatura_regras import (
     STATUS_ABERTOS,
     STATUS_AGUARDANDO_GOVBR,
@@ -78,22 +78,6 @@ async def _registrar_evento(
             status_novo=status_novo,
         )
     )
-
-
-async def _avisar_sede(*, projeto: str | None, titulo: str, precisa_rubrica: bool) -> None:
-    """Falha de e-mail não desfaz o envio do documento."""
-    try:
-        resultado = await asyncio.to_thread(
-            avisar_documento_enviado,
-            projeto=projeto or "Projeto",
-            titulo=titulo,
-            precisa_rubrica=precisa_rubrica,
-        )
-    except Exception:  # noqa: BLE001
-        logger.exception("Falha ao avisar sede sobre documento para assinatura")
-        return
-    if not resultado.enviado:
-        logger.warning("Aviso de documento para assinatura não enviado: %s", resultado.erro)
 
 
 async def _encaminhar_financeiro(
@@ -361,7 +345,6 @@ async def criar_documento(
     projeto = (
         await db.execute(select(InstituicaoDB.nome_fantasia).where(InstituicaoDB.id == doc.instituicao_id))
     ).scalar_one_or_none()
-    await _avisar_sede(projeto=projeto, titulo=doc.titulo, precisa_rubrica=bool(doc.precisa_rubrica))
     await _encaminhar_financeiro(
         projeto=projeto,
         titulo=doc.titulo,
