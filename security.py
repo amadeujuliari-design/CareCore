@@ -188,6 +188,7 @@ PREFIXOS_API_BASE_ADM_PRODUCAO = (
 
 PREFIXOS_API_PERMITIDOS_ADM_COMPRAS = (
     "/api/compras",
+    "/api/documentos-assinatura",
     "/api/auth",
     "/api/login",
     "/api/onboarding",
