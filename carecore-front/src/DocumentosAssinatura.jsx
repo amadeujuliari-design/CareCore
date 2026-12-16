@@ -20,6 +20,7 @@ import {
   docsAssinaturaGovbr,
   docsAssinaturaListar,
 } from './services/documentosAssinaturaService';
+import { atualizarFilaDocumentosAssinatura } from './services/documentosAssinaturaFilaCliente';
 import { formatarDataHoraBr } from './utils/dataBrasilUtils';
 import {
   obterUsuarioSessao,
@@ -105,6 +106,7 @@ function DocumentosAssinaturaConteudo() {
       setAcesso(perm || null);
       setItens(Array.isArray(lista?.itens) ? lista.itens : []);
       setEscopo(lista?.escopo || 'projeto');
+      atualizarFilaDocumentosAssinatura();
     } catch (err) {
       setErro(detalheErro(err));
       setItens([]);

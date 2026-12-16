@@ -38,6 +38,7 @@ import logoCarecore from './assets/logo.PNG';
 import PasskeysModal from './components/PasskeysModal';
 import UserAvatar from './components/UserAvatar';
 import api, { limparSessaoLocal } from './services/api';
+import { inscreverFilaDocumentosAssinatura } from './services/documentosAssinaturaFilaCliente';
 import { API_ROOT } from './config/apiBase';
 import { carecoreVersaoRotulo } from './config/versao';
 import { MENU_ACOMPANHAMENTOS, MENU_CONVIVENTES } from './config/acompanhamentosConfig';
@@ -402,26 +403,27 @@ export default function Sidebar() {
       setFilaNfSuprimentosPendentes(0);
     }
 
-    if (
-      usuarioEhAdmComprasInfraestrutura(usuarioSessao)
-      || isManutencao
-      || usuarioGlobalAssinaOrcamento(usuarioSessao)
-    ) {
-      api.get(`${API_ROOT}/documentos-assinatura/resumo`)
-        .then((response) => {
-          if (ativo) setFilaDocsAssinaturaPendentes(Number(response.data?.pendentes) || 0);
-        })
-        .catch(() => {
-          if (ativo) setFilaDocsAssinaturaPendentes(0);
-        });
-    } else {
-      setFilaDocsAssinaturaPendentes(0);
-    }
-
     return () => {
       ativo = false;
     };
   }, [token, usuarioSessao?.id, usuarioSessao?.perfil_acesso, ehAdmCompras, isManutencao]);
+
+  const veFilaDocs = Boolean(
+    token
+    && (
+      usuarioEhAdmComprasInfraestrutura(usuarioSessao)
+      || isManutencao
+      || usuarioGlobalAssinaOrcamento(usuarioSessao)
+    )
+  );
+
+  useEffect(() => {
+    if (!veFilaDocs) {
+      setFilaDocsAssinaturaPendentes(0);
+      return undefined;
+    }
+    return inscreverFilaDocumentosAssinatura(setFilaDocsAssinaturaPendentes);
+  }, [veFilaDocs]);
 
   const menuGroups = [
     {

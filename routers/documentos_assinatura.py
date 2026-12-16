@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
+import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -13,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from compras_assinatura_pdf import carimbar_assinatura_pdf
 from compras_pedido_fluxo import ler_bytes_anexo
 from database import get_db
+from documentos_assinatura_aviso import avisar_documento_enviado
 from documentos_assinatura_regras import (
     STATUS_ABERTOS,
     STATUS_AGUARDANDO_GOVBR,
@@ -39,6 +42,7 @@ from security import get_usuario_logado
 from time_operacional import agora_operacional_naive
 
 router = APIRouter(prefix="/api/documentos-assinatura", tags=["Documentos para assinatura"])
+logger = logging.getLogger(__name__)
 
 
 def _exige_acesso(usuario: dict) -> None:
@@ -73,6 +77,22 @@ async def _registrar_evento(
             status_novo=status_novo,
         )
     )
+
+
+async def _avisar_sede(*, projeto: str | None, titulo: str, precisa_rubrica: bool) -> None:
+    """Falha de e-mail não desfaz o envio do documento."""
+    try:
+        resultado = await asyncio.to_thread(
+            avisar_documento_enviado,
+            projeto=projeto or "Projeto",
+            titulo=titulo,
+            precisa_rubrica=precisa_rubrica,
+        )
+    except Exception:  # noqa: BLE001
+        logger.exception("Falha ao avisar sede sobre documento para assinatura")
+        return
+    if not resultado.enviado:
+        logger.warning("Aviso de documento para assinatura não enviado: %s", resultado.erro)
 
 
 def _serializar(doc: DocumentoAssinaturaDB, *, projeto: str | None = None, pode_operar_sede: bool = False) -> dict:
@@ -255,6 +275,7 @@ async def criar_documento(
     projeto = (
         await db.execute(select(InstituicaoDB.nome_fantasia).where(InstituicaoDB.id == doc.instituicao_id))
     ).scalar_one_or_none()
+    await _avisar_sede(projeto=projeto, titulo=doc.titulo, precisa_rubrica=bool(doc.precisa_rubrica))
     return _serializar(doc, projeto=projeto, pode_operar_sede=False)
 
 

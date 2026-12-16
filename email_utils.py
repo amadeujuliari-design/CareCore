@@ -262,7 +262,61 @@ def enviar_email_graph_com_anexo(
     }
     if cc and cc.lower() != destinatario.lower():
         payload["message"]["ccRecipients"] = [{"emailAddress": {"address": cc}}]
+    return _postar_sendmail_graph(caixa=caixa, payload=payload)
 
+
+def _lista_cc_graph(destinatario: str, extras: list[str] | None) -> list[dict]:
+    cred = _credenciais_graph_compras()
+    vistos = {destinatario.lower()}
+    saida: list[dict] = []
+    for bruto in [cred.get("copia") or "", *(extras or [])]:
+        endereco = (bruto or "").strip()
+        if not endereco or endereco.lower() in vistos:
+            continue
+        vistos.add(endereco.lower())
+        saida.append({"emailAddress": {"address": endereco}})
+    return saida
+
+
+def enviar_email_graph(
+    *,
+    assunto: str,
+    corpo: str,
+    para: str,
+    cc: list[str] | None = None,
+    mailbox: str | None = None,
+) -> ResultadoEnvioEmail:
+    """E-mail de texto via Graph, sem anexo. A cópia padrão de Compras entra junto com `cc`."""
+    _carregar_env_email_local()
+
+    destinatario = (para or "").strip()
+    if not destinatario:
+        return ResultadoEnvioEmail(False, "Destinatário não informado.")
+    if not graph_compras_configurado():
+        return ResultadoEnvioEmail(
+            False,
+            "Graph de Compras não configurado. Informe CARECORE_GRAPH_TENANT_ID, "
+            "CARECORE_GRAPH_CLIENT_ID e CARECORE_GRAPH_CLIENT_SECRET.",
+        )
+
+    cred = _credenciais_graph_compras()
+    caixa = (mailbox or "").strip() or cred["mailbox"]
+    payload: dict = {
+        "message": {
+            "subject": assunto,
+            "body": _corpo_mensagem_graph(corpo=corpo, corpo_html=None),
+            "toRecipients": [{"emailAddress": {"address": destinatario}}],
+        },
+        "saveToSentItems": True,
+    }
+    copias = _lista_cc_graph(destinatario, cc)
+    if copias:
+        payload["message"]["ccRecipients"] = copias
+    return _postar_sendmail_graph(caixa=caixa, payload=payload)
+
+
+def _postar_sendmail_graph(*, caixa: str, payload: dict) -> ResultadoEnvioEmail:
+    cred = _credenciais_graph_compras()
     try:
         token = _graph_obter_token(cred["tenant_id"], cred["client_id"], cred["client_secret"])
         send_url = (

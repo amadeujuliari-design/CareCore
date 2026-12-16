@@ -350,7 +350,7 @@ Lista contratos já assinados (saem da fila). Visualizar / Baixar / Abrir / Subs
 
 **Menu:** logo abaixo de Compras. No projeto: Gestor, Técnico e Administrativo. Na sede: ADM Global Compras Infraestrutura e a representante legal (Noemi / Global autorizada a assinar). Manutenção vê ambos.
 
-**O que faz:** o projeto envia PDF para assinatura da sede (opcional: marcar “precisa de rúbrica”). Infraestrutura e Noemi recebem badge + alerta pop-up (mesmo espírito da fila de Compras). A Noemi aplica a rúbrica digital (PDF de assinatura já cadastrado em Compras) nas folhas e, em seguida, arquiva o PDF assinado no gov.br — fluxo manual como nos contratos.
+**O que faz:** o projeto envia PDF para assinatura da sede (opcional: marcar “precisa de rúbrica”). No envio, o sistema manda e-mail para Infraestrutura (`infraestrutura@aeb-brasil.org.br`) e para a Noemi. Com o CareCore+ aberto, uma consulta por minuto — só de quem vê a fila — atualiza o aviso na tela e o número no menu (o número permanece até assinar ou cancelar). A Noemi aplica a rúbrica digital (PDF de assinatura já cadastrado em Compras) nas folhas e, em seguida, arquiva o PDF assinado no gov.br — fluxo manual como nos contratos.
 
 ### Status
 

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { docsAssinaturaResumo } from '../services/documentosAssinaturaService';
+import { inscreverFilaDocumentosAssinatura } from '../services/documentosAssinaturaFilaCliente';
 import {
   obterUsuarioSessao,
   usuarioEhAdmComprasInfraestrutura,
@@ -29,28 +29,19 @@ export default function AlertaFilaDocumentosAssinatura() {
   const navigate = useNavigate();
   const [pendentes, setPendentes] = useState(0);
   const [ignorados, setIgnorados] = useState(null);
-
-  const carregar = useCallback(async () => {
-    const token = obterTokenLocal();
-    const usuario = obterUsuarioSessao();
-    if (!token || location.pathname === '/' || document.hidden || !usuarioVeFila(usuario)) {
-      setPendentes(0);
-      return;
-    }
-    const chave = chaveAlerta(token);
-    const guardado = sessionStorage.getItem(chave);
-    setIgnorados(guardado === null ? null : Number(guardado));
-    try {
-      const dados = await docsAssinaturaResumo();
-      setPendentes(Number(dados?.pendentes) || 0);
-    } catch {
-      setPendentes(0);
-    }
-  }, [location.pathname]);
+  const foraDoApp = location.pathname === '/' || location.pathname === '/cadastro';
 
   useEffect(() => {
-    carregar();
-  }, [carregar]);
+    const token = obterTokenLocal();
+    const usuario = obterUsuarioSessao();
+    if (!token || foraDoApp || !usuarioVeFila(usuario)) {
+      setPendentes(0);
+      return undefined;
+    }
+    const guardado = sessionStorage.getItem(chaveAlerta(token));
+    setIgnorados(guardado === null ? null : Number(guardado));
+    return inscreverFilaDocumentosAssinatura(setPendentes);
+  }, [foraDoApp]);
 
   const naFila = location.pathname === '/documentos-assinatura';
   const oculto = ignorados !== null && pendentes <= ignorados;

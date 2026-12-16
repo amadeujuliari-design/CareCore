@@ -1,3 +1,5 @@
+from email_utils import ResultadoEnvioEmail
+from documentos_assinatura_aviso import avisar_documento_enviado
 from documentos_assinatura_regras import (
     usuario_eh_infraestrutura_docs,
     usuario_eh_noemi_docs,
@@ -33,6 +35,27 @@ def test_noemi_assina_e_ve_fila():
     }
     assert usuario_eh_noemi_docs(u) is True
     assert usuario_ve_fila_sede_docs(u) is True
+
+
+def test_aviso_email_vai_para_infra_e_noemi(monkeypatch):
+    capturado = {}
+
+    def falso(**kwargs):
+        capturado.update(kwargs)
+        return ResultadoEnvioEmail(True)
+
+    monkeypatch.setattr("documentos_assinatura_aviso.enviar_email_graph", falso)
+    resultado = avisar_documento_enviado(
+        projeto="CEI MONTE AZUL",
+        titulo="Anexo III",
+        precisa_rubrica=False,
+    )
+    assert resultado.enviado is True
+    assert capturado["para"] == "infraestrutura@aeb-brasil.org.br"
+    assert "noemi@aeb-brasil.org.br" in capturado["cc"]
+    assert "CEI MONTE AZUL" in capturado["corpo"]
+    assert "Anexo III" in capturado["corpo"]
+    assert "Não." in capturado["corpo"]
 
 
 def test_global_comum_nao_acessa():
