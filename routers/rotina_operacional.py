@@ -19,6 +19,8 @@ from models import (
 )
 from routers.conviventes_helpers import agora_sao_paulo
 from schemas import (
+    LavanderiaBaixaAdministrativaLote,
+    LavanderiaBaixaAdministrativaLoteResponse,
     LavanderiaCancelamento,
     LavanderiaListaResponse,
     LavanderiaRegistroCreate,
@@ -49,6 +51,8 @@ from tenant_scope import obter_instituicao_escopo
 router = APIRouter(prefix="/api/rotina", tags=["Rotina Operacional"])
 
 REGISTROS_POR_PAGINA_PADRAO = 30
+STATUS_BAIXA_ADMIN_LAVANDERIA = "Baixa administrativa"
+STATUS_CONVIVENTE_BAIXA_ADMIN_LAVANDERIA = ("Inativado", "Bloqueado", "Saída qualificada")
 
 
 def _parse_data_filtro_operacional(valor: Optional[str]) -> Optional[date]:
@@ -192,6 +196,32 @@ def _horas_restantes_lavanderia(registro: LavanderiaRegistroDB):
     return round((registro.prazo_retirada_em - agora_sao_paulo()).total_seconds() / 3600, 1)
 
 
+def aplicar_baixa_administrativa_lavanderia(
+    registro: LavanderiaRegistroDB,
+    *,
+    usuario_id: str,
+    motivo: str,
+    agora,
+) -> None:
+    """Encerra pendência sem carteirinha. A quantidade já retirada não muda."""
+    if registro.status != "Em lavanderia":
+        raise HTTPException(
+            status_code=400,
+            detail="Apenas registros pendentes podem receber baixa administrativa.",
+        )
+    motivo_limpo = (motivo or "").strip()
+    if not motivo_limpo:
+        raise HTTPException(status_code=400, detail="Informe o motivo da baixa administrativa.")
+
+    registro.status = STATUS_BAIXA_ADMIN_LAVANDERIA
+    registro.usuario_retirada_id = usuario_id
+    registro.retirado_em = agora
+    registro.observacao_retirada = _append_observacao_lavanderia(
+        registro.observacao_retirada,
+        f"Baixa administrativa: {motivo_limpo}",
+    )
+
+
 def _append_observacao_lavanderia(atual: str | None, nova: str | None) -> str | None:
     nova = (nova or "").strip()
     if not nova:
@@ -303,6 +333,7 @@ def _lavanderia_response(
         instituicao_id=registro.instituicao_id,
         convivente_id=registro.convivente_id,
         convivente_nome=_nome_convivente(convivente),
+        convivente_status=convivente.status if convivente else None,
         prontuario=convivente.numero_institucional if convivente else None,
         usuario_entrega_nome=usuarios.get(registro.usuario_entrega_id),
         usuario_retirada_nome=usuarios.get(registro.usuario_retirada_id),
@@ -629,6 +660,109 @@ async def cancelar_lavanderia(
 
     usuarios = await _mapear_usuarios(db, {registro.usuario_entrega_id})
     return _lavanderia_response(registro, convivente, usuarios)
+
+
+@router.get("/lavanderia/inativos-pendentes", response_model=LavanderiaListaResponse)
+async def listar_lavanderia_inativos_pendentes(
+    db: AsyncSession = Depends(get_db),
+    usuario_atual: dict = Depends(get_usuario_logado),
+):
+    instituicao_id = obter_instituicao_escopo(usuario_atual)
+    await _bloquear_controle_pecas_lavanderia(db, instituicao_id)
+
+    linhas = (
+        await db.execute(
+            select(LavanderiaRegistroDB, ConviventeDB)
+            .join(ConviventeDB, ConviventeDB.id == LavanderiaRegistroDB.convivente_id)
+            .where(
+                LavanderiaRegistroDB.instituicao_id == instituicao_id,
+                LavanderiaRegistroDB.status == "Em lavanderia",
+                ConviventeDB.status.in_(STATUS_CONVIVENTE_BAIXA_ADMIN_LAVANDERIA),
+            )
+            .order_by(ConviventeDB.nome_completo.asc(), LavanderiaRegistroDB.entregue_em.desc())
+        )
+    ).all()
+
+    ids_usuarios = {registro.usuario_entrega_id for registro, _ in linhas}
+    usuarios = await _mapear_usuarios(db, ids_usuarios)
+    items = [
+        _lavanderia_response(registro, convivente, usuarios)
+        for registro, convivente in linhas
+    ]
+    return {
+        "items": items,
+        "total": len(items),
+        "limit": len(items) or 1,
+        "offset": 0,
+        "has_more": False,
+        "resumo_fila": None,
+    }
+
+
+@router.post(
+    "/lavanderia/baixa-administrativa-lote",
+    response_model=LavanderiaBaixaAdministrativaLoteResponse,
+)
+async def baixa_administrativa_lavanderia_lote(
+    payload: LavanderiaBaixaAdministrativaLote,
+    db: AsyncSession = Depends(get_db),
+    usuario_atual: dict = Depends(get_usuario_logado),
+):
+    bloquear_usuario_global_puro(usuario_atual)
+    instituicao_id = obter_instituicao_escopo(usuario_atual)
+    await _bloquear_controle_pecas_lavanderia(db, instituicao_id)
+
+    linhas = (
+        await db.execute(
+            select(LavanderiaRegistroDB, ConviventeDB)
+            .join(ConviventeDB, ConviventeDB.id == LavanderiaRegistroDB.convivente_id)
+            .where(
+                LavanderiaRegistroDB.instituicao_id == instituicao_id,
+                LavanderiaRegistroDB.id.in_(payload.registro_ids),
+            )
+        )
+    ).all()
+    por_id = {registro.id: (registro, convivente) for registro, convivente in linhas}
+    faltando = [registro_id for registro_id in payload.registro_ids if registro_id not in por_id]
+    if faltando:
+        raise HTTPException(
+            status_code=404,
+            detail=f"{len(faltando)} registro(s) de lavanderia não encontrado(s) no projeto atual.",
+        )
+
+    agora = agora_sao_paulo()
+    for registro_id in payload.registro_ids:
+        registro, convivente = por_id[registro_id]
+        if convivente.status not in STATUS_CONVIVENTE_BAIXA_ADMIN_LAVANDERIA:
+            raise HTTPException(
+                status_code=400,
+                detail="Baixa administrativa da lavanderia vale só para convivente inativado, bloqueado ou com saída qualificada.",
+            )
+        aplicar_baixa_administrativa_lavanderia(
+            registro,
+            usuario_id=usuario_atual["sub"],
+            motivo=payload.motivo,
+            agora=agora,
+        )
+
+    await db.commit()
+
+    ids_usuarios = set()
+    for registro, _convivente in por_id.values():
+        await db.refresh(registro)
+        ids_usuarios.add(registro.usuario_entrega_id)
+        if registro.usuario_retirada_id:
+            ids_usuarios.add(registro.usuario_retirada_id)
+    usuarios = await _mapear_usuarios(db, ids_usuarios)
+    registros = [
+        _lavanderia_response(por_id[registro_id][0], por_id[registro_id][1], usuarios)
+        for registro_id in payload.registro_ids
+    ]
+    return {
+        "processados": len(registros),
+        "motivo": payload.motivo,
+        "registros": registros,
+    }
 
 
 @router.get("/pertences-recolhidos", response_model=PertenceRecolhidoListaResponse)

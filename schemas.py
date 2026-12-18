@@ -1890,11 +1890,42 @@ class LavanderiaCancelamento(BaseModel):
     motivo_cancelamento: str
 
 
+class LavanderiaBaixaAdministrativaLote(BaseModel):
+    registro_ids: List[str]
+    motivo: str
+
+    @field_validator("registro_ids")
+    @classmethod
+    def validar_registro_ids(cls, valor: List[str]):
+        ids = [str(item or "").strip() for item in (valor or []) if str(item or "").strip()]
+        if not ids:
+            raise ValueError("Selecione ao menos um registro para baixa administrativa.")
+        if len(ids) > 100:
+            raise ValueError("Limite de 100 registros por lote.")
+        vistos = set()
+        unicos = []
+        for item in ids:
+            if item in vistos:
+                continue
+            vistos.add(item)
+            unicos.append(item)
+        return unicos
+
+    @field_validator("motivo")
+    @classmethod
+    def validar_motivo(cls, valor: str):
+        motivo = (valor or "").strip()
+        if not motivo:
+            raise ValueError("Informe o motivo da baixa administrativa.")
+        return motivo
+
+
 class LavanderiaRegistroResponse(BaseModel):
     id: str
     instituicao_id: str
     convivente_id: str
     convivente_nome: Optional[str] = None
+    convivente_status: Optional[str] = None
     prontuario: Optional[int] = None
     usuario_entrega_nome: Optional[str] = None
     usuario_retirada_nome: Optional[str] = None
@@ -1908,6 +1939,12 @@ class LavanderiaRegistroResponse(BaseModel):
     status: str
     atrasado: bool = False
     horas_restantes: Optional[float] = None
+
+
+class LavanderiaBaixaAdministrativaLoteResponse(BaseModel):
+    processados: int
+    motivo: str
+    registros: List[LavanderiaRegistroResponse] = []
 
 
 class PertenceRecolhidoCreate(BaseModel):

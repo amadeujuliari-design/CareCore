@@ -4,9 +4,11 @@ import Sidebar from './Sidebar';
 import { AppShell, MainShell, PageHeader, PremiumButton, ReportActionButton, ScrollArea } from './components/PremiumUI';
 import api from './services/api';
 import {
+  baixarLavanderiaAdministrativoLote,
   cancelarLavanderia,
   listarLavanderia,
   listarLavanderiaCompleta,
+  listarLavanderiaInativosPendentes,
   registrarLavanderia,
   retirarLavanderia,
 } from './services/rotinaOperacionalService';
@@ -49,6 +51,7 @@ function statusClasse(registro) {
   if (registro.status === 'Retirado') return 'bg-emerald-50 text-emerald-700 border-emerald-100';
   if (registro.status === 'Retirado com divergência') return 'bg-amber-50 text-amber-700 border-amber-100';
   if (registro.status === 'Baixa com divergência') return 'bg-amber-50 text-amber-700 border-amber-100';
+  if (registro.status === 'Baixa administrativa') return 'bg-amber-50 text-amber-800 border-amber-100';
   if (registro.status === 'Cancelado') return 'bg-gray-100 text-gray-600 border-gray-200';
   return 'bg-blue-50 text-blue-700 border-blue-100';
 }
@@ -107,6 +110,12 @@ export default function Lavanderia() {
   const [identidadeRelatorio, setIdentidadeRelatorio] = useState(null);
   const [retirada, setRetirada] = useState(null);
   const [cancelamento, setCancelamento] = useState(null);
+  const [baixaAdminAberta, setBaixaAdminAberta] = useState(false);
+  const [baixaAdminItens, setBaixaAdminItens] = useState([]);
+  const [baixaAdminSelecionados, setBaixaAdminSelecionados] = useState([]);
+  const [baixaAdminMotivo, setBaixaAdminMotivo] = useState('');
+  const [baixaAdminErro, setBaixaAdminErro] = useState('');
+  const [carregandoBaixaAdmin, setCarregandoBaixaAdmin] = useState(false);
   const [buscaConvivente, setBuscaConvivente] = useState('');
   const [mostrarDropdownConvivente, setMostrarDropdownConvivente] = useState(false);
   const [scannerContexto, setScannerContexto] = useState(null);
@@ -341,7 +350,7 @@ export default function Lavanderia() {
   ]);
 
   useLeitorUsbGlobal({
-    ativo: !somenteLeitura && !scannerContexto && !cancelamento,
+    ativo: !somenteLeitura && !scannerContexto && !cancelamento && !baixaAdminAberta,
     onCodigoLido: processarLeituraGlobal,
   });
 
@@ -538,6 +547,70 @@ export default function Lavanderia() {
       console.error(error);
       setErro(error.response?.data?.detail || 'Erro ao registrar retirada.');
       avisar(error.response?.data?.detail || 'Erro ao registrar retirada.');
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const abrirBaixaAdministrativa = async () => {
+    setErro('');
+    setSucesso('');
+    setBaixaAdminErro('');
+    setBaixaAdminMotivo('');
+    setBaixaAdminSelecionados([]);
+    setBaixaAdminAberta(true);
+    setCarregandoBaixaAdmin(true);
+    try {
+      const lista = await listarLavanderiaInativosPendentes();
+      setBaixaAdminItens(lista.items || []);
+    } catch (error) {
+      console.error(error);
+      setBaixaAdminItens([]);
+      setBaixaAdminErro(error.response?.data?.detail || 'Erro ao carregar pendências de conviventes inativos.');
+    } finally {
+      setCarregandoBaixaAdmin(false);
+    }
+  };
+
+  const alternarSelecaoBaixaAdmin = (registroId) => {
+    setBaixaAdminSelecionados((prev) => (
+      prev.includes(registroId)
+        ? prev.filter((id) => id !== registroId)
+        : [...prev, registroId]
+    ));
+  };
+
+  const confirmarBaixaAdministrativa = async () => {
+    const motivo = baixaAdminMotivo.trim();
+    if (baixaAdminSelecionados.length === 0) {
+      setBaixaAdminErro('Selecione ao menos um registro.');
+      return;
+    }
+    if (!motivo) {
+      setBaixaAdminErro('Informe o motivo da baixa administrativa.');
+      return;
+    }
+
+    try {
+      setSalvando(true);
+      setBaixaAdminErro('');
+      const resultado = await baixarLavanderiaAdministrativoLote({
+        registro_ids: baixaAdminSelecionados,
+        motivo,
+      });
+      setBaixaAdminAberta(false);
+      setBaixaAdminItens([]);
+      setBaixaAdminSelecionados([]);
+      setBaixaAdminMotivo('');
+      setSucesso(
+        resultado.processados === 1
+          ? 'Baixa administrativa registrada.'
+          : `${resultado.processados} registros receberam baixa administrativa.`,
+      );
+      await carregarDados();
+    } catch (error) {
+      console.error(error);
+      setBaixaAdminErro(error.response?.data?.detail || 'Erro ao registrar baixa administrativa.');
     } finally {
       setSalvando(false);
     }
@@ -745,6 +818,16 @@ export default function Lavanderia() {
                     Atrasos são calculados automaticamente pelo prazo de 48 horas.
                   </p>
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
+                {!somenteLeitura && (
+                  <button
+                    type="button"
+                    onClick={abrirBaixaAdministrativa}
+                    className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-black text-amber-800 hover:bg-amber-100"
+                  >
+                    Baixa administrativa
+                  </button>
+                )}
                 <select
                   value={statusFiltro}
                   onChange={(event) => setStatusFiltro(event.target.value)}
@@ -755,8 +838,10 @@ export default function Lavanderia() {
                   <option value="Retirado">Retirados</option>
                   <option value="Retirado com divergência">Retirados com divergência</option>
                   <option value="Baixa com divergência">Baixas com divergência</option>
+                  <option value="Baixa administrativa">Baixas administrativas</option>
                   <option value="Cancelado">Cancelados</option>
                 </select>
+                </div>
               </div>
 
               {statusFiltro !== 'pendentes' && (
@@ -1151,6 +1236,109 @@ export default function Lavanderia() {
                 <button type="button" onClick={confirmarRetirada} disabled={salvando} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
                   Confirmar retirada
                 </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {baixaAdminAberta && (
+        <div className="carecore-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-sm">
+          <div className="carecore-modal-panel flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="bg-amber-600 p-5 text-white">
+              <h2 className="text-lg font-bold">Baixa administrativa</h2>
+              <p className="text-sm text-amber-50">
+                Só entram conviventes inativados, bloqueados ou com saída qualificada que ainda têm peça pendente. A carteirinha não é exigida.
+              </p>
+            </div>
+            <div className="space-y-4 overflow-y-auto p-6">
+              {baixaAdminErro && (
+                <div className="rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm font-bold text-red-700">
+                  {baixaAdminErro}
+                </div>
+              )}
+
+              {carregandoBaixaAdmin ? (
+                <p className="text-sm font-semibold text-gray-500">Carregando pendências...</p>
+              ) : baixaAdminItens.length === 0 ? (
+                <p className="text-sm font-semibold text-gray-600">
+                  Não há pendência de lavanderia para convivente inativo neste projeto.
+                </p>
+              ) : (
+                <>
+                  <label className="flex items-center gap-2 text-sm font-bold text-gray-700">
+                    <input
+                      type="checkbox"
+                      checked={baixaAdminItens.every((item) => baixaAdminSelecionados.includes(item.id))}
+                      onChange={(event) => {
+                        setBaixaAdminSelecionados(
+                          event.target.checked ? baixaAdminItens.map((item) => item.id) : [],
+                        );
+                      }}
+                    />
+                    Selecionar todos ({baixaAdminItens.length})
+                  </label>
+                  <div className="max-h-64 space-y-2 overflow-y-auto">
+                    {baixaAdminItens.map((item) => (
+                      <label
+                        key={item.id}
+                        className="flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50 px-3 py-3 text-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          className="mt-1"
+                          checked={baixaAdminSelecionados.includes(item.id)}
+                          onChange={() => alternarSelecaoBaixaAdmin(item.id)}
+                        />
+                        <span>
+                          <span className="block font-black text-gray-900">{item.convivente_nome}</span>
+                          <span className="mt-0.5 block text-xs font-semibold text-gray-500">
+                            Pront. #{item.prontuario || 'S/N'} · {item.convivente_status || 'Inativo'} · {saldoPendenteLavanderia(item)} peça(s) pendente(s) · {item.status}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-black uppercase text-gray-500">Motivo da baixa</span>
+                    <textarea
+                      rows={3}
+                      value={baixaAdminMotivo}
+                      onChange={(event) => {
+                        setBaixaAdminErro('');
+                        setBaixaAdminMotivo(event.target.value);
+                      }}
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
+                      placeholder="Ex.: convivente inativado e não retornou para retirar as peças."
+                    />
+                    <span className="mt-1 block text-xs font-semibold text-gray-500">
+                      O mesmo motivo vale para todos os registros selecionados.
+                    </span>
+                  </label>
+                </>
+              )}
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBaixaAdminAberta(false);
+                    setBaixaAdminErro('');
+                  }}
+                  className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-bold text-gray-600"
+                >
+                  Fechar
+                </button>
+                {baixaAdminItens.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={confirmarBaixaAdministrativa}
+                    disabled={salvando}
+                    className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                  >
+                    Confirmar baixa
+                  </button>
+                )}
               </div>
             </div>
           </div>

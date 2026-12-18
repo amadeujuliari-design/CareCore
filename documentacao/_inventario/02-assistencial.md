@@ -517,8 +517,9 @@ Título **Resumo mensal**. Campos: **Mês de referência**, **Data inicial**, **
 | **CTA 18 – CANINDÉ** | Agenda de 45 minutos só com lavagem. Sem grade de secagem. |
 | **Reencontro Pari, Anhangabaú, Cruzeiro do Sul e Jabaquara** | Duas grades de 45 minutos, lavagem e secagem. No topo da tela o projeto define a manhã e a tarde. O padrão do Pari é das 5h20 às 12h e das 14h às 0h30. Anhangabaú, Cruzeiro do Sul e Jabaquara começam das 7h às 12h15 e das 14h às 18h30. Só entra o uso que cabe inteiro no período. Se a nova grade deixaria de fora um agendamento ainda pendente, o sistema lista a pessoa, a etapa e o horário e não grava até que esse uso termine ou seja cancelado e remanejado. Agendamento já encerrado não impede a mudança. A pessoa marca a lavagem; a secagem entra no primeiro horário livre que começa quando essa lavagem acaba. Arrastar a lavagem recalcula a secagem. Cancelar lavagem ou secagem cancela o par. Abaixo da grade: listas de confirmados e de realizados, com período, por página, botões para mostrar só uma delas, ordenação ao clicar na coluna, **Exportar** e **Imprimir**. Não usa controle de peças. |
 
-**Registrar entrega:** Convivente · Peças · Observação  
-**Retirada / cancelamento:** quantidade, observação, motivo  
+**Registrar entrega:** Convivente · Peças · Observação. A busca da entrega lista só quem está Ativo.  
+**Retirada / cancelamento:** quantidade, observação, motivo. A retirada do dia a dia exige a carteirinha.  
+**Baixa administrativa:** botão na lista. Mostra só conviventes inativados, bloqueados ou com saída qualificada que ainda têm peça pendente. Dá para marcar um, vários ou todos e confirmar com motivo, sem carteirinha. O mesmo motivo vale para o lote. Status resultante: **Baixa administrativa**.  
 **Filtros:** busca · status · **Filtrar** · **Padrão** · exportar/imprimir relatório.
 
 ---

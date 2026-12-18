@@ -47,6 +47,16 @@ export async function cancelarLavanderia(registroId, payload) {
   return response.data;
 }
 
+export async function listarLavanderiaInativosPendentes() {
+  const response = await api.get('/api/rotina/lavanderia/inativos-pendentes');
+  return response.data || LISTA_VAZIA;
+}
+
+export async function baixarLavanderiaAdministrativoLote(payload) {
+  const response = await api.post('/api/rotina/lavanderia/baixa-administrativa-lote', payload);
+  return response.data;
+}
+
 export async function listarPertencesRecolhidos(statusFiltro = 'abertos', params = {}) {
   const response = await api.get('/api/rotina/pertences-recolhidos', {
     params: {

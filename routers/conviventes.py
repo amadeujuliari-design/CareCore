@@ -5101,6 +5101,7 @@ async def _coletar_eventos_fluxo_operacional_convivente(
                 obs_retirada += f"\n{registro.observacao_retirada}"
 
             if _data_evento_no_periodo(registro.retirado_em, inicio_dt, fim_dt):
+                baixa_admin = registro.status == "Baixa administrativa"
                 eventos.append(
                     _evento_fluxo_operacional_dict(
                         evento_id=f"lavanderia-retirada-{registro.id}",
@@ -5109,7 +5110,11 @@ async def _coletar_eventos_fluxo_operacional_convivente(
                     convivente_nome=convivente_nome,
                     numero_institucional=numero_institucional,
                     numero_sisa=numero_sisa,
-                    tipo_registro="Lavanderia - Retirada",
+                    tipo_registro=(
+                        "Lavanderia - Baixa administrativa"
+                        if baixa_admin
+                        else "Lavanderia - Retirada"
+                    ),
                     observacao=obs_retirada,
                     data_registro=registro.retirado_em,
                     usuario_id=registro.usuario_retirada_id or registro.usuario_entrega_id,
