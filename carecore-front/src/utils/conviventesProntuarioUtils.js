@@ -584,32 +584,34 @@ export function validarProntuarioAntesSalvar(formData, statusOriginal, errosVali
     marcarErro('origem_encaminhamento_outros', 'pessoais', 'Descreva a origem com pelo menos 2 caracteres.');
   }
 
-  if (formData.relacao_familiar_situacao === 'outra' && !(formData.relacao_familiar_outra || '').trim()) {
-    marcarErro('relacao_familiar_outra', 'pessoais', 'Especifique a situação familiar.');
+  if (!opcoes.ocultarBlocosAcolhida) {
+    if (formData.relacao_familiar_situacao === 'outra' && !(formData.relacao_familiar_outra || '').trim()) {
+      marcarErro('relacao_familiar_outra', 'pessoais', 'Especifique a situação familiar.');
+    }
+
+    (formData.familiares || []).forEach((item, indice) => {
+      const parentesco = (item?.parentesco || '').trim();
+      const nome = (item?.nome || '').trim();
+      const telefone = (item?.telefone || '').trim();
+      const cep = (item?.cep || '').trim();
+      const temConteudo = parentesco || nome || telefone || cep || (item?.logradouro || '').trim();
+
+      if (!temConteudo) return;
+
+      if (!parentesco) {
+        marcarErro(`familiares_${indice}_parentesco`, 'pessoais', 'Informe o parentesco do familiar.');
+      }
+      if (!nome) {
+        marcarErro(`familiares_${indice}_nome`, 'pessoais', 'Informe o nome do familiar.');
+      }
+      if (telefone && !validarTelefone(telefone)) {
+        marcarErro(`familiares_${indice}_telefone`, 'pessoais', 'TELEFONE INVÁLIDO');
+      }
+      if (cep && !validarCEP(cep)) {
+        marcarErro(`familiares_${indice}_cep`, 'pessoais', 'CEP INCOMPLETO');
+      }
+    });
   }
-
-  (formData.familiares || []).forEach((item, indice) => {
-    const parentesco = (item?.parentesco || '').trim();
-    const nome = (item?.nome || '').trim();
-    const telefone = (item?.telefone || '').trim();
-    const cep = (item?.cep || '').trim();
-    const temConteudo = parentesco || nome || telefone || cep || (item?.logradouro || '').trim();
-
-    if (!temConteudo) return;
-
-    if (!parentesco) {
-      marcarErro(`familiares_${indice}_parentesco`, 'pessoais', 'Informe o parentesco do familiar.');
-    }
-    if (!nome) {
-      marcarErro(`familiares_${indice}_nome`, 'pessoais', 'Informe o nome do familiar.');
-    }
-    if (telefone && !validarTelefone(telefone)) {
-      marcarErro(`familiares_${indice}_telefone`, 'pessoais', 'TELEFONE INVÁLIDO');
-    }
-    if (cep && !validarCEP(cep)) {
-      marcarErro(`familiares_${indice}_cep`, 'pessoais', 'CEP INCOMPLETO');
-    }
-  });
 
   [
     ['cpf', 'pessoais'],

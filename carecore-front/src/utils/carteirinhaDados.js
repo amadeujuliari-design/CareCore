@@ -458,10 +458,13 @@ function gerarHtmlCarteirinhaCriar(
   const contato = contatoCarteirinhaCriar(identidadeRelatorio);
   const turmas = Array.isArray(d.turmas) ? d.turmas : [];
   const cpf = d.cpf && d.cpf !== 'Não inf.' ? formatarCpfCarteirinha(d.cpf) : 'Não informado';
-  const seloHtml = [
-    d.rotuloProvisoria ? `<div class="selo">${escaparHtml(d.rotuloProvisoria)}</div>` : '',
-    d.rotuloPreferencial ? `<div class="selo">${escaparHtml(d.rotuloPreferencial)}</div>` : '',
-  ].filter(Boolean).join('');
+  const preferencial = Boolean(d.preferencial);
+  const seloProvisorio = d.rotuloProvisoria
+    ? `<div class="selo provisoria">${escaparHtml(d.rotuloProvisoria)}</div>`
+    : '';
+  const seloPreferencial = preferencial
+    ? '<div class="faixa-preferencial">Preferencial</div>'
+    : '';
   const fotoBloco = fotoDataUrl
     ? `<img src="${fotoDataUrl}" alt="" />`
     : '<span class="foto-vazia">○</span>';
@@ -502,7 +505,9 @@ function gerarHtmlCarteirinhaCriar(
       width: 70mm;
       height: 100mm;
       overflow: hidden;
-      background: #fff;
+      background: ${preferencial ? '#fffbeb' : '#fff'};
+      border: ${preferencial ? '2.4px solid #f59e0b' : 'none'};
+      box-shadow: ${preferencial ? 'inset 0 0 0 1.2px #d97706' : 'none'};
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
@@ -512,7 +517,7 @@ function gerarHtmlCarteirinhaCriar(
       top: 1mm;
       bottom: 17mm;
       width: 4.6mm;
-      color: #0b6e86;
+      color: ${preferencial ? '#d97706' : '#0b6e86'};
       display: flex;
       align-items: center;
       justify-content: center;
@@ -537,6 +542,18 @@ function gerarHtmlCarteirinhaCriar(
     }
     .logo img { max-height: 14.5mm; max-width: 32mm; object-fit: contain; }
     .logo-texto { color: #db4815; font-size: 9px; font-weight: 900; text-transform: uppercase; }
+    .faixa-preferencial {
+      margin: 0 auto 0.6mm;
+      padding: 0.4mm 2.2mm;
+      border-radius: 999px;
+      background: #d97706;
+      color: #fff;
+      font-size: 6.5px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-align: center;
+    }
     .topo { margin-top: 0.8mm; display: flex; align-items: center; justify-content: center; gap: 2.2mm; }
     .foto {
       width: 22mm;
@@ -546,6 +563,7 @@ function gerarHtmlCarteirinhaCriar(
       display: flex;
       align-items: center;
       justify-content: center;
+      ${preferencial ? 'border: 1.6px solid #f59e0b;' : ''}
     }
     .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .foto-vazia { font-size: 22px; opacity: 0.2; }
@@ -561,7 +579,7 @@ function gerarHtmlCarteirinhaCriar(
       line-height: 1.1;
       color: #111827;
     }
-    .selo {
+    .selo.provisoria {
       text-align: center;
       font-size: 6.5px;
       font-weight: 900;
@@ -613,12 +631,13 @@ function gerarHtmlCarteirinhaCriar(
     <div class="site">${escaparHtml(contato.site)}</div>
     <div class="corpo">
       <div class="logo">${logoHtml}</div>
+      ${seloPreferencial}
       <div class="topo">
         <div class="foto">${fotoBloco}</div>
         <div class="qr">${qrBloco}<span>Lanche</span></div>
       </div>
       <div class="nome">${escaparHtml(d.nome)}</div>
-      ${seloHtml}
+      ${seloProvisorio}
       <div class="cpf">CPF: ${escaparHtml(cpf)}</div>
       <div class="turmas">${turmasHtml}</div>
       <div class="bar">${barcodeSvgHtml || ''}</div>

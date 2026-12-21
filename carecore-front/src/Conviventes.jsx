@@ -599,7 +599,10 @@ export default function Conviventes() {
     setErro('');
     if (!silencioso) setSucesso('');
 
-    const validacao = validarProntuarioAntesSalvar(formData, statusOriginal, errosValidacao, { ocultarCofre });
+    const validacao = validarProntuarioAntesSalvar(formData, statusOriginal, errosValidacao, {
+      ocultarCofre,
+      ocultarBlocosAcolhida: projetoEhCriarETocar(nomeProjeto),
+    });
     if (!validacao.valido) {
       setErrosValidacao(validacao.erros);
       setErro(validacao.mensagem);

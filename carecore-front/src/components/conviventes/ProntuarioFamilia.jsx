@@ -283,7 +283,14 @@ function EnderecoFamiliar({ item, idx, errosValidacao, setFormData, setErrosVali
   );
 }
 
-export function ProntuarioFamilia({ formData, handleChange, setFormData, errosValidacao = {}, setErrosValidacao }) {
+export function ProntuarioFamilia({
+  formData,
+  handleChange,
+  setFormData,
+  errosValidacao = {},
+  setErrosValidacao,
+  ocultarBlocosAcolhida = false,
+}) {
   return (
     <div className="pt-4 border-t border-gray-200 space-y-4">
       <h3 className="text-sm font-bold text-brand">Relação familiar e referências</h3>
@@ -338,6 +345,7 @@ export function ProntuarioFamilia({ formData, handleChange, setFormData, errosVa
         </div>
       )}
 
+      {!ocultarBlocosAcolhida ? (
       <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 space-y-2">
         <p className="text-xs font-bold text-gray-700">Situação familiar afetivo-social (PIA)</p>
         {RELACAO_FAMILIAR_SITUACOES.map((item) => (
@@ -362,7 +370,9 @@ export function ProntuarioFamilia({ formData, handleChange, setFormData, errosVa
           </div>
         )}
       </div>
+      ) : null}
 
+      {!ocultarBlocosAcolhida ? (
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-bold text-gray-700">Familiares e referências (exceto pai/mãe)</p>
@@ -450,6 +460,7 @@ export function ProntuarioFamilia({ formData, handleChange, setFormData, errosVa
           })
         )}
       </div>
+      ) : null}
     </div>
   );
 }

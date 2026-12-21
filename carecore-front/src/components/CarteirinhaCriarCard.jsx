@@ -24,12 +24,16 @@ const Barcode = getValidComponent(BarcodeLib);
 
 const LARANJA = '#db4815';
 const TEAL = '#0b6e86';
+const DOURADO = '#d97706';
+const DOURADO_FUNDO = '#fffbeb';
+const DOURADO_BORDA = '#f59e0b';
 
 /**
  * Carteirinha do CRIAR & TOCAR (70mm x 100mm).
  * Modelo do projeto: logo, foto, nome em destaque, CPF, turmas e
  * rodapé com logos dos parceiros (Prefeitura SP e FCL).
  * QR e código de barras permanecem porque o lanche lê a carteirinha.
+ * Aluno preferencial recebe moldura e fundo dourados.
  */
 export default function CarteirinhaCriarCard({
   convivente,
@@ -48,16 +52,24 @@ export default function CarteirinhaCriarCard({
   const foto = fotoCaminho ?? convivente.foto_url ?? null;
   const codigoBarrasValor = obterCodigoCarteirinhaConvivente(convivente);
   const status = avaliarCarteirinhaConvivente(convivente, quartos);
+  const preferencial = Boolean(status.preferencial);
 
   return (
     <div
       id={domId}
-      className="relative mx-auto overflow-hidden border-2 border-gray-200 bg-white print:border-none"
-      style={{ width: '70mm', height: '100mm', fontFamily: 'Arial, Helvetica, sans-serif' }}
+      className="relative mx-auto overflow-hidden print:border-none"
+      style={{
+        width: '70mm',
+        height: '100mm',
+        fontFamily: 'Arial, Helvetica, sans-serif',
+        background: preferencial ? DOURADO_FUNDO : '#ffffff',
+        border: preferencial ? `2.4px solid ${DOURADO_BORDA}` : '2px solid #e5e7eb',
+        boxShadow: preferencial ? `inset 0 0 0 1.2px ${DOURADO}` : undefined,
+      }}
     >
       <div
         className="absolute bottom-[17mm] left-[0.4mm] top-[1mm] flex w-[4.6mm] items-center justify-center"
-        style={{ color: TEAL }}
+        style={{ color: preferencial ? DOURADO : TEAL }}
       >
         <span
           className="text-[5.5px] font-bold tracking-[0.12em]"
@@ -82,8 +94,20 @@ export default function CarteirinhaCriarCard({
           )}
         </div>
 
+        {preferencial && (
+          <div
+            className="mx-auto mb-[0.6mm] rounded-full px-[2.2mm] py-[0.4mm] text-center text-[6.5px] font-black uppercase tracking-[0.12em] text-white"
+            style={{ background: DOURADO }}
+          >
+            Preferencial
+          </div>
+        )}
+
         <div className="mt-[0.8mm] flex items-center justify-center gap-[2.2mm]">
-          <div className="flex h-[24mm] w-[22mm] items-center justify-center overflow-hidden bg-gray-100">
+          <div
+            className="flex h-[24mm] w-[22mm] items-center justify-center overflow-hidden bg-gray-100"
+            style={preferencial ? { border: `1.6px solid ${DOURADO_BORDA}` } : undefined}
+          >
             {foto ? (
               <AuthenticatedImage
                 caminhoOuUrl={foto}
@@ -109,9 +133,6 @@ export default function CarteirinhaCriarCard({
         </h3>
         {status.provisoria && (
           <p className="text-center text-[6.5px] font-black uppercase tracking-wide text-orange-700">Provisória</p>
-        )}
-        {status.preferencial && (
-          <p className="text-center text-[6.5px] font-black uppercase tracking-wide text-amber-700">Preferencial</p>
         )}
         <p className="mt-[0.7mm] text-center text-[8px] font-bold text-gray-800">
           CPF: {cpf}

@@ -89,5 +89,19 @@ describe('gerarHtmlCarteirinhaUnitaria', () => {
     assert.doesNotMatch(htmlCriar, /Acomodação Atual/);
     assert.match(htmlOutro, /Identidade Institucional|Acomodação Atual/);
     assert.doesNotMatch(htmlOutro, /Carteirinha Criar & Tocar/);
+
+    const htmlPreferencial = gerarHtmlCarteirinhaUnitaria(
+      resolverDadosCarteirinha(
+        { ...aluno, preferencial: true },
+        [],
+        [],
+        null,
+        'CRIAR & TOCAR',
+      ),
+      { nomeProjeto: 'CRIAR & TOCAR' },
+    );
+    assert.match(htmlPreferencial, /faixa-preferencial/);
+    assert.match(htmlPreferencial, /#fffbeb/);
+    assert.match(htmlPreferencial, /#f59e0b/);
   });
 });

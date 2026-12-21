@@ -4,7 +4,13 @@ import { useConfigOperacional } from '../../hooks/useConfigOperacional';
 import AuthenticatedImage from '../AuthenticatedImage';
 import FamiliaVinculoCampo from './FamiliaVinculoCampo';
 import RotinaPariCampos from './RotinaPariCampos';
-import { projetoEhReencontroPari, projetoUsaPerfilCedesp, rotulosAcomodacao, rotulosPessoa } from '../../utils/projetoPari';
+import {
+  projetoEhCriarETocar,
+  projetoEhReencontroPari,
+  projetoUsaPerfilCedesp,
+  rotulosAcomodacao,
+  rotulosPessoa,
+} from '../../utils/projetoPari';
 import ProntuarioFamilia from './ProntuarioFamilia';
 import { EQUIPAMENTO_ANTERIOR_OUTROS } from '../../config/piaFichaConfig';
 import { calcularIdade } from '../../utils/conviventesUtils';
@@ -59,10 +65,12 @@ export default function ProntuarioPessoais({
 }) {
   const { config, nomeProjeto } = useConfigOperacional();
   const projetoPari = projetoEhReencontroPari(nomeProjeto);
+  const projetoCriar = projetoEhCriarETocar(nomeProjeto);
   const rotulos = rotulosAcomodacao(nomeProjeto);
   const pessoa = rotulosPessoa(nomeProjeto);
   const { usuario } = useAuth();
-  const acomodacoesAtivas = !projetoOcultaAcomodacoes(usuario?.projeto_nome || nomeProjeto)
+  const acomodacoesAtivas = !projetoCriar
+    && !projetoOcultaAcomodacoes(usuario?.projeto_nome || nomeProjeto)
     && moduloAtivo(config, 'acomodacoes');
   const situacaoTb = formData.tb_remanejamento_situacao || '';
   const modalidadeTbEsperada = situacaoTbParaModalidade(situacaoTb);
@@ -351,6 +359,7 @@ export default function ProntuarioPessoais({
         <div><label className="block text-xs font-semibold text-gray-700 mb-1">Nascimento {formData.data_nascimento && <span className="ml-1 text-brand font-bold bg-blue-50 px-1.5 py-0.5 rounded-md text-[10px]">{calcularIdade(formData.data_nascimento)} anos</span>}</label><input type="date" name="data_nascimento" value={formData.data_nascimento} onChange={handleChange} className="w-full px-3 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand outline-none text-sm" /></div>
         <div><label className="block text-xs font-semibold text-gray-700 mb-1">Estado Civil</label><select name="estado_civil" value={formData.estado_civil} onChange={handleChange} className="w-full px-3 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand outline-none bg-white text-sm"><option value="">Selecione...</option><option value="Solteiro(a)">Solteiro(a)</option><option value="Casado(a)">Casado(a)</option><option value="Divorciado(a)">Divorciado(a)</option><option value="Viúvo(a)">Viúvo(a)</option><option value="União Estável">União Estável</option></select></div>
         <div><label className="block text-xs font-semibold text-gray-700 mb-1">Telefone / Celular</label><input type="text" name="telefone_celular" value={formData.telefone_celular} onChange={handleChange} onBlur={handleBlur} className={`w-full px-3 py-1.5 border rounded-lg outline-none text-sm ${errosValidacao.telefone_celular ? 'border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:ring-brand'}`} placeholder="(00) 00000-0000" />{errosValidacao.telefone_celular && <p className="text-red-500 text-[10px] mt-0.5 font-bold">{errosValidacao.telefone_celular}</p>}</div>
+        {!projetoCriar ? (
         <div className="lg:col-span-3 rounded-xl border border-amber-100 bg-amber-50/50 p-4 space-y-4">
           <div>
             <h3 className="text-sm font-bold text-amber-900">Remanejamento TB (acomodação)</h3>
@@ -393,6 +402,7 @@ export default function ProntuarioPessoais({
             )}
           </div>
         </div>
+        ) : null}
 
         {acomodacoesAtivas ? (
         <div className="lg:col-span-3">
@@ -454,6 +464,7 @@ export default function ProntuarioPessoais({
         ) : null}
       </div>
 
+      {!projetoCriar ? (
       <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 space-y-4">
         <div>
           <h3 className="text-sm font-bold text-indigo-900">Exceção de horário na portaria</h3>
@@ -503,6 +514,7 @@ export default function ProntuarioPessoais({
           )}
         </div>
       </div>
+      ) : null}
 
       <div className="pt-4 border-t border-gray-200">
         <h3 className="text-sm font-bold text-brand mb-3">Endereço</h3>
@@ -528,6 +540,7 @@ export default function ProntuarioPessoais({
         setFormData={setFormData}
         errosValidacao={errosValidacao}
         setErrosValidacao={setErrosValidacao}
+        ocultarBlocosAcolhida={projetoCriar}
       />
     </div>
   );

@@ -41,7 +41,13 @@ export default function ProntuarioCabecalho({
             <>
               <button
                 type="button"
-                onClick={() => podeImprimir && abrirCarteirinha(conviventeAtual)}
+                onClick={() => podeImprimir && abrirCarteirinha({
+                  ...conviventeAtual,
+                  preferencial: Boolean(formData?.preferencial ?? conviventeAtual?.preferencial),
+                  nome_social: formData?.nome_social || conviventeAtual?.nome_social,
+                  nome_completo: formData?.nome_completo || conviventeAtual?.nome_completo,
+                  cpf: formData?.cpf || conviventeAtual?.cpf,
+                })}
                 disabled={!podeImprimir}
                 className="bg-white/10 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm hover:bg-white/15 transition-colors flex items-center gap-2 border border-white/15 disabled:cursor-not-allowed disabled:opacity-50"
               >

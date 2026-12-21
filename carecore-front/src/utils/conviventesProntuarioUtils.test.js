@@ -127,6 +127,33 @@ describe('conviventesProntuarioUtils', () => {
       { ocultarCofre: true },
     );
     assert.equal(emailOculto.valido, true);
+
+    const familiaIncompleta = validarProntuarioAntesSalvar(
+      {
+        nome_completo: 'Aluno Teste',
+        status: 'Ativo',
+        relacao_familiar_situacao: 'outra',
+        relacao_familiar_outra: '',
+        familiares: [{ parentesco: '', nome: 'Ref', telefone: '', cep: '' }],
+      },
+      'Ativo',
+      {},
+    );
+    assert.equal(familiaIncompleta.valido, false);
+
+    const familiaOcultaCriar = validarProntuarioAntesSalvar(
+      {
+        nome_completo: 'Aluno Teste',
+        status: 'Ativo',
+        relacao_familiar_situacao: 'outra',
+        relacao_familiar_outra: '',
+        familiares: [{ parentesco: '', nome: 'Ref', telefone: '', cep: '' }],
+      },
+      'Ativo',
+      {},
+      { ocultarBlocosAcolhida: true },
+    );
+    assert.equal(familiaOcultaCriar.valido, true);
   });
 
   it('prepara e ordena estruturas do PIA', () => {
