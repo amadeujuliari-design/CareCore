@@ -10,7 +10,7 @@ import { formatarDataBr } from './utils/dataBrasilUtils';
 import { useAuth } from './context/AuthContext';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
 import { obterOpcoesInteracaoRotina, projetoOcultaAcomodacoes } from './config/configOperacionalDefaults';
-import { projetoEhReencontroPari, projetoSemFluxoPortaria } from './utils/projetoPari';
+import { projetoEhCriarETocar, projetoEhReencontroPari, projetoOcultaSisa, projetoSemFluxoPortaria } from './utils/projetoPari';
 
 const JUSTIFICATIVA_MIN = 30;
 
@@ -28,7 +28,7 @@ export default function RotinaAjustesTotais() {
   const { usuario } = useAuth();
   const { config: configOperacional, nomeProjeto, carregando: carregandoConfig } = useConfigOperacional();
   const nomeProjetoAtivo = nomeProjeto || usuario?.projeto_nome || '';
-  const listaPropria = projetoEhReencontroPari(nomeProjetoAtivo) || projetoOcultaAcomodacoes(nomeProjetoAtivo);
+  const listaPropria = projetoEhReencontroPari(nomeProjetoAtivo) || projetoOcultaAcomodacoes(nomeProjetoAtivo) || projetoEhCriarETocar(nomeProjetoAtivo);
   const semPortaria = projetoSemFluxoPortaria(nomeProjetoAtivo);
   const [dataReferencia, setDataReferencia] = useState(() => dataOntemIsoLocal());
   const [painel, setPainel] = useState(null);
@@ -156,7 +156,9 @@ export default function RotinaAjustesTotais() {
       <MainShell>
         <PageHeader
           titulo="Ajustes de Totais"
-          subtitulo="Complemente contagens de rotina em dias sem registro em tempo real. Não altera presença por convivente nem auditoria SISA individual."
+          subtitulo={projetoOcultaSisa(nomeProjetoAtivo)
+            ? 'Complemente contagens de rotina em dias sem registro em tempo real. Não altera presença por aluno.'
+            : 'Complemente contagens de rotina em dias sem registro em tempo real. Não altera presença por convivente nem auditoria SISA individual.'}
         />
 
         <ScrollArea className="p-4 md:p-6">
@@ -181,7 +183,9 @@ export default function RotinaAjustesTotais() {
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   />
                   <p className="mt-1 text-[11px] text-slate-500">
-                    Somente dias anteriores a hoje. Bloqueado após importação SISA do mês.
+                    {projetoOcultaSisa(nomeProjetoAtivo)
+                      ? 'Somente dias anteriores a hoje.'
+                      : 'Somente dias anteriores a hoje. Bloqueado após importação SISA do mês.'}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-sm">

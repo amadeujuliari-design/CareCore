@@ -3,7 +3,7 @@ import Sidebar from './Sidebar';
 import { AppShell, MainShell, PageHeader, PremiumButton, ReportActionButton, ScrollArea } from './components/PremiumUI';
 import api from './services/api';
 import { listarAtividades, obterRelatorioAtividades } from './services/atividadesService';
-import { mesReferenciaAtual } from './config/atividadesConfig';
+import { mesReferenciaAtual, ordenarAtividadesPorIdentificacao, rotuloAtividadeIdentificacao, rotuloAtividadePorId } from './config/atividadesConfig';
 import { exportarRelatorioAtividadesXlsx, montarDadosExportacaoRelatorioAtividades } from './utils/exportarAtividadesXlsx';
 import { imprimirRelatorio } from './utils/imprimirRelatorio';
 import {
@@ -36,7 +36,7 @@ const AGRUPAMENTOS = [
 ];
 
 export default function AtividadesRelatorios() {
-  const { texto } = useRotulosProjeto();
+  const { texto, nomeProjeto } = useRotulosProjeto();
   const periodoInicial = useMemo(() => periodoPadraoRelatorio(), []);
   const [atividades, setAtividades] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
@@ -124,13 +124,24 @@ export default function AtividadesRelatorios() {
     AGRUPAMENTOS.find((item) => item.valor === filtros.agrupamento)?.rotulo || filtros.agrupamento,
   );
 
+  const relatorioIdentificado = useMemo(() => {
+    if (!relatorio) return relatorio;
+    return {
+      ...relatorio,
+      linhas: (relatorio.linhas || []).map((linha) => ({
+        ...linha,
+        atividade_nome: rotuloAtividadePorId(atividades, linha.atividade_id, linha.atividade_nome, nomeProjeto),
+      })),
+    };
+  }, [relatorio, atividades, nomeProjeto]);
+
   const imprimirRelatorioAtividades = async () => {
-    if (!relatorio?.linhas?.length) return;
+    if (!relatorioIdentificado?.linhas?.length) return;
 
     const logoRelatorioDataUrl = await obterLogoRelatorioDataUrl(identidadeRelatorio);
-    const { colunas, dados } = montarDadosExportacaoRelatorioAtividades(relatorio, filtros.agrupamento, texto);
+    const { colunas, dados } = montarDadosExportacaoRelatorioAtividades(relatorioIdentificado, filtros.agrupamento, texto);
     const atividadeNome = filtros.atividadeId
-      ? atividades.find((item) => item.id === filtros.atividadeId)?.nome
+      ? rotuloAtividadePorId(atividades, filtros.atividadeId, '', nomeProjeto)
       : null;
     const responsavelNome = filtros.responsavelUsuarioId
       ? usuarios.find((item) => item.id === filtros.responsavelUsuarioId)?.nome
@@ -173,15 +184,15 @@ export default function AtividadesRelatorios() {
             <>
               <ReportActionButton
                 action="export"
-                onClick={() => relatorio && exportarRelatorioAtividadesXlsx(relatorio, filtros.agrupamento, texto)}
-                disabled={!relatorio?.linhas?.length}
+                onClick={() => relatorioIdentificado && exportarRelatorioAtividadesXlsx(relatorioIdentificado, filtros.agrupamento, texto)}
+                disabled={!relatorioIdentificado?.linhas?.length}
               >
                 Exportar XLSX
               </ReportActionButton>
               <ReportActionButton
                 action="print"
                 onClick={imprimirRelatorioAtividades}
-                disabled={!relatorio?.linhas?.length}
+                disabled={!relatorioIdentificado?.linhas?.length}
               >
                 Imprimir
               </ReportActionButton>
@@ -208,7 +219,7 @@ export default function AtividadesRelatorios() {
             Atividade
             <select value={filtros.atividadeId} onChange={(e) => setFiltros({ ...filtros, atividadeId: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm">
               <option value="">Todas</option>
-              {atividades.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
+              {ordenarAtividadesPorIdentificacao(atividades, nomeProjeto).map((item) => <option key={item.id} value={item.id}>{rotuloAtividadeIdentificacao(item, nomeProjeto)}</option>)}
             </select>
           </label>
           <label className="text-sm font-semibold text-gray-600">
@@ -249,7 +260,7 @@ export default function AtividadesRelatorios() {
         <ScrollArea className="rounded-2xl border border-gray-100 bg-white shadow-sm">
           {loading || carregandoRelatorio ? (
             <p className="p-6 text-sm text-gray-500">Carregando relatório...</p>
-          ) : !relatorio?.linhas?.length ? (
+          ) : !relatorioIdentificado?.linhas?.length ? (
             <p className="p-6 text-sm text-gray-500">Nenhuma presença encontrada para os filtros selecionados.</p>
           ) : (
             <div className="overflow-x-auto">
@@ -260,7 +271,7 @@ export default function AtividadesRelatorios() {
                   </tr>
                 </thead>
                 <tbody>
-                  {relatorio.linhas.map((linha) => (
+                  {relatorioIdentificado.linhas.map((linha) => (
                     <tr key={linha.chave} className="border-t border-gray-100">
                       {filtros.agrupamento === 'por_atividade' && (
                         <>

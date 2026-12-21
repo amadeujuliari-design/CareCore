@@ -1,5 +1,9 @@
 import CarteirinhaCard from '../CarteirinhaCard';
 import { imprimirCarteirinhaUnitaria } from '../../utils/carteirinhaPrint';
+import { useConfigOperacional } from '../../hooks/useConfigOperacional';
+import { projetoEhCriarETocar } from '../../utils/projetoPari';
+import api from '../../services/api';
+import { useEffect, useState } from 'react';
 
 export default function ModalCarteirinha({
   carteirinhaAberta,
@@ -10,6 +14,23 @@ export default function ModalCarteirinha({
   identidadeRelatorio,
   onImpresso = null,
 }) {
+  const { nomeProjeto } = useConfigOperacional();
+  const [conviventeCard, setConviventeCard] = useState(carteirinhaAberta);
+
+  useEffect(() => {
+    setConviventeCard(carteirinhaAberta);
+    if (!carteirinhaAberta?.id || !projetoEhCriarETocar(nomeProjeto)) return undefined;
+    let ativo = true;
+    api.get(`/api/criar/alunos/${carteirinhaAberta.id}/resumo`)
+      .then((resp) => {
+        if (!ativo) return;
+        const turmas = (resp.data?.turmas || []).map((item) => item.linha).filter(Boolean);
+        setConviventeCard({ ...carteirinhaAberta, turmas });
+      })
+      .catch(() => {});
+    return () => { ativo = false; };
+  }, [carteirinhaAberta, nomeProjeto]);
+
   if (!carteirinhaAberta) return null;
 
   return (
@@ -17,7 +38,7 @@ export default function ModalCarteirinha({
       <div className="carecore-modal-panel bg-white rounded-2xl shadow-2xl flex flex-col max-w-sm w-full overflow-hidden print:shadow-none print:max-w-none">
         <CarteirinhaCard
           domId="area-cracha"
-          convivente={carteirinhaAberta}
+          convivente={conviventeCard || carteirinhaAberta}
           quartos={quartos}
           tecnicos={listaTecnicos}
           fotoCaminho={fotoCarteirinha}
@@ -35,11 +56,12 @@ export default function ModalCarteirinha({
           <button
             type="button"
             onClick={() => imprimirCarteirinhaUnitaria({
-              convivente: carteirinhaAberta,
+              convivente: conviventeCard || carteirinhaAberta,
               quartos,
               tecnicos: listaTecnicos,
               fotoCaminho: fotoCarteirinha,
               identidadeRelatorio,
+              nomeProjeto,
               onImpresso: (resultado) => {
                 onImpresso?.(carteirinhaAberta.id, resultado);
               },

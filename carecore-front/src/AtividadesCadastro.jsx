@@ -23,12 +23,15 @@ import {
   mesReferenciaAtual,
   mesclarCatalogoSisaComPadrao,
   catalogoSisaPadraoFrontend,
+  ordenarAtividadesPorIdentificacao,
+  rotuloAtividadeIdentificacao,
   rotuloCategoriaAtividade,
   rotuloFrequenciaAtividade,
   usuarioSomenteLeituraAtividades,
   usuarioPodeGerenciarCadastroAtividades,
 } from './config/atividadesConfig';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
+import { projetoOcultaSisa } from './utils/projetoPari';
 
 function montarPayload(form) {
   const datas = (form.configuracao_agenda.datas_especificas || [])
@@ -82,7 +85,8 @@ function formDeAtividade(item) {
 
 export default function AtividadesCadastro() {
   const { usuario } = useAuth();
-  const { config: configOperacional } = useConfigOperacional();
+  const { config: configOperacional, nomeProjeto } = useConfigOperacional();
+  const ocultarSisa = projetoOcultaSisa(nomeProjeto);
   const somenteLeitura = usuarioSomenteLeituraAtividades(usuario);
   const podeGerenciarCadastro = usuarioPodeGerenciarCadastroAtividades(usuario, {
     perfilDefaults: configOperacional?.perfil_defaults,
@@ -121,13 +125,13 @@ export default function AtividadesCadastro() {
       ]);
       setAtividades(lista.items || []);
       setUsuarios(usuariosResp.data?.items || usuariosResp.data || []);
-      await carregarCatalogoSisa();
+      if (!ocultarSisa) await carregarCatalogoSisa();
     } catch (error) {
       setErro(error.response?.data?.detail || 'Não foi possível carregar as atividades.');
     } finally {
       setLoading(false);
     }
-  }, [carregarCatalogoSisa]);
+  }, [carregarCatalogoSisa, ocultarSisa]);
 
   useEffect(() => {
     carregar();
@@ -163,14 +167,14 @@ export default function AtividadesCadastro() {
   const abrirNova = () => {
     setEditandoId(null);
     setForm(criarFormAtividadeInicial());
-    carregarCatalogoSisa();
+    if (!ocultarSisa) carregarCatalogoSisa();
     setModalAberto(true);
   };
 
   const abrirEdicao = (item) => {
     setEditandoId(item.id);
     setForm(formDeAtividade(item));
-    carregarCatalogoSisa();
+    if (!ocultarSisa) carregarCatalogoSisa();
     setModalAberto(true);
   };
 
@@ -231,7 +235,7 @@ export default function AtividadesCadastro() {
   const excluir = async (item) => {
     if (cadastroBloqueado) return;
     const confirmado = window.confirm(
-      `Excluir a atividade "${item.nome}"?\n\n`
+      `Excluir a atividade "${rotuloAtividadeIdentificacao(item, nomeProjeto)}"?\n\n`
       + 'Se já houver presença registrada, ela será apenas inativada e sumirá das opções de escolha. '
       + 'Sem presença, a exclusão é definitiva.',
     );
@@ -259,8 +263,8 @@ export default function AtividadesCadastro() {
   const exigeDatasMes = form.tipo_frequencia === 'dias_mes';
 
   const atividadesOrdenadas = useMemo(
-    () => [...atividades].sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR')),
-    [atividades],
+    () => ordenarAtividadesPorIdentificacao(atividades, nomeProjeto),
+    [atividades, nomeProjeto],
   );
 
   return (
@@ -316,7 +320,7 @@ export default function AtividadesCadastro() {
               {atividadesOrdenadas.map((item) => (
                 <div key={item.id} className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
                   <div>
-                    <p className="text-base font-bold text-gray-900">{item.nome}</p>
+                    <p className="text-base font-bold text-gray-900">{rotuloAtividadeIdentificacao(item, nomeProjeto)}</p>
                     <p className="mt-1 text-sm text-gray-600">
                       {rotuloCategoriaAtividade(item.categoria)} · {rotuloFrequenciaAtividade(item.tipo_frequencia)}
                       {item.responsavel_nome ? ` · ${item.responsavel_nome}` : ''}
@@ -497,6 +501,7 @@ export default function AtividadesCadastro() {
                     disabled={cadastroBloqueado}
                   />
                 )}
+                {!ocultarSisa && (
                 <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
                   <p className="mb-3 text-sm font-bold text-indigo-900">Vínculo SISA (conferência)</p>
                   <div className="grid gap-4 md:grid-cols-3">
@@ -525,6 +530,7 @@ export default function AtividadesCadastro() {
                     />
                   </div>
                 </div>
+                )}
                 <label className="flex items-center gap-2 text-sm font-semibold text-gray-700">
                   <input
                     type="checkbox"

@@ -14,6 +14,7 @@ import ProntuarioFluxo from './components/conviventes/ProntuarioFluxo';
 import ProntuarioHistorico from './components/conviventes/ProntuarioHistorico';
 import ProntuarioPia from './components/conviventes/ProntuarioPia';
 import ProntuarioPessoais from './components/conviventes/ProntuarioPessoais';
+import CriarAlunoResumo from './components/conviventes/CriarAlunoResumo';
 import ProntuarioSaude from './components/conviventes/ProntuarioSaude';
 import ProntuarioSensiveis from './components/conviventes/ProntuarioSensiveis';
 import ProntuarioSocial from './components/conviventes/ProntuarioSocial';
@@ -63,7 +64,7 @@ import {
 import { consultarCep } from './services/cepService';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
 import api from './services/api';
-import { projetoUsaFamilias, rotulosAcomodacao, rotulosPessoa } from './utils/projetoPari';
+import { abasOcultasProntuario, menuOcultoNoProjeto, projetoEhCriarETocar, projetoOcultaCofreSenhas, projetoOcultaSisa, projetoUsaFamilias, rotulosAcomodacao, rotulosPessoa } from './utils/projetoPari';
 
 const BNMP_PORTAL_URL = 'https://portalbnmp.cnj.jus.br/#/captcha/';
 const TIPO_DOC_CONSULTA_BNMP = 'Consulta BNMP';
@@ -76,6 +77,8 @@ export default function Conviventes() {
   const { config: configOperacional, nomeProjeto } = useConfigOperacional();
   const projetoPari = projetoUsaFamilias(nomeProjeto);
   const rotulosPess = rotulosPessoa(nomeProjeto);
+  const abasOcultas = useMemo(() => abasOcultasProntuario(nomeProjeto), [nomeProjeto]);
+  const ocultarCofre = projetoOcultaCofreSenhas(nomeProjeto);
 
   // Dados Principais
   const [conviventes, setConviventes] = useState([]);
@@ -420,6 +423,11 @@ export default function Conviventes() {
       return;
     }
 
+    if (abasOcultas.includes(abaAtual)) {
+      setAbaAtual('pessoais');
+      return;
+    }
+
     if (abaAtual === 'historico' && ocorrenciasCarregadasPara !== editandoId) {
       carregarOcorrencias(editandoId);
     }
@@ -435,7 +443,7 @@ export default function Conviventes() {
     if (abaAtual === 'pia' && podeGerenciarPiaConvivente && piaCarregadoPara !== editandoId) {
       carregarRegistrosPia(editandoId);
     }
-  }, [abaAtual, editandoId, telaAtual, ocorrenciasCarregadasPara, historicosCarregadosPara, fluxoCarregadoPara, piaCarregadoPara, podeGerenciarPiaConvivente]);
+  }, [abaAtual, editandoId, telaAtual, ocorrenciasCarregadasPara, historicosCarregadosPara, fluxoCarregadoPara, piaCarregadoPara, podeGerenciarPiaConvivente, abasOcultas]);
 
   useEffect(() => {
     if (telaAtual !== 'form') return;
@@ -476,7 +484,7 @@ export default function Conviventes() {
 
   const executarImpressaoFormularioPia = async ({ modo, assinaturaDigital }) => {
     const logoRelatorioDataUrl = await obterLogoRelatorioDataUrl(identidadeRelatorio);
-    const html = montarHtmlFormularioPia({
+      const html = montarHtmlFormularioPia({
       convivente: formData,
       piaPrincipal: registroPiaMaisRecente,
       origensEncaminhamento,
@@ -486,6 +494,7 @@ export default function Conviventes() {
       modo,
       assinaturaDigital,
       configOperacional,
+      nomeProjeto,
     });
 
     abrirPreviewHtml({
@@ -526,6 +535,7 @@ export default function Conviventes() {
         identidadeRelatorio,
         logoRelatorioDataUrl,
         modoCabecalho,
+        nomeProjeto,
       });
 
       abrirPreviewHtml({
@@ -562,8 +572,10 @@ export default function Conviventes() {
           setErro('Salve o cadastro antes de registrar suspensão/bloqueio.');
           return;
         }
-        navigate(`/conviventes/acompanhamentos/suspensoes?convivente_id=${editandoId}`);
-        return;
+        if (!menuOcultoNoProjeto('/conviventes/acompanhamentos/suspensoes', nomeProjeto)) {
+          navigate(`/conviventes/acompanhamentos/suspensoes?convivente_id=${editandoId}`);
+          return;
+        }
       }
 
       setFormData(prev => ({
@@ -587,7 +599,7 @@ export default function Conviventes() {
     setErro('');
     if (!silencioso) setSucesso('');
 
-    const validacao = validarProntuarioAntesSalvar(formData, statusOriginal, errosValidacao);
+    const validacao = validarProntuarioAntesSalvar(formData, statusOriginal, errosValidacao, { ocultarCofre });
     if (!validacao.valido) {
       setErrosValidacao(validacao.erros);
       setErro(validacao.mensagem);
@@ -743,7 +755,7 @@ export default function Conviventes() {
     const nomeConvivente = formData.nome_social || formData.nome_completo || `este ${rotulosPess.singularMinusculo}`;
     const confirmou = window.confirm(
       `Excluir definitivamente o cadastro de ${nomeConvivente}?\n\n` +
-      'Esta ação só será aceita se o cadastro não possuir rotina, ocorrências, PIA, documentos, SISA, histórico ou outros vínculos operacionais. ' +
+      `Esta ação só será aceita se o cadastro não possuir rotina, ocorrências, PIA, documentos, ${projetoOcultaSisa(nomeProjeto) ? '' : 'SISA, '}histórico ou outros vínculos operacionais. ` +
       'Se houver qualquer vínculo, o sistema bloqueará a exclusão e você deve usar a inativação/alteração de status.'
     );
 
@@ -937,6 +949,8 @@ export default function Conviventes() {
                 excluirConviventeSemVinculos={handleExcluirConviventeSemVinculos}
                 setTelaAtual={setTelaAtual}
                 trocarAbaComSalvamento={trocarAbaComSalvamento}
+                abasOcultas={abasOcultas}
+                ocultarCofre={ocultarCofre}
               />
 
               <form onSubmit={handleSalvar}>
@@ -970,6 +984,9 @@ export default function Conviventes() {
                       } : null}
                     />
                   )}
+                  {abaAtual === 'pessoais' && projetoEhCriarETocar(nomeProjeto) && (
+                    <CriarAlunoResumo alunoId={editandoId} />
+                  )}
 {/* === FIM DA SEÇÃO 5 === */}
 
 
@@ -977,7 +994,7 @@ export default function Conviventes() {
 
 
 {/* === INÍCIO DA SEÇÃO 6: DEMAIS ABAS, MODAL E FUNÇÕES AUXILIARES === */}
-                  {abaAtual === 'historico' && (
+                  {abaAtual === 'historico' && !abasOcultas.includes('historico') && (
                     <ProntuarioHistorico
                       editandoId={editandoId}
                       formHistoricoConvivente={formHistoricoConvivente}
@@ -1028,7 +1045,7 @@ export default function Conviventes() {
                     />
                   )}
 
-                  {abaAtual === 'pia' && podeGerenciarPiaConvivente && (
+                  {abaAtual === 'pia' && podeGerenciarPiaConvivente && !abasOcultas.includes('pia') && (
                     <ProntuarioPia
                       editandoId={editandoId}
                       formPia={formPia}
@@ -1063,8 +1080,8 @@ export default function Conviventes() {
                     />
                   )}
 
-                  {abaAtual === 'social' && (
-                    <ProntuarioSocial formData={formData} handleChange={handleChange} setFormData={setFormData} origensEncaminhamento={origensEncaminhamento} />
+                  {abaAtual === 'social' && !abasOcultas.includes('social') && (
+                    <ProntuarioSocial formData={formData} handleChange={handleChange} setFormData={setFormData} origensEncaminhamento={origensEncaminhamento} ocultarSisa={projetoOcultaSisa(nomeProjeto)} />
                   )}
 
                   {abaAtual === 'saude' && (
@@ -1077,7 +1094,7 @@ export default function Conviventes() {
                     />
                   )}
 
-                  {abaAtual === 'sensiveis' && (
+                  {abaAtual === 'sensiveis' && !abasOcultas.includes('sensiveis') && (
                     <ProntuarioSensiveis
                       editandoId={editandoId}
                       formData={formData}
@@ -1121,6 +1138,7 @@ export default function Conviventes() {
                       carregarMaisDocumentos={carregarMaisDocumentos}
                       documentosTemMais={documentosTemMais}
                       totalDocumentos={totalDocumentos}
+                      ocultarCofre={ocultarCofre}
                     />
                   )}
                 </div>
@@ -1152,6 +1170,7 @@ export default function Conviventes() {
         carregando={imprimindoPiaEvolucao}
         nomeConvivente={formData.nome_social || formData.nome_completo}
         numeroProntuario={formData.numero_institucional}
+        ocultarSisa={projetoOcultaSisa(nomeProjeto)}
       />
 
       <ModalImpressaoFormularioPia

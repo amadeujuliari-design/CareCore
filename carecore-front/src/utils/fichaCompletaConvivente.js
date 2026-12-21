@@ -17,6 +17,7 @@ import {
 import { obterLogoRelatorioSrc } from './relatorioIdentidadePrint';
 import { formatarDataBr } from './dataBrasilUtils.js';
 import { linhasRotinaPari } from './rotinaPariCampos.js';
+import { projetoOcultaSisa } from './projetoPari.js';
 
 function escaparHtml(valor) {
   return String(valor ?? '')
@@ -272,7 +273,7 @@ function renderEscolaridadeTrabalho(c) {
   ].join(''));
 }
 
-function renderBeneficios(c) {
+function renderBeneficios(c, ocultarSisa = false) {
   const beneficios = montarBeneficiosTexto(c.beneficios_pia);
   const renda = c.renda_mensal != null && c.renda_mensal !== ''
     ? `R$ ${Number(c.renda_mensal).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
@@ -280,7 +281,7 @@ function renderBeneficios(c) {
 
   return secao('Benefícios, renda e CadÚnico', [
     linha('Número NIS', c.numero_nis),
-    linha('Número SISA', c.numero_sisa),
+    ocultarSisa ? '' : linha('Número SISA', c.numero_sisa),
     linha('Status CadÚnico', c.status_cadunico),
     linha('Possui renda', c.possui_renda),
     linha('Renda mensal', renda),
@@ -394,7 +395,7 @@ const RENDERIZADORES = {
   familia: (c) => renderFamilia(c),
   documentos_civis: (c) => renderDocumentosCivis(c),
   escolaridade_trabalho: (c) => renderEscolaridadeTrabalho(c),
-  beneficios: (c) => renderBeneficios(c),
+  beneficios: (c, ctx) => renderBeneficios(c, Boolean(ctx?.ocultarSisa)),
   trajetoria: (c, ctx) => renderTrajetoria(c, ctx.origensEncaminhamento),
   saude: (c) => renderSaude(c),
   judiciario: (c) => renderJudiciario(c),
@@ -458,13 +459,13 @@ function renderDadosPessoaisBasicosPia(c, { listaTecnicos = [], origensEncaminha
 /** Capa da impressão de evolução do PIA: pessoais básicos + aba Assistência social. */
 export function montarCapaCompletaPiaEvolucao(
   convivente,
-  { listaTecnicos = [], origensEncaminhamento = [] } = {},
+  { listaTecnicos = [], origensEncaminhamento = [], ocultarSisa = false } = {},
 ) {
   const c = normalizarConviventeFicha(convivente);
 
   return [
     renderDadosPessoaisBasicosPia(c, { listaTecnicos, origensEncaminhamento }),
-    renderBeneficios(c),
+    renderBeneficios(c, ocultarSisa),
     renderEscolaridadeTrabalho(c),
     renderDocumentosCivis(c),
     renderTrajetoria(c, origensEncaminhamento),
@@ -556,9 +557,15 @@ export function montarCorpoFichaCompletaHtml({
   titulo = 'Ficha completa do convivente',
   subtituloExtra = '',
   agora = null,
+  nomeProjeto = '',
 }) {
   const c = normalizarConviventeFicha(convivente);
-  const ctx = { listaTecnicos, quartos, origensEncaminhamento };
+  const ctx = {
+    listaTecnicos,
+    quartos,
+    origensEncaminhamento,
+    ocultarSisa: projetoOcultaSisa(nomeProjeto || identidadeRelatorio?.relatorio_nome_exibicao),
+  };
   const blocos = montarBlocosFichaCompleta(c, secoesSelecionadas, ctx);
   const logoSrc = obterLogoRelatorioSrc(logoRelatorioDataUrl);
   const nomeExibicao = identidadeRelatorio?.relatorio_nome_exibicao || 'CARECORE+';
@@ -603,6 +610,7 @@ export function montarHtmlFichasCompletasLote({
   identidadeRelatorio = null,
   logoRelatorioDataUrl = '',
   descricaoFiltros = '',
+  nomeProjeto = '',
 }) {
   const agora = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
   const logoSrc = obterLogoRelatorioSrc(logoRelatorioDataUrl);
@@ -621,6 +629,7 @@ export function montarHtmlFichasCompletasLote({
         titulo: 'Ficha completa do convivente',
         subtituloExtra: descricaoFiltros ? `Filtro: ${descricaoFiltros}` : '',
         agora,
+        nomeProjeto,
       })}
     </section>
   `).join('');
@@ -673,6 +682,7 @@ export function montarHtmlFichaCompletaConvivente({
   origensEncaminhamento = [],
   identidadeRelatorio = null,
   logoRelatorioDataUrl = '',
+  nomeProjeto = '',
 }) {
   const nomeConvivente = convivente?.nome_social || convivente?.nome_completo || 'Convivente';
 
@@ -705,6 +715,7 @@ export function montarHtmlFichaCompletaConvivente({
           origensEncaminhamento,
           identidadeRelatorio,
           logoRelatorioDataUrl,
+          nomeProjeto,
         })}
       </body>
     </html>

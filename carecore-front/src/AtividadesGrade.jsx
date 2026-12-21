@@ -9,7 +9,7 @@ import {
   obterGradeAtividade,
   registrarPresencaAtividade,
 } from './services/atividadesService';
-import { mesReferenciaAtual, usuarioSomenteLeituraAtividades } from './config/atividadesConfig';
+import { mesReferenciaAtual, ordenarAtividadesPorIdentificacao, rotuloAtividadeIdentificacao, rotuloAtividadePorId, usuarioSomenteLeituraAtividades } from './config/atividadesConfig';
 import { registroAindaPodeSerDesfeitoRotina } from './utils/rotinaDiariaUtils';
 import { exportarGradeAtividadeXlsx } from './utils/exportarAtividadesXlsx';
 import { formatarDataBr } from './utils/dataBrasilUtils';
@@ -27,7 +27,7 @@ function linhaTemPresenca(linha) {
 
 export default function AtividadesGrade() {
   const { usuario } = useAuth();
-  const { texto } = useRotulosProjeto();
+  const { texto, nomeProjeto } = useRotulosProjeto();
   const somenteLeitura = usuarioSomenteLeituraAtividades(usuario);
   const [atividades, setAtividades] = useState([]);
   const [atividadeId, setAtividadeId] = useState('');
@@ -110,7 +110,7 @@ export default function AtividadesGrade() {
           titulo="Grade mensal"
           subtitulo={texto('Exibe apenas conviventes com pelo menos uma presença no mês. Para registrar novas presenças, use Chamada de presença.')}
           actions={grade ? (
-            <ReportActionButton type="button" onClick={() => exportarGradeAtividadeXlsx(grade, { somenteComPresenca: true })}>
+            <ReportActionButton type="button" onClick={() => exportarGradeAtividadeXlsx(grade, { somenteComPresenca: true, atividadeNome: rotuloAtividadePorId(atividades, atividadeId, grade?.atividade?.nome, nomeProjeto) })}>
               Exportar XLSX
             </ReportActionButton>
           ) : null}
@@ -123,8 +123,8 @@ export default function AtividadesGrade() {
             className="rounded-xl border border-gray-200 px-3 py-2 text-sm"
           >
             <option value="">Selecione a atividade</option>
-            {atividades.map((item) => (
-              <option key={item.id} value={item.id}>{item.nome}</option>
+            {ordenarAtividadesPorIdentificacao(atividades, nomeProjeto).map((item) => (
+              <option key={item.id} value={item.id}>{rotuloAtividadeIdentificacao(item, nomeProjeto)}</option>
             ))}
           </select>
           <input

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   adaptarTextoPessoa,
+  abasOcultasProntuario,
   menuOcultoNoProjeto,
   projetoEhCaeFPauliceia,
   projetoEhCaeFRivoli,
@@ -11,6 +12,8 @@ import {
   projetoEhCdiArteDeViver,
   projetoEhCedesp,
   projetoEhCriarETocar,
+  projetoOcultaCofreSenhas,
+  projetoOcultaSisa,
   projetoUsaPerfilCedesp,
   projetoEhCtaCaninde,
   projetoEhReencontroPari,
@@ -21,6 +24,7 @@ import {
   projetoTemCustomizacaoOperacional,
   projetoUsaAgendaLavanderia,
   projetoUsaFamilias,
+  secoesOcultasFichaCompleta,
   rotulosAcomodacao,
   rotulosPessoa,
   rotulosProjeto,
@@ -45,6 +49,12 @@ test('sede e projeto sem customização escondem rotina, atividades e convênio'
 
   assert.equal(menuOcultoNoProjeto('/rotina/lavanderia', 'SEDE AEB'), true);
   assert.equal(menuOcultoNoProjeto('/atividades/chamada', 'CAE I CENTRO'), true);
+  assert.equal(menuOcultoNoProjeto('/atividades/contribuintes', 'CDI - CENTRO DIA IDOSOS'), true);
+  assert.equal(menuOcultoNoProjeto('/conviventes/contribuintes', 'CDI - CENTRO DIA IDOSOS'), true);
+  assert.equal(menuOcultoNoProjeto('/conviventes/contribuintes', 'CEDESP'), true);
+  assert.equal(menuOcultoNoProjeto('/conviventes/contribuintes/pagamentos', 'CEDESP'), true);
+  assert.equal(menuOcultoNoProjeto('/conviventes/contribuintes/relatorio', 'CEDESP'), true);
+  assert.equal(menuOcultoNoProjeto('/atividades/boletim', 'CTA 18 – CANINDÉ'), true);
   assert.equal(menuOcultoNoProjeto('/rotina', 'CAE I CENTRO'), false);
   assert.equal(menuOcultoNoProjeto('/rotina/historico', 'CAE I CENTRO'), false);
   assert.equal(menuOcultoNoProjeto('/rotina/dashboard', 'CAE I CENTRO'), false);
@@ -138,6 +148,10 @@ test('CEDESP vê Rotina Diária (registro/histórico/dashboard/ajustes), sem Ati
   assert.equal(menuOcultoNoProjeto('/atividades', 'CEDESP'), true);
   assert.equal(menuOcultoNoProjeto('/convenio-sisa', 'CEDESP'), true);
   assert.equal(menuOcultoNoProjeto('/conviventes', 'CEDESP'), false);
+  assert.equal(menuOcultoNoProjeto('/conviventes/acompanhamentos', 'CEDESP'), false);
+  assert.equal(menuOcultoNoProjeto('/quartos', 'CEDESP'), false);
+  assert.equal(menuOcultoNoProjeto('/turmas', 'CEDESP'), true);
+  assert.equal(projetoSemFluxoPortaria('CEDESP'), false);
 });
 
 test('Criar & Tocar repete o vocabulário do CEDESP e mostra Atividades', () => {
@@ -149,10 +163,31 @@ test('Criar & Tocar repete o vocabulário do CEDESP e mostra Atividades', () => 
     assert.equal(menuOcultoNoProjeto('/rotina/ajustes-totais', nome), false);
     assert.equal(menuOcultoNoProjeto('/rotina/lavanderia', nome), true);
     assert.equal(menuOcultoNoProjeto('/rotina/pertences-recolhidos', nome), true);
+    assert.equal(projetoSemFluxoPortaria(nome), true);
+    assert.equal(projetoOcultaSisa(nome), true);
+    assert.equal(projetoOcultaCofreSenhas(nome), true);
+    assert.deepEqual(abasOcultasProntuario(nome), ['historico', 'social', 'pia', 'sensiveis']);
+    assert.deepEqual(secoesOcultasFichaCompleta(nome), ['escolaridade_trabalho', 'beneficios', 'trajetoria', 'judiciario']);
+    assert.equal(rotulosPessoa(nome).relatorioDescricaoDoc.includes('SISA'), false);
     assert.equal(menuOcultoNoProjeto('/atividades', nome), false);
     assert.equal(menuOcultoNoProjeto('/atividades/chamada', nome), false);
+    assert.equal(menuOcultoNoProjeto('/atividades/grade', nome), false);
+    assert.equal(menuOcultoNoProjeto('/atividades/conteudo', nome), false);
+    assert.equal(menuOcultoNoProjeto('/atividades/relatorios', nome), false);
+    assert.equal(menuOcultoNoProjeto('/atividades/pontos-brindes', nome), false);
+    assert.equal(menuOcultoNoProjeto('/atividades/conferencia-sisa', nome), true);
+    assert.equal(menuOcultoNoProjeto('/atividades/contribuintes', nome), false);
+    assert.equal(menuOcultoNoProjeto('/conviventes/contribuintes', nome), false);
+    assert.equal(menuOcultoNoProjeto('/conviventes/contribuintes/pagamentos', nome), false);
+    assert.equal(menuOcultoNoProjeto('/conviventes/contribuintes/relatorio', nome), false);
+    assert.equal(menuOcultoNoProjeto('/atividades/boletim', nome), false);
+    assert.equal(menuOcultoNoProjeto('/atividades/calendario', nome), false);
+    assert.equal(menuOcultoNoProjeto('/turmas', nome), false);
+    assert.equal(menuOcultoNoProjeto('/quartos', nome), true);
     assert.equal(menuOcultoNoProjeto('/convenio-sisa', nome), true);
     assert.equal(menuOcultoNoProjeto('/conviventes', nome), false);
+    assert.equal(menuOcultoNoProjeto('/conviventes/acompanhamentos', nome), true);
+    assert.equal(menuOcultoNoProjeto('/conviventes/acompanhamentos/suspensoes', nome), true);
     assert.equal(rotulosPessoa(nome).menu, 'Alunos');
     assert.equal(rotulosAcomodacao(nome).menu, 'Salas');
     assert.equal(rotulosAcomodacao(nome).cama, 'Mesa');
@@ -160,6 +195,14 @@ test('Criar & Tocar repete o vocabulário do CEDESP e mostra Atividades', () => 
   }
   assert.equal(projetoEhCriarETocar('CRIAR & TOCAR'), true);
   assert.equal(projetoUsaPerfilCedesp('CEI BELÉM'), false);
+  assert.equal(projetoOcultaSisa('CEDESP'), false);
+  assert.equal(projetoOcultaCofreSenhas('CEDESP'), false);
+  assert.equal(projetoOcultaCofreSenhas('CDI - CENTRO DIA IDOSOS'), false);
+  assert.deepEqual(abasOcultasProntuario('CEDESP'), []);
+  assert.deepEqual(abasOcultasProntuario('CDI - CENTRO DIA IDOSOS'), []);
+  assert.deepEqual(secoesOcultasFichaCompleta('CEDESP'), []);
+  assert.equal(projetoOcultaSisa('CDI - CENTRO DIA IDOSOS'), false);
+  assert.equal(rotulosPessoa('CEDESP').relatorioDescricaoDoc.includes('SISA'), true);
 });
 
 test('CDI volta a conviventes, esconde Salas e mostra Atividades', () => {
@@ -174,9 +217,11 @@ test('CDI volta a conviventes, esconde Salas e mostra Atividades', () => {
     assert.equal(menuOcultoNoProjeto('/rotina/pertences-recolhidos', nome), true);
     assert.equal(menuOcultoNoProjeto('/atividades', nome), false);
     assert.equal(menuOcultoNoProjeto('/atividades/chamada', nome), false);
+    assert.equal(menuOcultoNoProjeto('/atividades/conferencia-sisa', nome), false);
     assert.equal(menuOcultoNoProjeto('/convenio-sisa', nome), true);
     assert.equal(menuOcultoNoProjeto('/conviventes', nome), false);
     assert.equal(menuOcultoNoProjeto('/quartos', nome), true);
+    assert.equal(menuOcultoNoProjeto('/turmas', nome), true);
     assert.equal(rotulosPessoa(nome).menu, 'Conviventes');
     assert.equal(adaptarTextoPessoa('Selecione o Acolhido', nome), 'Selecione o Acolhido');
   }

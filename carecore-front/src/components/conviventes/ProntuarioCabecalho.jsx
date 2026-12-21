@@ -13,7 +13,10 @@ export default function ProntuarioCabecalho({
   excluirConviventeSemVinculos,
   setTelaAtual,
   trocarAbaComSalvamento,
+  abasOcultas = [],
+  ocultarCofre = false,
 }) {
+  const abaVisivel = (aba) => !abasOcultas.includes(aba);
   const podeImprimir = Boolean(editandoId && conviventeAtual);
 
   const classeAba = (aba, classeAtiva, classeInativa) => (
@@ -76,9 +79,13 @@ export default function ProntuarioCabecalho({
 
       <div className="flex border-b bg-slate-50 overflow-x-auto px-2">
         <button type="button" disabled={salvandoProntuario} onClick={() => trocarAbaComSalvamento('pessoais')} className={classeAba('pessoais', 'border-brand text-brand bg-white', 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/70')}>Pessoais e status</button>
-        <button type="button" disabled={salvandoProntuario} onClick={() => trocarAbaComSalvamento('historico')} className={classeAba('historico', 'border-brand text-brand bg-white', 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/70')}>Histórico</button>
-        <button type="button" disabled={salvandoProntuario} onClick={() => trocarAbaComSalvamento('social')} className={classeAba('social', 'border-brand text-brand bg-white', 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/70')}>Assistência social</button>
-        {(podeGerenciarPiaConvivente || somenteLeitura) && (
+        {abaVisivel('historico') && (
+          <button type="button" disabled={salvandoProntuario} onClick={() => trocarAbaComSalvamento('historico')} className={classeAba('historico', 'border-brand text-brand bg-white', 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/70')}>Histórico</button>
+        )}
+        {abaVisivel('social') && (
+          <button type="button" disabled={salvandoProntuario} onClick={() => trocarAbaComSalvamento('social')} className={classeAba('social', 'border-brand text-brand bg-white', 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/70')}>Assistência social</button>
+        )}
+        {abaVisivel('pia') && (podeGerenciarPiaConvivente || somenteLeitura) && (
           <button type="button" disabled={salvandoProntuario} onClick={() => trocarAbaComSalvamento('pia')} className={classeAba('pia', 'border-indigo-500 text-indigo-600 bg-indigo-50/50', 'border-transparent text-slate-500 hover:text-indigo-600 hover:bg-indigo-50/30')}>PIA</button>
         )}
         <button type="button" disabled={salvandoProntuario} onClick={() => trocarAbaComSalvamento('fluxo')} className={classeAba('fluxo', 'border-emerald-500 text-emerald-600 bg-white', 'border-transparent text-slate-500 hover:text-slate-700')}>Fluxo Diário</button>
@@ -86,11 +93,13 @@ export default function ProntuarioCabecalho({
         {perfilUsuario !== 'Orientador' && (
           <>
             <button type="button" disabled={salvandoProntuario} onClick={() => trocarAbaComSalvamento('saude')} className={classeAba('saude', 'border-brand text-brand bg-white', 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/70')}>Saúde</button>
-            <button type="button" disabled={salvandoProntuario} onClick={() => trocarAbaComSalvamento('sensiveis')} className={classeAba('sensiveis', 'border-red-500 text-red-600 bg-red-50/50', 'border-transparent text-slate-500 hover:text-red-500 hover:bg-red-50/30')}>Dados sensíveis</button>
+            {abaVisivel('sensiveis') && (
+              <button type="button" disabled={salvandoProntuario} onClick={() => trocarAbaComSalvamento('sensiveis')} className={classeAba('sensiveis', 'border-red-500 text-red-600 bg-red-50/50', 'border-transparent text-slate-500 hover:text-red-500 hover:bg-red-50/30')}>Dados sensíveis</button>
+            )}
           </>
         )}
 
-        <button type="button" disabled={salvandoProntuario} onClick={() => trocarAbaComSalvamento('documentos')} className={classeAba('documentos', 'border-blue-500 text-blue-600 bg-blue-50/50', 'border-transparent text-slate-500 hover:text-blue-600 hover:bg-blue-50/30')}>Anexos, GED e Cofre</button>
+        <button type="button" disabled={salvandoProntuario} onClick={() => trocarAbaComSalvamento('documentos')} className={classeAba('documentos', 'border-blue-500 text-blue-600 bg-blue-50/50', 'border-transparent text-slate-500 hover:text-blue-600 hover:bg-blue-50/30')}>{ocultarCofre ? 'Anexos e GED' : 'Anexos, GED e Cofre'}</button>
       </div>
     </>
   );

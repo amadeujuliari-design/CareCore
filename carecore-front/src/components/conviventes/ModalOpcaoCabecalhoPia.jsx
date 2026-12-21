@@ -17,6 +17,7 @@ export default function ModalOpcaoCabecalhoPia({
   descricaoFiltros = '',
   carregando = false,
   progresso = null,
+  ocultarSisa = false,
 }) {
   const [modoSelecionado, setModoSelecionado] = useState(() => carregarModoCabecalhoPiaEvolucao());
 
@@ -98,7 +99,11 @@ export default function ModalOpcaoCabecalhoPia({
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold text-slate-800">{modo.label}</span>
-                    <span className="mt-0.5 block text-xs font-medium text-slate-500">{modo.descricao}</span>
+                    <span className="mt-0.5 block text-xs font-medium text-slate-500">
+                      {ocultarSisa && modo.id === 'resumido'
+                        ? 'Identificação enxuta (prontuário, status e técnico) e histórico narrativo do PIA.'
+                        : modo.descricao}
+                    </span>
                   </span>
                 </label>
               );

@@ -12,7 +12,7 @@ import {
   registrarPresencaAtividade,
   atualizarStatusOcorrenciaAtividade,
 } from './services/atividadesService';
-import { mesReferenciaAtual, usuarioSomenteLeituraAtividades } from './config/atividadesConfig';
+import { mesReferenciaAtual, ordenarAtividadesPorIdentificacao, rotuloAtividadeIdentificacao, rotuloAtividadePorId, usuarioSomenteLeituraAtividades } from './config/atividadesConfig';
 import { encontrarConviventePorCodigo } from './utils/conviventeIdentificacaoUtils';
 import { registroAindaPodeSerDesfeitoRotina } from './utils/rotinaDiariaUtils';
 import { filtrarOrdenarConviventesPorBusca } from './utils/conviventeBuscaUtils';
@@ -26,7 +26,7 @@ function formatarData(valor) {
 
 export default function AtividadesChamada() {
   const { usuario } = useAuth();
-  const { texto } = useRotulosProjeto();
+  const { texto, nomeProjeto } = useRotulosProjeto();
   const somenteLeitura = usuarioSomenteLeituraAtividades(usuario);
   const [atividades, setAtividades] = useState([]);
   const [ocorrencias, setOcorrencias] = useState([]);
@@ -212,8 +212,8 @@ export default function AtividadesChamada() {
             className="rounded-xl border border-gray-200 px-3 py-2 text-sm"
           >
             <option value="">Selecione a atividade</option>
-            {atividades.map((item) => (
-              <option key={item.id} value={item.id}>{item.nome}</option>
+            {ordenarAtividadesPorIdentificacao(atividades, nomeProjeto).map((item) => (
+              <option key={item.id} value={item.id}>{rotuloAtividadeIdentificacao(item, nomeProjeto)}</option>
             ))}
           </select>
           <input
@@ -240,7 +240,7 @@ export default function AtividadesChamada() {
         {ocorrenciaSelecionada && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/10 bg-brand/5 px-4 py-3 text-sm text-gray-700">
             <span>
-              <strong>{chamada?.atividade?.nome}</strong> · sessão de {formatarData(ocorrenciaSelecionada.data_sessao)}
+              <strong>{rotuloAtividadePorId(atividades, atividadeId, chamada?.atividade?.nome, nomeProjeto)}</strong> · sessão de {formatarData(ocorrenciaSelecionada.data_sessao)}
               {' · '}
               <span className="font-semibold">{chamada?.presencas?.length || 0} presente(s)</span>
               {' · '}

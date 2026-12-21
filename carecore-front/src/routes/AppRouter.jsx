@@ -12,7 +12,7 @@ import ProtectedRoute from './ProtectedRoute';
 import { PERFIS_MODULO_ATIVIDADES, PERFIS_NFP_ENVIO_SEFAZ, PERFIS_NFP_GESTAO, PERFIS_NFP_LEITURA_CUPONS, PERFIS_ADM_COMPRAS_SEDE, PERFIL_ADM_COMPRAS_INFRAESTRUTURA, PERFIL_ADM_COMPRAS_SUPRIMENTOS, PERFIL_ADM_GLOBAL } from '../utils/rbacUtils';
 import { deveExibirManutencaoProgramada } from '../config/manutencao';
 import { useConfigOperacional } from '../hooks/useConfigOperacional';
-import { menuOcultoNoProjeto } from '../utils/projetoPari';
+import { menuOcultoNoProjeto, projetoEhCriarETocar } from '../utils/projetoPari';
 
 const Login = lazy(() => import('../Login'));
 const ManutencaoProgramada = lazy(() => import('../ManutencaoProgramada'));
@@ -53,6 +53,12 @@ const AtividadesConteudo = lazy(() => import('../AtividadesConteudo'));
 const AtividadesRelatorios = lazy(() => import('../AtividadesRelatorios'));
 const AtividadesConferenciaSisa = lazy(() => import('../AtividadesConferenciaSisa'));
 const AtividadesPontosBrindes = lazy(() => import('../AtividadesPontosBrindes'));
+const CriarContribuintes = lazy(() => import('../CriarContribuintes'));
+const CriarContribuintePagamentos = lazy(() => import('../CriarContribuintePagamentos'));
+const CriarContribuinteRelatorioPagamentos = lazy(() => import('../CriarContribuinteRelatorioPagamentos'));
+const CriarBoletim = lazy(() => import('../CriarBoletim'));
+const CriarCalendario = lazy(() => import('../CriarCalendario'));
+const CriarMapaTurmas = lazy(() => import('../CriarMapaTurmas'));
 const NfpCreditos = lazy(() => import('../NfpCreditos'));
 const NfpAgentes = lazy(() => import('../NfpAgentes'));
 const NfpDoadores = lazy(() => import('../NfpDoadores'));
@@ -87,6 +93,9 @@ function GuardaMenuDoProjeto() {
   const location = useLocation();
   const { nomeProjeto, carregando } = useConfigOperacional();
   if (carregando || !menuOcultoNoProjeto(location.pathname, nomeProjeto)) return null;
+  if (projetoEhCriarETocar(nomeProjeto) && location.pathname.startsWith('/quartos')) {
+    return <Navigate to="/turmas" replace />;
+  }
   return <Navigate to="/dashboard" replace />;
 }
 
@@ -205,6 +214,15 @@ function RotasAplicacao() {
         />
 
         <Route
+          path="/turmas"
+          element={
+            <ProtectedRoute perfis={['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global']}>
+              <CriarMapaTurmas />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
           path="/quartos"
           element={
             <ProtectedRoute perfis={['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global']}>
@@ -218,6 +236,33 @@ function RotasAplicacao() {
           element={
             <ProtectedRoute perfis={['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global']}>
               <Conviventes />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/conviventes/contribuintes"
+          element={
+            <ProtectedRoute perfis={PERFIS_MODULO_ATIVIDADES}>
+              <CriarContribuintes />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/conviventes/contribuintes/pagamentos"
+          element={
+            <ProtectedRoute perfis={PERFIS_MODULO_ATIVIDADES}>
+              <CriarContribuintePagamentos />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/conviventes/contribuintes/relatorio"
+          element={
+            <ProtectedRoute perfis={PERFIS_MODULO_ATIVIDADES}>
+              <CriarContribuinteRelatorioPagamentos />
             </ProtectedRoute>
           }
         />
@@ -367,6 +412,29 @@ function RotasAplicacao() {
           element={
             <ProtectedRoute perfis={PERFIS_MODULO_ATIVIDADES}>
               <AtividadesConferenciaSisa />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/atividades/contribuintes"
+          element={<Navigate to="/conviventes/contribuintes" replace />}
+        />
+
+        <Route
+          path="/atividades/boletim"
+          element={
+            <ProtectedRoute perfis={PERFIS_MODULO_ATIVIDADES}>
+              <CriarBoletim />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/atividades/calendario"
+          element={
+            <ProtectedRoute perfis={PERFIS_MODULO_ATIVIDADES}>
+              <CriarCalendario />
             </ProtectedRoute>
           }
         />

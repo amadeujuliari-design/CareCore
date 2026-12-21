@@ -16,6 +16,7 @@ import {
   obterUrlDireitosReservados,
 } from './direitosReservados';
 import { formatarDataBr } from './dataBrasilUtils.js';
+import { projetoOcultaSisa } from './projetoPari.js';
 
 function escaparHtml(valor) {
   return String(valor ?? '')
@@ -672,6 +673,7 @@ export function montarHtmlFormularioPia({
   modo = 'manual',
   assinaturaDigital = null,
   configOperacional = null,
+  nomeProjeto = '',
 }) {
   const modoValido = modo === 'completo' ? 'completo' : 'manual';
   const configBase = configOperacional || montarConfigOperacionalPadrao();
@@ -813,7 +815,7 @@ export function montarHtmlFormularioPia({
               <div class="campo"><span class="campo-label">Origem / Encaminhado por</span><div class="campo-valor">${campoValor(origemPrincipal, modoValido)}</div></div>
               <div class="campo"><span class="campo-label">Técnico de referência</span><div class="campo-valor">${campoValor(tecnicoNome, modoValido)}</div></div>
               <div class="campo"><span class="campo-label">Status no acolhimento</span><div class="campo-valor">${campoValor(convivente?.status, modoValido)}</div></div>
-              <div class="campo"><span class="campo-label">Nº SISA / Nº NIS</span><div class="campo-valor">${campoValor([convivente?.numero_sisa, convivente?.numero_nis].filter(Boolean).join(' / '), modoValido)}</div></div>
+              <div class="campo"><span class="campo-label">${projetoOcultaSisa(nomeProjeto || identidadeRelatorio?.relatorio_nome_exibicao) ? 'Nº NIS' : 'Nº SISA / Nº NIS'}</span><div class="campo-valor">${campoValor((projetoOcultaSisa(nomeProjeto || identidadeRelatorio?.relatorio_nome_exibicao) ? [convivente?.numero_nis] : [convivente?.numero_sisa, convivente?.numero_nis]).filter(Boolean).join(' / '), modoValido)}</div></div>
             </div>
           </div>
         `, rodapeHtml)}

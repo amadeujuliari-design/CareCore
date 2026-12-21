@@ -13,6 +13,7 @@ import { useAuth } from './context/AuthContext';
 import { projetoOcultaAcomodacoes } from './config/configOperacionalDefaults';
 import {
   adaptarTextoPessoa,
+  projetoEhCriarETocar,
   projetoEhCtaCaninde,
   projetoRotinaSoRefeicoes,
   projetoSemFluxoPortaria,
@@ -186,6 +187,7 @@ const ROTULOS_REFEICAO_EXTRA = {
   'Café da tarde': 'café da tarde',
   Jantar: 'jantar',
   'Lanche noturno': 'lanche noturno',
+  Lanche: 'lanche',
 };
 
 export default function RotinaDiaria() {
@@ -197,6 +199,7 @@ export default function RotinaDiaria() {
   const texto = (valor) => adaptarTextoPessoa(valor, nomeProjetoRotina);
   const semPortaria = projetoSemFluxoPortaria(nomeProjetoRotina);
   const rotinaSoRefeicoes = projetoRotinaSoRefeicoes(nomeProjetoRotina);
+  const rotinaSoLanche = projetoEhCriarETocar(nomeProjetoRotina);
   const projetoSiat = configOperacional?.perfil_defaults === 'siat';
   const configInteracaoPronta = carregandoConfig ? null : configOperacional;
   const opcoesInteracaoRotina = useMemo(
@@ -1546,7 +1549,9 @@ export default function RotinaDiaria() {
           eyebrow="Rotina"
           title="Controle de Fluxo Diário"
           subtitle={
-            rotinaSoRefeicoes
+            rotinaSoLanche
+              ? texto('Registro do lanche dos alunos.')
+              : rotinaSoRefeicoes
               ? 'Café da manhã, almoço, café da tarde, jantar e lanche noturno. Cada refeição fica registrada; qualquer uma no dia conta 1 presença, e mais de uma no mesmo dia não soma outra presença.'
               : semPortaria
               ? texto('Alimentação e demais interações da população acolhida.')

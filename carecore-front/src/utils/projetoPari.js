@@ -82,9 +82,9 @@ export function projetoUsaAgendaLavanderia(nome) {
   return projetoEhReencontroPari(nome) || projetoEhCtaCaninde(nome);
 }
 
-/** Pari, Anhangabaú, Cruzeiro, Centro, Pauliceia, Rivoli, Victory e República Recomeçar não bipam. O Jabaquara bipa. */
+/** Pari, Anhangabaú, Cruzeiro, Centro, Pauliceia, Rivoli, Victory, República Recomeçar e CRIAR & TOCAR não bipam. O Jabaquara bipa. */
 export function projetoSemFluxoPortaria(nome) {
-  if (projetoRotinaSoRefeicoes(nome)) return true;
+  if (projetoRotinaSoRefeicoes(nome) || projetoEhCriarETocar(nome)) return true;
   return projetoEhReencontroPari(nome) && !projetoEhJabaquara(nome);
 }
 
@@ -114,7 +114,29 @@ export function projetoEhCriarETocar(nome) {
   return texto.includes('criar') && texto.includes('tocar');
 }
 
-/** CEDESP e CRIAR & TOCAR: alunos, salas e mesas. O CDI usa conviventes. */
+/** CRIAR & TOCAR não afere informações no SISA da prefeitura. */
+export function projetoOcultaSisa(nome) {
+  return projetoEhCriarETocar(nome);
+}
+
+/** Abas da ficha que o Criar & Tocar não usa com os alunos. */
+export function abasOcultasProntuario(nome) {
+  if (!projetoEhCriarETocar(nome)) return [];
+  return ['historico', 'social', 'pia', 'sensiveis'];
+}
+
+/** Seções da ficha impressa que saem junto com as abas ocultas do Criar. */
+export function secoesOcultasFichaCompleta(nome) {
+  if (!projetoEhCriarETocar(nome)) return [];
+  return ['escolaridade_trabalho', 'beneficios', 'trajetoria', 'judiciario'];
+}
+
+/** Criar & Tocar não guarda e-mail pessoal nem senhas na ficha do aluno. */
+export function projetoOcultaCofreSenhas(nome) {
+  return projetoEhCriarETocar(nome);
+}
+
+/** CEDESP: alunos, salas e mesas. CRIAR & TOCAR: alunos; o mapa de turmas substitui Salas. O CDI usa conviventes. */
 export function projetoUsaPerfilCedesp(nome) {
   return projetoEhCedesp(nome) || projetoEhCriarETocar(nome);
 }
@@ -274,7 +296,14 @@ const ROTULOS_PESSOA_CEDESP = {
 
 /** Rótulos de pessoa (perfil CEDESP: Aluno). */
 export function rotulosPessoa(nomeProjeto) {
-  return projetoUsaPerfilCedesp(nomeProjeto) ? ROTULOS_PESSOA_CEDESP : ROTULOS_PESSOA_PADRAO;
+  const base = projetoUsaPerfilCedesp(nomeProjeto) ? ROTULOS_PESSOA_CEDESP : ROTULOS_PESSOA_PADRAO;
+  if (!projetoOcultaSisa(nomeProjeto)) return base;
+  return {
+    ...base,
+    relatorioDescricaoDoc: projetoUsaPerfilCedesp(nomeProjeto)
+      ? 'Alunos sem foto, CPF, NIS ou documentação essencial.'
+      : 'Acolhidos sem foto, CPF, NIS ou documentação essencial.',
+  };
 }
 
 /**
@@ -372,9 +401,18 @@ function caminhoCoberto(pathname, prefixos) {
   return prefixos.some((prefixo) => path === prefixo || path.startsWith(`${prefixo}/`));
 }
 
-/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro, Pauliceia, Rivoli, Victory, República Recomeçar, CEDESP, CDI - CENTRO DIA IDOSOS e CRIAR & TOCAR veem Rotina (registro, histórico, dashboard e ajustes). O CDI e o CRIAR & TOCAR veem Atividades. O CDI não vê Acomodações/Salas. O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
+/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro, Pauliceia, Rivoli, Victory, República Recomeçar, CEDESP, CDI - CENTRO DIA IDOSOS e CRIAR & TOCAR veem Rotina (registro, histórico, dashboard e ajustes). O CDI e o CRIAR & TOCAR veem Atividades. O CDI não vê Acomodações/Salas. O CRIAR & TOCAR não vê Acompanhamentos, Conferência SISA nem referências ao SISA. O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
+const MENUS_SO_CRIAR = [
+  '/conviventes/contribuintes',
+  '/atividades/contribuintes',
+  '/atividades/boletim',
+  '/atividades/calendario',
+  '/turmas',
+];
+
 export function menuOcultoNoProjeto(pathname, nomeProjeto) {
   if (!String(nomeProjeto || '').trim()) return false;
+  if (!projetoEhCriarETocar(nomeProjeto) && caminhoCoberto(pathname, MENUS_SO_CRIAR)) return true;
   if (projetoRotinaSoRefeicoes(nomeProjeto)) {
     const path = caminhoDoMenu(pathname);
     if (caminhoCoberto(path, ['/atividades', '/convenio-sisa'])) return true;
@@ -404,7 +442,10 @@ export function menuOcultoNoProjeto(pathname, nomeProjeto) {
   }
   if (projetoUsaPerfilCedesp(nomeProjeto)) {
     const path = caminhoDoMenu(pathname);
+    if (projetoEhCriarETocar(nomeProjeto) && caminhoCoberto(path, ['/atividades/conferencia-sisa'])) return true;
+    if (projetoEhCriarETocar(nomeProjeto) && caminhoCoberto(path, ['/quartos'])) return true;
     if (projetoEhCriarETocar(nomeProjeto) && caminhoCoberto(path, ['/atividades'])) return false;
+    if (projetoEhCriarETocar(nomeProjeto) && caminhoCoberto(path, ['/conviventes/acompanhamentos'])) return true;
     if (caminhoCoberto(path, ['/atividades', '/convenio-sisa'])) return true;
     if (path === '/rotina' || path.startsWith('/rotina/')) {
       return !ROTINA_VISIVEL_CEDESP.has(path);

@@ -8,6 +8,7 @@ import { useConfigOperacional } from './hooks/useConfigOperacional';
 import { salvarConfigOperacional } from './services/configOperacionalService';
 import { decodificarPayloadJwt } from './utils/jwtUtils';
 import { normalizarPerfilRbac, usuarioPodeSalvarConfigOperacionalProjeto } from './utils/rbacUtils';
+import { projetoOcultaSisa } from './utils/projetoPari';
 
 const ABAS = [
   { id: 'refeicoes', label: 'Refeições' },
@@ -82,8 +83,9 @@ function sugerirTiposPar(nome) {
 }
 
 export default function RelatoriosConfigOperacional() {
-  const { config: configRemota, carregando, erro: erroCarregamento, setConfig: setConfigGlobal } =
+  const { config: configRemota, carregando, erro: erroCarregamento, setConfig: setConfigGlobal, nomeProjeto } =
     useConfigOperacional();
+  const ocultarSisa = projetoOcultaSisa(nomeProjeto);
   const token = localStorage.getItem('@CareCore:token') || localStorage.getItem('token');
   const tokenPayload = token ? decodificarPayloadJwt(token) : null;
   const perfil = tokenPayload
@@ -591,7 +593,9 @@ export default function RelatoriosConfigOperacional() {
       </p>
 
       <div className="mt-4 grid gap-2 md:grid-cols-2">
-        {Object.entries(ROTULOS_MODULOS).map(([chave, rotulo]) => (
+        {Object.entries(ROTULOS_MODULOS)
+          .filter(([chave]) => !(ocultarSisa && chave === 'sisa'))
+          .map(([chave, rotulo]) => (
           <Toggle
             key={chave}
             label={rotulo}

@@ -528,7 +528,7 @@ export function validarCampoProntuario(nomeCampo, valor) {
   return '';
 }
 
-export function validarProntuarioAntesSalvar(formData, statusOriginal, errosValidacao = {}) {
+export function validarProntuarioAntesSalvar(formData, statusOriginal, errosValidacao = {}, opcoes = {}) {
   if (!formData.nome_completo || !formData.nome_completo.trim()) {
     return {
       valido: false,
@@ -616,7 +616,7 @@ export function validarProntuarioAntesSalvar(formData, statusOriginal, errosVali
     ['cep', 'pessoais'],
     ['telefone_celular', 'pessoais'],
     ['contato_emergencia_telefone', 'saude'],
-    ['email_pessoal', 'documentos'],
+    ...(opcoes.ocultarCofre ? [] : [['email_pessoal', 'documentos']]),
   ].forEach(([campo, aba]) => {
     const mensagem = validarCampoProntuario(campo, formData[campo]);
     if (!mensagem) return;

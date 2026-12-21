@@ -8,6 +8,7 @@ import {
   tecnicoIdEspecificoRelatorios,
 } from '../utils/relatoriosUtils';
 import { formatarCPF } from '../utils/conviventesUtils';
+import { projetoOcultaSisa } from '../utils/projetoPari';
 
 const COLUNAS_RESUMO_RELATORIOS = ['Relatório', 'Status', 'Métrica', 'Valor', 'Descrição'];
 
@@ -32,7 +33,9 @@ export function useRelatoriosTabela({
   totalNovosAcolhimentosEvolucao,
   quartos,
   itensPorPaginaTabela = 20,
+  nomeProjeto = '',
 }) {
+  const ocultarSisa = projetoOcultaSisa(nomeProjeto);
   const mapaTecnicos = useMemo(() => {
     return new Map(tecnicos.map((tecnico) => [tecnico.id, tecnico.nome]));
   }, [tecnicos]);
@@ -68,7 +71,7 @@ export function useRelatoriosTabela({
       if (!convivente.foto_url) pendencias.push('Foto');
       if (!convivente.cpf) pendencias.push('CPF');
       if (!convivente.tecnico_id) pendencias.push('Técnico');
-      if (!convivente.numero_sisa) pendencias.push('SISA');
+      if (!ocultarSisa && !convivente.numero_sisa) pendencias.push('SISA');
 
       return pendencias;
     };
@@ -237,8 +240,8 @@ export function useRelatoriosTabela({
 
     if (aba === 'documentacao') {
       const colunas = tecnicoIdEspecificoRelatorios(filtros.tecnicoId)
-        ? ['Prontuário', 'Nome', 'Status', 'N SISA', 'NIS', 'Sem foto', 'Sem CPF', 'Sem SISA']
-        : ['Prontuário', 'Nome', 'Status', 'Técnico', 'N SISA', 'NIS', 'Sem foto', 'Sem CPF', 'Sem SISA'];
+        ? ['Prontuário', 'Nome', 'Status', ...(ocultarSisa ? [] : ['N SISA']), 'NIS', 'Sem foto', 'Sem CPF', ...(ocultarSisa ? [] : ['Sem SISA'])]
+        : ['Prontuário', 'Nome', 'Status', 'Técnico', ...(ocultarSisa ? [] : ['N SISA']), 'NIS', 'Sem foto', 'Sem CPF', ...(ocultarSisa ? [] : ['Sem SISA'])];
 
       return {
         titulo: 'Pendências documentais filtradas',
@@ -248,11 +251,11 @@ export function useRelatoriosTabela({
             Prontuário: convivente.numero_institucional ? `#${convivente.numero_institucional}` : 'S/N',
             Nome: convivente.nome_social || convivente.nome_completo || '-',
             Status: convivente.status || '-',
-            'N SISA': convivente.numero_sisa || '-',
+            ...(ocultarSisa ? {} : { 'N SISA': convivente.numero_sisa || '-' }),
             NIS: convivente.numero_nis || '-',
             'Sem foto': convivente.foto_url ? 'Não' : 'Sim',
             'Sem CPF': convivente.cpf ? 'Não' : 'Sim',
-            'Sem SISA': convivente.numero_sisa ? 'Não' : 'Sim',
+            ...(ocultarSisa ? {} : { 'Sem SISA': convivente.numero_sisa ? 'Não' : 'Sim' }),
           };
 
           if (!tecnicoIdEspecificoRelatorios(filtros.tecnicoId)) {
@@ -376,7 +379,7 @@ export function useRelatoriosTabela({
         }))
       ),
     };
-  }, [aba, conviventes, conviventesFiltrados, dadosEvolucao.mediaDiaria, dadosEvolucao.pico, dadosEvolucao.tendencia, dadosEvolucao.totalAtendimentos, equipe, filtros.tecnicoId, historicoRotinaFiltrado, incluirTextoOriginalOcorrencias, leitosAcomodacoesFiltrados, mapaEquipe, mapaLeitos, mapaTecnicos, ocorrenciasFiltradas, registrosPiaFiltrados, relatoriosAtuais, resumoPendenciasTecnicasEvolucao, tecnicoPendenciasSelecionadoNome, tecnicos, totalNovosAcolhimentosEvolucao]);
+  }, [aba, conviventes, conviventesFiltrados, dadosEvolucao.mediaDiaria, dadosEvolucao.pico, dadosEvolucao.tendencia, dadosEvolucao.totalAtendimentos, equipe, filtros.tecnicoId, historicoRotinaFiltrado, incluirTextoOriginalOcorrencias, leitosAcomodacoesFiltrados, mapaEquipe, mapaLeitos, mapaTecnicos, ocorrenciasFiltradas, ocultarSisa, registrosPiaFiltrados, relatoriosAtuais, resumoPendenciasTecnicasEvolucao, tecnicoPendenciasSelecionadoNome, tecnicos, totalNovosAcolhimentosEvolucao]);
 
   const linhasResumoMetricas = relatoriosAtuais.flatMap((relatorio) =>
     (relatorio.metricas || []).map((metrica) => ({

@@ -39,7 +39,7 @@ const PERFIS_COLUNA_RELATORIO = {
 
 const PERFIL_COLUNA_DIA_PRESENCA = { largura: "2.4%", centro: true, nowrap: true };
 
-function obterPerfilColuna(nomeColuna) {
+function obterPerfilColuna(nomeColuna, perfisExtras = {}) {
   const texto = String(nomeColuna || "");
   if (/^\d{2}\/\d{2}$/.test(texto)) {
     return PERFIL_COLUNA_DIA_PRESENCA;
@@ -47,7 +47,7 @@ function obterPerfilColuna(nomeColuna) {
   if (texto === "Pres." || texto === "Aus.") {
     return { largura: "3%", centro: true, nowrap: true };
   }
-  return PERFIS_COLUNA_RELATORIO[nomeColuna] || {};
+  return perfisExtras[nomeColuna] || PERFIS_COLUNA_RELATORIO[nomeColuna] || {};
 }
 
 function slugColuna(nomeColuna) {
@@ -59,9 +59,9 @@ function slugColuna(nomeColuna) {
     .toLowerCase();
 }
 
-function montarEstilosColunas(colunas = []) {
+function montarEstilosColunas(colunas = [], perfisExtras = {}) {
   const regras = colunas.map((coluna) => {
-    const perfil = obterPerfilColuna(coluna);
+    const perfil = obterPerfilColuna(coluna, perfisExtras);
     const classe = `col-${slugColuna(coluna)}`;
     const largura = perfil.largura ? `width: ${perfil.largura};` : "";
     const minLargura = perfil.minWidth ? `min-width: ${perfil.minWidth};` : "";
@@ -104,8 +104,8 @@ function montarEstilosColunas(colunas = []) {
   return regras.join("\n");
 }
 
-function montarCabecalhoColuna(coluna) {
-  const perfil = obterPerfilColuna(coluna);
+function montarCabecalhoColuna(coluna, perfisExtras = {}) {
+  const perfil = obterPerfilColuna(coluna, perfisExtras);
   const rotulo = perfil.rotulo || coluna;
   const classe = `col-${slugColuna(coluna)}`;
   return `<th class="${classe}">${escaparHtml(rotulo)}</th>`;
@@ -116,10 +116,158 @@ function montarCelulaColuna(coluna, valor) {
   return `<td class="${classe}">${escaparHtml(valor)}</td>`;
 }
 
+function alturaEstimadaLinha(item, colunas, paisagem, perfisExtras = {}) {
+  const colunasQuebra = colunas.filter((coluna) => obterPerfilColuna(coluna, perfisExtras).wrap);
+  const colunasMedida = colunasQuebra.length ? colunasQuebra : colunas;
+  const caracteresPorLinha = paisagem ? 36 : 26;
+  const linhasTexto = Math.max(
+    1,
+    ...colunasMedida.map((coluna) => Math.ceil(String(item[coluna] || "—").length / caracteresPorLinha)),
+  );
+  return 18 + linhasTexto * 16;
+}
+
+function montarScriptCompactacao(paisagem, margemPagina) {
+  const margem = JSON.stringify(margemPagina || "10mm 8mm 12mm");
+  return `<script>
+    (function () {
+      var paisagem = ${paisagem ? "true" : "false"};
+      var margemTexto = ${margem};
+      function mmParaPx(mm) { return mm * 96 / 25.4; }
+      function lerMargens(texto) {
+        var partes = String(texto || "10mm 8mm 12mm").trim().split(/\\s+/);
+        var nums = partes.map(function (parte) { return parseFloat(parte) || 0; });
+        if (nums.length === 1) return { top: nums[0], right: nums[0], bottom: nums[0], left: nums[0] };
+        if (nums.length === 2) return { top: nums[0], right: nums[1], bottom: nums[0], left: nums[1] };
+        if (nums.length === 3) return { top: nums[0], right: nums[1], bottom: nums[2], left: nums[1] };
+        return { top: nums[0] || 10, right: nums[1] || 8, bottom: nums[2] || 12, left: nums[3] || 8 };
+      }
+      window.carecoreCompactarPaginasRelatorio = function () {
+        var tabelaPaginas = document.querySelector(".pagina-relatorio.quebra-paginas");
+        var corpoPaginas = tabelaPaginas && tabelaPaginas.querySelector(":scope > tbody");
+        if (!corpoPaginas || !corpoPaginas.children.length) return;
+        var margens = lerMargens(margemTexto);
+        var cabecalho = document.querySelector(".cabecalho-pagina");
+        var rodape = tabelaPaginas.querySelector(":scope > tfoot");
+        var alturaPagina = mmParaPx((paisagem ? 210 : 297) - margens.top - margens.bottom);
+        var alturaUtil = alturaPagina - (cabecalho ? cabecalho.offsetHeight : 0) - (rodape ? rodape.offsetHeight : 0) - 8;
+        var larguraUtil = mmParaPx((paisagem ? 297 : 210) - margens.left - margens.right);
+        if (!(alturaUtil > 120) || !(larguraUtil > 120)) return;
+        var paginasAtuais = Array.prototype.slice.call(corpoPaginas.children);
+        var primeiraCelula = paginasAtuais[0].querySelector("td");
+        var tabelaModelo = primeiraCelula && primeiraCelula.querySelector(".tabela-dados");
+        if (!primeiraCelula || !tabelaModelo) return;
+        var prefixo = Array.prototype.filter.call(primeiraCelula.children, function (no) {
+          return !(no.classList && no.classList.contains("tabela-dados"));
+        });
+        var linhas = [];
+        paginasAtuais.forEach(function (pagina) {
+          Array.prototype.forEach.call(pagina.querySelectorAll(".tabela-dados tbody tr"), function (linha) {
+            linhas.push(linha);
+          });
+        });
+        if (!linhas.length) return;
+        var medidor = document.createElement("div");
+        medidor.style.position = "absolute";
+        medidor.style.left = "-10000px";
+        medidor.style.top = "0";
+        medidor.style.width = larguraUtil + "px";
+        document.body.appendChild(medidor);
+        function abrirPagina(comPrefixo) {
+          medidor.innerHTML = "";
+          if (comPrefixo) {
+            prefixo.forEach(function (no) { medidor.appendChild(no.cloneNode(true)); });
+          }
+          var tabela = tabelaModelo.cloneNode(false);
+          var cabeca = tabelaModelo.querySelector("thead");
+          if (cabeca) tabela.appendChild(cabeca.cloneNode(true));
+          var corpo = document.createElement("tbody");
+          tabela.appendChild(corpo);
+          medidor.appendChild(tabela);
+          return corpo;
+        }
+        var htmlPaginas = [];
+        var corpo = abrirPagina(true);
+        linhas.forEach(function (linha) {
+          corpo.appendChild(linha.cloneNode(true));
+          if (corpo.children.length > 1 && medidor.getBoundingClientRect().height > alturaUtil) {
+            corpo.removeChild(corpo.lastChild);
+            htmlPaginas.push(medidor.innerHTML);
+            corpo = abrirPagina(false);
+            corpo.appendChild(linha.cloneNode(true));
+          }
+        });
+        htmlPaginas.push(medidor.innerHTML);
+        medidor.remove();
+        corpoPaginas.innerHTML = htmlPaginas.map(function (html) {
+          return "<tr><td>" + html + "</td></tr>";
+        }).join("");
+        var estiloFolha = document.getElementById("carecore-folha-altura");
+        if (!estiloFolha) {
+          estiloFolha = document.createElement("style");
+          estiloFolha.id = "carecore-folha-altura";
+          estiloFolha.media = "screen";
+          document.head.appendChild(estiloFolha);
+        }
+        estiloFolha.textContent = ".pagina-relatorio.quebra-paginas > tbody > tr > td { min-height: " + Math.round(alturaUtil) + "px; }";
+      };
+      window.carecoreCompactarPaginasRelatorio();
+    })();
+  </script>`;
+}
+
+function montarPaginasTabela({
+  dados,
+  colunas,
+  orientacao,
+  metricasHtml,
+  conteudoExtraHtml,
+  montarTabelaHtml,
+  perfisColunas = {},
+}) {
+  const paisagem = orientacao === "landscape";
+  const alturaUtil = paisagem ? 560 : 820;
+  const alturaTabela = 34;
+  const paginas = [];
+  let indice = 0;
+  let primeira = true;
+
+  while (indice < dados.length) {
+    const fatia = [];
+    let usado = alturaTabela + (primeira && metricasHtml ? 170 : 0) + (primeira && conteudoExtraHtml ? 40 : 0);
+
+    while (indice < dados.length) {
+      const altura = alturaEstimadaLinha(dados[indice], colunas, paisagem, perfisColunas);
+      if (fatia.length && usado + altura > alturaUtil) break;
+      fatia.push(dados[indice]);
+      usado += altura;
+      indice += 1;
+    }
+
+    const linhasHtml = fatia
+      .map((item) => `
+        <tr>
+          ${colunas.map((coluna) => montarCelulaColuna(coluna, item[coluna])).join("")}
+        </tr>
+      `)
+      .join("");
+
+    paginas.push(`
+      ${primeira && metricasHtml ? `<div class="metricas">${metricasHtml}</div>` : ""}
+      ${primeira ? conteudoExtraHtml || "" : ""}
+      ${montarTabelaHtml(linhasHtml)}
+    `);
+    primeira = false;
+  }
+
+  return paginas;
+}
+
 export function abrirPreviewHtml({
   titulo = "Relatório",
   html = "",
   orientacaoInicial = "portrait",
+  montarHtml = null,
 }) {
   const previewExistente = document.getElementById("carecore-relatorio-preview");
   if (previewExistente) {
@@ -167,7 +315,6 @@ export function abrirPreviewHtml({
   grupoOrientacao.textContent = "Orientação";
 
   const seletorOrientacao = document.createElement("select");
-  seletorOrientacao.value = orientacaoInicial === "landscape" ? "landscape" : "portrait";
   seletorOrientacao.style.border = "1px solid #d1d5db";
   seletorOrientacao.style.borderRadius = "10px";
   seletorOrientacao.style.padding = "8px 10px";
@@ -177,6 +324,7 @@ export function abrirPreviewHtml({
     <option value="portrait">Retrato</option>
     <option value="landscape">Paisagem</option>
   `;
+  seletorOrientacao.value = orientacaoInicial === "landscape" ? "landscape" : "portrait";
   grupoOrientacao.appendChild(seletorOrientacao);
 
   const botaoVoltar = document.createElement("button");
@@ -229,11 +377,38 @@ export function abrirPreviewHtml({
     `;
   };
 
-  iframe.addEventListener("load", aplicarOrientacaoImpressao);
-  seletorOrientacao.onchange = aplicarOrientacaoImpressao;
+  const compactarPaginasPreview = () => {
+    const janela = iframe.contentWindow;
+    const documento = iframe.contentDocument;
+    if (!janela || !documento || typeof janela.carecoreCompactarPaginasRelatorio !== "function") return;
+    const imagens = Array.from(documento.images || []);
+    const pendentes = imagens.filter((imagem) => !imagem.complete);
+    if (!pendentes.length) {
+      janela.carecoreCompactarPaginasRelatorio();
+      return;
+    }
+    Promise.all(pendentes.map((imagem) => new Promise((resolve) => {
+      imagem.addEventListener("load", resolve, { once: true });
+      imagem.addEventListener("error", resolve, { once: true });
+    }))).then(() => janela.carecoreCompactarPaginasRelatorio());
+  };
+
+  iframe.addEventListener("load", () => {
+    aplicarOrientacaoImpressao();
+    compactarPaginasPreview();
+  });
+  seletorOrientacao.onchange = () => {
+    const orientacao = seletorOrientacao.value === "landscape" ? "landscape" : "portrait";
+    if (typeof montarHtml === "function") {
+      iframe.srcdoc = montarHtml(orientacao);
+      return;
+    }
+    aplicarOrientacaoImpressao();
+  };
 
   botaoImprimir.onclick = () => {
     aplicarOrientacaoImpressao();
+    iframe.contentWindow?.carecoreCompactarPaginasRelatorio?.();
     iframe.contentWindow?.focus();
     iframe.contentWindow?.print();
   };
@@ -256,6 +431,7 @@ export function imprimirRelatorio({
   paginasHtml = null,
   margemPagina = "",
   fonteTabela = "",
+  perfisColunas = null,
 }) {
   const dataAtual = new Date().toLocaleString("pt-BR");
   const tituloSeguro = escaparHtml(titulo);
@@ -272,12 +448,14 @@ export function imprimirRelatorio({
   ].filter(Boolean);
   const paginasSeparadas = Array.isArray(paginasHtml) && paginasHtml.length > 0;
   const orientacaoInicial = orientacao || (colunas.length > 6 ? "landscape" : "portrait");
+  const perfisExtras = perfisColunas && typeof perfisColunas === "object" ? perfisColunas : {};
   const tabelaLarga = colunas.length >= 8;
+  const layoutFixo = tabelaLarga || colunas.some((coluna) => obterPerfilColuna(coluna, perfisExtras).largura);
   const fonteCabecalho = fonteTabela || (tabelaLarga ? "8px" : "10px");
   const fonteDados = fonteTabela || (tabelaLarga ? "8.5px" : "12px");
-  const estilosColunas = montarEstilosColunas(colunas);
+  const estilosColunas = montarEstilosColunas(colunas, perfisExtras);
 
-  const tabelaCabecalho = colunas.map(montarCabecalhoColuna).join("");
+  const tabelaCabecalho = colunas.map((coluna) => montarCabecalhoColuna(coluna, perfisExtras)).join("");
 
   const tabelaLinhas = dados
     .map((item) => {
@@ -289,7 +467,7 @@ export function imprimirRelatorio({
     })
     .join("");
 
-  const tabelaHtml = colunas.length
+  const montarTabelaHtml = (linhasHtml) => (colunas.length
     ? `
                 <table class="tabela-dados">
                   <thead>
@@ -299,11 +477,13 @@ export function imprimirRelatorio({
                   </thead>
 
                   <tbody>
-                    ${tabelaLinhas}
+                    ${linhasHtml}
                   </tbody>
                 </table>
               `
-    : "";
+    : "");
+
+  const tabelaHtml = montarTabelaHtml(tabelaLinhas);
 
   const metricasHtml = metricas
     .map(
@@ -317,6 +497,7 @@ export function imprimirRelatorio({
     )
     .join("");
 
+
   const rodapeHtml = rodapeItens.length
     ? rodapeItens.map((item) => `<div>${escaparHtml(item)}</div>`).join("")
     : `<div>Relatório gerado pelo CareCore+</div>`;
@@ -328,14 +509,30 @@ export function imprimirRelatorio({
     </div>
   `;
 
-  const html = `
+  const montarHtmlRelatorio = (orientacaoAtual) => {
+    const paisagem = orientacaoAtual === "landscape";
+    const paginasAutomaticas = !paginasSeparadas && dados.length
+      ? montarPaginasTabela({
+        dados,
+        colunas,
+      orientacao: orientacaoAtual,
+      metricasHtml,
+      conteudoExtraHtml,
+      montarTabelaHtml,
+      perfisColunas: perfisExtras,
+    })
+      : null;
+    const paginasImpressao = paginasSeparadas ? paginasHtml : paginasAutomaticas;
+    const imprimirEmPaginas = Array.isArray(paginasImpressao) && paginasImpressao.length > 0;
+
+    return `
     <html>
       <head>
         <title>${tituloSeguro}</title>
 
         <style>
           @page {
-            size: A4 ${orientacaoInicial === "landscape" ? "landscape" : "portrait"};
+            size: A4 ${paisagem ? "landscape" : "portrait"};
             margin: ${margemPagina || "10mm 8mm 12mm"};
           }
 
@@ -387,8 +584,10 @@ export function imprimirRelatorio({
           }
 
           .logo-relatorio {
-            width: 170px;
-            max-height: 56px;
+            width: auto;
+            height: auto;
+            max-width: 220px;
+            max-height: 88px;
             object-fit: contain;
           }
 
@@ -459,7 +658,7 @@ export function imprimirRelatorio({
           .tabela-dados {
             width: 100%;
             border-collapse: collapse;
-            table-layout: ${tabelaLarga ? "fixed" : "auto"};
+            table-layout: ${layoutFixo ? "fixed" : "auto"};
           }
 
           ${estilosColunas}
@@ -517,6 +716,27 @@ export function imprimirRelatorio({
             height: 10px;
           }
 
+          @media screen {
+            body {
+              background: #e5e7eb;
+              padding: 16px 0 24px;
+            }
+
+            .pagina-relatorio.quebra-paginas {
+              width: min(100%, ${paisagem ? "297mm" : "210mm"});
+              margin: 0 auto;
+            }
+
+            .pagina-relatorio.quebra-paginas > tbody > tr > td {
+              display: block;
+              background: #ffffff;
+              min-height: ${paisagem ? "170mm" : "250mm"};
+              margin: 0 auto 16px;
+              padding: 10mm 8mm 12mm;
+              box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+            }
+          }
+
           @media print {
             .metricas {
               grid-template-columns: repeat(4, 1fr);
@@ -541,7 +761,7 @@ export function imprimirRelatorio({
       </head>
 
       <body>
-        <table class="pagina-relatorio${paginasSeparadas ? " quebra-paginas" : ""}">
+        <table class="pagina-relatorio${imprimirEmPaginas ? " quebra-paginas" : ""}">
           <thead class="cabecalho-pagina">
             <tr>
               <th>
@@ -580,8 +800,8 @@ export function imprimirRelatorio({
 
           <tbody>
             ${
-              paginasSeparadas
-                ? paginasHtml.map((pagina) => `<tr><td>${pagina}</td></tr>`).join("")
+              imprimirEmPaginas
+                ? paginasImpressao.map((pagina) => `<tr><td>${pagina}</td></tr>`).join("")
                 : `
             <tr>
               <td>
@@ -599,13 +819,16 @@ export function imprimirRelatorio({
             }
           </tbody>
         </table>
+        ${imprimirEmPaginas && !paginasSeparadas ? montarScriptCompactacao(paisagem, margemPagina) : ""}
       </body>
     </html>
   `;
+  };
 
   abrirPreviewHtml({
     titulo,
-    html,
+    html: montarHtmlRelatorio(orientacaoInicial),
     orientacaoInicial,
+    montarHtml: montarHtmlRelatorio,
   });
 }

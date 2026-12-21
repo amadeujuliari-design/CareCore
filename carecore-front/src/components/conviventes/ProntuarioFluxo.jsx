@@ -1,5 +1,9 @@
+import { useMemo } from 'react';
 import ProntuarioFiltrosLista from './ProntuarioFiltrosLista';
+import { useConfigOperacional } from '../../hooks/useConfigOperacional';
 import { TIPOS_REGISTRO_FLUXO_PRONTUARIO } from '../../utils/prontuarioHistoricoFluxoUtils';
+import { listarFiltroInteracaoDoProjeto } from '../../utils/rotinaHistoricoUtils';
+import { projetoEhCriarETocar } from '../../utils/projetoPari';
 
 export default function ProntuarioFluxo({
   editandoId,
@@ -13,6 +17,11 @@ export default function ProntuarioFluxo({
   fluxoTemMais,
   carregandoMaisFluxo,
 }) {
+  const { config: configOperacional, nomeProjeto, carregando: carregandoConfig } = useConfigOperacional();
+  const tiposRegistroFluxo = useMemo(
+    () => listarFiltroInteracaoDoProjeto(configOperacional, nomeProjeto, { carregando: carregandoConfig }),
+    [carregandoConfig, configOperacional, nomeProjeto],
+  );
   const classeBadgeTipo = (tipo) => {
     if (tipo === 'Entrada') {
       return 'bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -50,7 +59,9 @@ export default function ProntuarioFluxo({
       <section className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
         <h2 className="text-base font-black text-emerald-950">Fluxo Diário</h2>
         <p className="mt-1 text-xs font-semibold text-emerald-700">
-          Movimentações operacionais do convivente: entradas, saídas, alimentação, lavanderia, pertences recolhidos e demais rotinas do dia.
+          {projetoEhCriarETocar(nomeProjeto)
+            ? 'Registros do lanche do aluno.'
+            : 'Movimentações operacionais do convivente: entradas, saídas, alimentação, lavanderia, pertences recolhidos e demais rotinas do dia.'}
         </p>
         <p className="mt-2 text-[11px] font-semibold text-emerald-800">
           Por padrão, exibimos os últimos 7 dias. Amplie o período nos filtros quando precisar.
@@ -78,7 +89,7 @@ export default function ProntuarioFluxo({
               onChange={(e) => setFiltrosFluxo((prev) => ({ ...prev, tipoRegistro: e.target.value }))}
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none"
             >
-              {TIPOS_REGISTRO_FLUXO_PRONTUARIO.map((tipo) => (
+              {(nomeProjeto ? tiposRegistroFluxo : TIPOS_REGISTRO_FLUXO_PRONTUARIO).map((tipo) => (
                 <option key={tipo.valor || 'todos'} value={tipo.valor}>{tipo.label}</option>
               ))}
             </select>

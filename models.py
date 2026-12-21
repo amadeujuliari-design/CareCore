@@ -2666,6 +2666,120 @@ class DocumentoAssinaturaDB(Base):
     cancelado_em = Column(DateTime, nullable=True)
 
 
+class AtividadeMatriculaDB(Base):
+    __tablename__ = "atividade_matriculas"
+    __table_args__ = (
+        UniqueConstraint("atividade_id", "convivente_id", name="uq_atividade_matricula_aluno"),
+        Index("ix_atividade_matriculas_instituicao", "instituicao_id"),
+        Index("ix_atividade_matriculas_convivente", "convivente_id"),
+    )
+
+    id = Column(String, primary_key=True, default=get_uuid)
+    instituicao_id = Column(String, ForeignKey("instituicoes.id"), nullable=False)
+    atividade_id = Column(String, ForeignKey("atividades.id"), nullable=False)
+    convivente_id = Column(String, ForeignKey("conviventes.id"), nullable=False)
+    ativo = Column(Boolean, default=True, nullable=False)
+    criado_em = Column(DateTime, default=agora_operacional_naive)
+
+
+class ContribuinteDB(Base):
+    __tablename__ = "contribuintes"
+    __table_args__ = (
+        Index("ix_contribuintes_instituicao", "instituicao_id"),
+        Index("ix_contribuintes_instituicao_ativo", "instituicao_id", "ativo"),
+    )
+
+    id = Column(String, primary_key=True, default=get_uuid)
+    instituicao_id = Column(String, ForeignKey("instituicoes.id"), nullable=False)
+    nome = Column(String, nullable=False)
+    cpf = Column(String, nullable=True)
+    telefone = Column(String, nullable=True)
+    status = Column(String, nullable=False, default="cadastrado")
+    meio_pagamento = Column(String, nullable=True)
+    dia_vencimento = Column(Integer, nullable=True)
+    valor_mensal = Column(Float, nullable=True)
+    bolsa = Column(Boolean, default=False, nullable=False)
+    apadrinhamento = Column(Boolean, default=False, nullable=False)
+    origem = Column(String, nullable=False, default="2026")
+    observacao = Column(Text, nullable=True)
+    ativo = Column(Boolean, default=True, nullable=False)
+    criado_em = Column(DateTime, default=agora_operacional_naive)
+    atualizado_em = Column(DateTime, default=agora_operacional_naive)
+
+
+class ContribuinteAlunoDB(Base):
+    __tablename__ = "contribuinte_alunos"
+    __table_args__ = (
+        UniqueConstraint("contribuinte_id", "convivente_id", "papel", name="uq_contribuinte_aluno_papel"),
+        Index("ix_contribuinte_alunos_convivente", "convivente_id"),
+    )
+
+    id = Column(String, primary_key=True, default=get_uuid)
+    instituicao_id = Column(String, ForeignKey("instituicoes.id"), nullable=False)
+    contribuinte_id = Column(String, ForeignKey("contribuintes.id"), nullable=False)
+    convivente_id = Column(String, ForeignKey("conviventes.id"), nullable=False)
+    papel = Column(String, nullable=False, default="responsavel")
+    criado_em = Column(DateTime, default=agora_operacional_naive)
+
+
+class ContribuicaoLancamentoDB(Base):
+    __tablename__ = "contribuicao_lancamentos"
+    __table_args__ = (
+        UniqueConstraint("contribuinte_id", "competencia", name="uq_contribuicao_competencia"),
+        Index("ix_contribuicao_lancamentos_instituicao", "instituicao_id"),
+    )
+
+    id = Column(String, primary_key=True, default=get_uuid)
+    instituicao_id = Column(String, ForeignKey("instituicoes.id"), nullable=False)
+    contribuinte_id = Column(String, ForeignKey("contribuintes.id"), nullable=False)
+    competencia = Column(String, nullable=False)
+    valor = Column(Float, nullable=True)
+    pago = Column(Boolean, default=False, nullable=False)
+    meio_pagamento = Column(String, nullable=True)
+    observacao = Column(Text, nullable=True)
+    criado_em = Column(DateTime, default=agora_operacional_naive)
+
+
+class AtividadeNotaDB(Base):
+    __tablename__ = "atividade_notas"
+    __table_args__ = (
+        Index("ix_atividade_notas_instituicao", "instituicao_id"),
+        Index("ix_atividade_notas_convivente", "convivente_id"),
+        UniqueConstraint(
+            "convivente_id",
+            "periodo",
+            "componente",
+            name="uq_atividade_nota_periodo_componente",
+        ),
+    )
+
+    id = Column(String, primary_key=True, default=get_uuid)
+    instituicao_id = Column(String, ForeignKey("instituicoes.id"), nullable=False)
+    convivente_id = Column(String, ForeignKey("conviventes.id"), nullable=False)
+    atividade_id = Column(String, ForeignKey("atividades.id"), nullable=True)
+    periodo = Column(String, nullable=False)
+    componente = Column(String, nullable=False)
+    turma_rotulo = Column(String, nullable=True)
+    nota = Column(Float, nullable=True)
+    criado_em = Column(DateTime, default=agora_operacional_naive)
+    atualizado_em = Column(DateTime, default=agora_operacional_naive)
+
+
+class ProjetoCalendarioEventoDB(Base):
+    __tablename__ = "projeto_calendario_eventos"
+    __table_args__ = (
+        Index("ix_projeto_calendario_instituicao_data", "instituicao_id", "data"),
+    )
+
+    id = Column(String, primary_key=True, default=get_uuid)
+    instituicao_id = Column(String, ForeignKey("instituicoes.id"), nullable=False)
+    data = Column(Date, nullable=False)
+    titulo = Column(String, nullable=False)
+    cor = Column(String, nullable=True)
+    origem = Column(String, nullable=True)
+    criado_em = Column(DateTime, default=agora_operacional_naive)
+
+
 class DocumentoAssinaturaEventoDB(Base):
     __tablename__ = "documentos_assinatura_eventos"
     __table_args__ = (Index("ix_doc_assinatura_evento_doc", "documento_id"),)

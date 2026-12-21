@@ -1,7 +1,61 @@
 /** Dados normalizados da carteirinha — compartilhado entre preview e impressão. */
 import { avaliarCarteirinhaConvivente } from './carteirinhaValidadeUtils.js';
 import { formatarDataBr } from './dataBrasilUtils.js';
-import { rotulosAcomodacao } from './projetoPari.js';
+import { projetoEhCriarETocar, projetoOcultaSisa, rotulosAcomodacao } from './projetoPari.js';
+const CRIAR_ENDERECO = 'Estrada de Itapecerica, 7453 – Capão Redondo – São Paulo/SP';
+const CRIAR_TELEFONE = '(11) 93280-2585';
+const CRIAR_SITE = 'aeb-brasil.org.br';
+
+function somenteDigitos(valor) {
+  return String(valor || '').replace(/\D/g, '');
+}
+
+function formatarCpfCarteirinha(valor) {
+  const digitos = somenteDigitos(valor).slice(0, 11);
+  return digitos
+    .replace(/^(\d{3})(\d)/, '$1.$2')
+    .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1-$2');
+}
+
+function formatarTelefoneCarteirinha(valor) {
+  const digitos = somenteDigitos(valor).slice(0, 11);
+  if (digitos.length <= 10) {
+    return digitos.replace(/^(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2');
+  }
+  return digitos.replace(/^(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2');
+}
+
+export function linhasTurmaCarteirinha(convivente) {
+  const bruto = convivente?.turmas_carteirinha ?? convivente?.turmas ?? [];
+  const lista = Array.isArray(bruto)
+    ? bruto
+    : String(bruto || '')
+      .split(/\n|;/)
+      .map((item) => item.trim());
+  return lista
+    .map((item) => String(item || '').trim())
+    .filter(Boolean)
+    .slice(0, 4);
+}
+
+export function contatoCarteirinhaCriar(identidadeRelatorio = null) {
+  const siteBruto = String(identidadeRelatorio?.relatorio_site || CRIAR_SITE)
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/$/, '');
+  const telefone = identidadeRelatorio?.relatorio_telefone
+    ? formatarTelefoneCarteirinha(identidadeRelatorio.relatorio_telefone)
+    : CRIAR_TELEFONE;
+  const enderecoRelatorio = String(identidadeRelatorio?.relatorio_rodape_linha1 || '').trim();
+  return {
+    endereco: enderecoRelatorio || CRIAR_ENDERECO,
+    enderecoLinhas: enderecoRelatorio && !enderecoRelatorio.includes('Estrada de Itapecerica')
+      ? [enderecoRelatorio]
+      : ['Estrada de Itapecerica, 7453 – Capão Redondo', 'São Paulo/SP · CEP 05858-003'],
+    telefone,
+    site: siteBruto || CRIAR_SITE,
+  };
+}
 
 /** Casa Porto não usa acomodação na carteirinha. */
 export function carteirinhaOcultaAcomodacao(nomeProjeto) {
@@ -69,6 +123,7 @@ export function resolverDadosCarteirinha(
     preferencial: carteirinhaStatus.preferencial,
     rotuloProvisoria: carteirinhaStatus.provisoria ? 'PROVISÓRIA' : null,
     rotuloPreferencial: carteirinhaStatus.preferencial ? 'PREFERENCIAL' : null,
+    turmas: linhasTurmaCarteirinha(convivente),
   };
 }
 
@@ -111,8 +166,19 @@ export function gerarHtmlCarteirinhaUnitaria(
     logoProjetoDataUrl = '',
     logoCarecoreDataUrl = '',
     nomeProjeto = 'Projeto',
+    identidadeRelatorio = null,
   } = {},
 ) {
+  if (projetoEhCriarETocar(nomeProjeto)) {
+    return gerarHtmlCarteirinhaCriar(dados, {
+      fotoDataUrl,
+      qrSvgHtml,
+      barcodeSvgHtml,
+      logoProjetoDataUrl,
+      identidadeRelatorio,
+    });
+  }
+
   const d = dados;
   const cabecalhoCor = d.provisoria ? '#ea580c' : (d.preferencial ? '#d97706' : '#0ea5e9');
   const boxAcom = d.provisoria
@@ -349,7 +415,7 @@ export function gerarHtmlCarteirinhaUnitaria(
       ${seloHtml}
       <div class="grid">
         <div><b>PRONT:</b> #${escaparHtml(d.prontuario)}</div>
-        <div><b>SISA:</b> ${escaparHtml(d.sisa)}</div>
+        ${projetoOcultaSisa(nomeProjeto) ? '' : `<div><b>SISA:</b> ${escaparHtml(d.sisa)}</div>`}
         <div class="full"><b>CPF:</b> ${escaparHtml(d.cpf)}</div>
         <div class="full"><b>ENTRADA:</b> ${escaparHtml(d.entrada)}</div>
         <div class="full"><b>TÉCNICO:</b> ${escaparHtml(d.tecnico)}</div>
@@ -366,6 +432,183 @@ export function gerarHtmlCarteirinhaUnitaria(
         ${barcodeSvgHtml ? `<div style="display:flex;justify-content:center;line-height:0;">${barcodeSvgHtml}</div>` : ''}
         <div class="num">${escaparHtml(d.codigoBarrasValor)}</div>
       </div>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+function gerarHtmlCarteirinhaCriar(
+  dados,
+  {
+    fotoDataUrl = '',
+    qrSvgHtml = '',
+    barcodeSvgHtml = '',
+    logoProjetoDataUrl = '',
+    identidadeRelatorio = null,
+  } = {},
+) {
+  const d = dados;
+  const contato = contatoCarteirinhaCriar(identidadeRelatorio);
+  const turmas = Array.isArray(d.turmas) ? d.turmas : [];
+  const cpf = d.cpf && d.cpf !== 'Não inf.' ? formatarCpfCarteirinha(d.cpf) : 'Não informado';
+  const seloHtml = [
+    d.rotuloProvisoria ? `<div class="selo">${escaparHtml(d.rotuloProvisoria)}</div>` : '',
+    d.rotuloPreferencial ? `<div class="selo">${escaparHtml(d.rotuloPreferencial)}</div>` : '',
+  ].filter(Boolean).join('');
+  const fotoBloco = fotoDataUrl
+    ? `<img src="${fotoDataUrl}" alt="" />`
+    : '<span class="foto-vazia">○</span>';
+  const qrBloco = qrSvgHtml
+    || `<img src="https://api.qrserver.com/v1/create-qr-code/?size=52x52&data=${encodeURIComponent(d.qrValue)}" width="52" height="52" alt="QR" />`;
+  const turmasHtml = turmas.length
+    ? turmas.map((linha) => `<p>${escaparHtml(linha)}</p>`).join('')
+    : '<p class="vazio">Turmas ainda não vinculadas</p>';
+  const logoHtml = logoProjetoDataUrl
+    ? `<img src="${logoProjetoDataUrl}" alt="Criar & Tocar" />`
+    : '<span class="logo-texto">Criar & Tocar</span>';
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Carteirinha Criar & Tocar</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 70mm;
+      height: 100mm;
+      overflow: hidden;
+      background: #fff;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    @page { size: 70mm 100mm; margin: 0; }
+    .card {
+      position: relative;
+      width: 70mm;
+      height: 100mm;
+      overflow: hidden;
+      background: #fff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .site {
+      position: absolute;
+      left: 0.4mm;
+      top: 1mm;
+      bottom: 15mm;
+      width: 4.6mm;
+      color: #0b6e86;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 5.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+    }
+    .corpo {
+      height: 100%;
+      padding: 2mm 2.2mm 16.5mm 5.2mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .logo {
+      height: 16mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo img { max-height: 15.5mm; max-width: 32mm; object-fit: contain; }
+    .logo-texto { color: #db4815; font-size: 9px; font-weight: 900; text-transform: uppercase; }
+    .topo { margin-top: 1mm; display: flex; align-items: flex-start; justify-content: center; gap: 2mm; }
+    .foto {
+      width: 22mm;
+      height: 26mm;
+      background: #f3f4f6;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .foto-vazia { font-size: 22px; opacity: 0.2; }
+    .qr { display: flex; flex-direction: column; align-items: center; }
+    .qr span { font-size: 5px; color: #9ca3af; margin-top: 1px; }
+    .nome {
+      margin-top: 1.6mm;
+      padding: 0 1mm;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1.15;
+      color: #111827;
+    }
+    .selo {
+      text-align: center;
+      font-size: 6.5px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #c2410c;
+    }
+    .cpf { margin-top: 0.6mm; text-align: center; font-size: 8px; font-weight: 700; color: #1f2937; }
+    .turmas {
+      margin-top: 1.2mm;
+      min-height: 14mm;
+      padding: 0 1.5mm;
+      text-align: center;
+      font-size: 7px;
+      line-height: 1.35;
+      color: #374151;
+    }
+    .turmas .vazio { color: #9ca3af; }
+    .bar { margin-top: auto; line-height: 0; }
+    .rodape {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 15mm;
+      background: #0b6e86;
+      color: #fff;
+      text-align: center;
+      padding: 2.4mm 2.5mm 0;
+    }
+    .onda {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 2.2mm;
+      background: #db4815;
+      clip-path: ellipse(70% 100% at 50% 0%);
+    }
+    .rodape p { font-size: 5.4px; font-weight: 600; line-height: 1.25; }
+    .rodape .tel { margin-top: 0.4mm; font-size: 6.2px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="site">${escaparHtml(contato.site)}</div>
+    <div class="corpo">
+      <div class="logo">${logoHtml}</div>
+      <div class="topo">
+        <div class="foto">${fotoBloco}</div>
+        <div class="qr">${qrBloco}<span>Lanche</span></div>
+      </div>
+      <div class="nome">${escaparHtml(d.nome)}</div>
+      ${seloHtml}
+      <div class="cpf">CPF: ${escaparHtml(cpf)}</div>
+      <div class="turmas">${turmasHtml}</div>
+      <div class="bar">${barcodeSvgHtml || ''}</div>
+    </div>
+    <div class="rodape">
+      <div class="onda"></div>
+      ${contato.enderecoLinhas.map((linha) => `<p>${escaparHtml(linha)}</p>`).join('')}
+      <p class="tel">${escaparHtml(contato.telefone)}</p>
     </div>
   </div>
 </body>

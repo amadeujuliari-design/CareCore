@@ -73,6 +73,8 @@ from atividades_pontos_service import (
     montar_ranking_pontos,
 )
 from atividades_sisa_service import registrar_catalogos_de_atividade
+from criar_escola_matricula import convivente_pode_frequentar, filtrar_conviventes_da_atividade
+from criar_escola_regras import projeto_eh_criar
 from pia_assinatura_digital import validar_codigo_carteirinha_convivente
 
 
@@ -138,6 +140,11 @@ async def exigir_cadastro_atividades(
 def exigir_leitura_atividades(usuario: dict = Depends(get_usuario_logado)) -> dict:
     obter_instituicao_escopo(usuario)
     return usuario
+
+
+async def _restringe_matricula_criar(db: AsyncSession, instituicao_id: str) -> bool:
+    projeto = await db.get(InstituicaoDB, instituicao_id)
+    return projeto_eh_criar(getattr(projeto, "nome_fantasia", None))
 
 
 def convivente_elegivel_atividade(convivente: ConviventeDB | None) -> bool:
@@ -1159,7 +1166,12 @@ async def obter_chamada_atividade(
     ocorrencia = await _buscar_ocorrencia(db, ocorrencia_id, instituicao_id)
     atividade = await _buscar_atividade(db, ocorrencia.atividade_id, instituicao_id)
 
-    conviventes = await _listar_conviventes_elegiveis(db, instituicao_id)
+    conviventes = await filtrar_conviventes_da_atividade(
+        db,
+        atividade.id,
+        await _listar_conviventes_elegiveis(db, instituicao_id),
+        await _restringe_matricula_criar(db, instituicao_id),
+    )
     conviventes_map = {item.id: item for item in conviventes}
 
     presencas_db = (
@@ -1230,6 +1242,16 @@ async def registrar_presenca_atividade(
         raise HTTPException(
             status_code=400,
             detail="Convivente não elegível para presença nesta atividade.",
+        )
+    if not await convivente_pode_frequentar(
+        db,
+        atividade.id,
+        convivente.id,
+        await _restringe_matricula_criar(db, instituicao_id),
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Este aluno não está matriculado nesta turma.",
         )
 
     existente = await _obter_presenca_ativa(db, ocorrencia.id, convivente.id)
@@ -1348,7 +1370,12 @@ async def obter_grade_atividade(
         )
     ).scalars().all()
 
-    conviventes = await _listar_conviventes_elegiveis(db, instituicao_id)
+    conviventes = await filtrar_conviventes_da_atividade(
+        db,
+        atividade.id,
+        await _listar_conviventes_elegiveis(db, instituicao_id),
+        await _restringe_matricula_criar(db, instituicao_id),
+    )
     ocorrencia_ids = [item.id for item in ocorrencias]
 
     presencas_db = []

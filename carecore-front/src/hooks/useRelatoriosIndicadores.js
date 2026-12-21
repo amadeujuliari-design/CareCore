@@ -8,7 +8,7 @@ import {
   tecnicoIdEspecificoRelatorios,
 } from '../utils/relatoriosUtils';
 import { mapearResumoPeriodoHistorico } from '../utils/rotinaHistoricoUtils';
-import { rotulosAcomodacao, rotulosPessoa } from '../utils/projetoPari';
+import { projetoOcultaSisa, rotulosAcomodacao, rotulosPessoa } from '../utils/projetoPari';
 
 export function useRelatoriosIndicadores({
   aba,
@@ -33,6 +33,7 @@ export function useRelatoriosIndicadores({
 }) {
   const rotulos = rotulosAcomodacao(nomeProjeto);
   const pessoa = rotulosPessoa(nomeProjeto);
+  const ocultarSisa = projetoOcultaSisa(nomeProjeto);
   const dados = useMemo(() => {
     const totalConviventes = conviventesFiltrados.length;
     const ativos = contar(conviventesFiltrados, (c) => c.status === 'Ativo');
@@ -269,7 +270,7 @@ export function useRelatoriosIndicadores({
           metricas: [
             { label: 'Sem foto', valor: dados.semFoto },
             { label: 'Sem CPF', valor: dados.semCpf },
-            { label: 'Sem SISA', valor: dados.semSisa },
+            ...(ocultarSisa ? [] : [{ label: 'Sem SISA', valor: dados.semSisa }]),
             { label: 'Sem NIS', valor: dados.semNis },
           ],
         },
@@ -314,7 +315,7 @@ export function useRelatoriosIndicadores({
         },
       ],
     };
-  }, [dados, estoqueCadastro, pessoa, rotulos, semFluxoPortaria]);
+  }, [dados, estoqueCadastro, ocultarSisa, pessoa, rotulos, semFluxoPortaria]);
 
   const relatoriosAtuais = relatoriosPorAba[aba] || [];
 
@@ -325,7 +326,7 @@ export function useRelatoriosIndicadores({
         { label: 'Saídas qualificadas', valor: dados.saidasQualificadas, detalhe: 'Conclusão positiva do processo' },
         { label: 'Sem técnico', valor: dados.semTecnico, detalhe: 'Pendência de vínculo técnico' },
         { label: 'Centro dia / sem leito', valor: dados.semLeitoAtivo, detalhe: 'Ativos sem acomodação fixa' },
-        { label: 'Sem SISA', valor: dados.semSisa, detalhe: 'Cadastro incompleto para convênio' },
+        ...(ocultarSisa ? [] : [{ label: 'Sem SISA', valor: dados.semSisa, detalhe: 'Cadastro incompleto para convênio' }]),
       ],
       rotina: semFluxoPortaria
         ? [
@@ -361,7 +362,7 @@ export function useRelatoriosIndicadores({
       documentacao: [
         { label: 'Sem foto', valor: dados.semFoto, detalhe: 'Prontuários filtrados' },
         { label: 'Sem CPF', valor: dados.semCpf, detalhe: 'Cadastro incompleto' },
-        { label: 'Sem SISA', valor: dados.semSisa, detalhe: 'Número SISA não informado' },
+        ...(ocultarSisa ? [] : [{ label: 'Sem SISA', valor: dados.semSisa, detalhe: 'Número SISA não informado' }]),
         { label: 'Sem NIS', valor: dados.semNis, detalhe: 'Número NIS não informado' },
       ],
       equipe: [
@@ -385,7 +386,7 @@ export function useRelatoriosIndicadores({
     };
 
     return cardsPorAba[aba] || cardsPorAba.conviventes;
-  }, [aba, dados, estoqueCadastro, pessoa, rotulos, semFluxoPortaria]);
+  }, [aba, dados, estoqueCadastro, ocultarSisa, pessoa, rotulos, semFluxoPortaria]);
 
   return {
     cardsTopo,

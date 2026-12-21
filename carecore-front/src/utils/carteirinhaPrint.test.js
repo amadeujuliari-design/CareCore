@@ -59,4 +59,33 @@ describe('gerarHtmlCarteirinhaUnitaria', () => {
     assert.match(htmlProvisorio, /background: #ea580c/);
     assert.notEqual(htmlPadrao, htmlProvisorio);
   });
+
+  it('usa o modelo do Criar & Tocar só nesse projeto', () => {
+    const aluno = {
+      id: '3',
+      nome_completo: 'Aluno Teste',
+      cpf: '12345678901',
+      numero_institucional: '12',
+      turmas_carteirinha: ['Coral Juvenil - Terça-feira 10:00 às 10:50'],
+    };
+    const htmlCriar = gerarHtmlCarteirinhaUnitaria(
+      resolverDadosCarteirinha(aluno, [], [], null, 'CRIAR & TOCAR'),
+      { nomeProjeto: 'CRIAR & TOCAR' },
+    );
+    const htmlOutro = gerarHtmlCarteirinhaUnitaria(
+      resolverDadosCarteirinha(aluno, [], [], null, 'CEDESP'),
+      { nomeProjeto: 'CEDESP' },
+    );
+
+    assert.match(htmlCriar, /Carteirinha Criar & Tocar/);
+    assert.match(htmlCriar, /#0b6e86/);
+    assert.match(htmlCriar, /Coral Juvenil/);
+    assert.match(htmlCriar, /aeb-brasil.org.br/);
+    assert.match(htmlCriar, /Estrada de Itapecerica, 7453/);
+    assert.match(htmlCriar, /\(11\) 93280-2585/);
+    assert.doesNotMatch(htmlCriar, /SISA/);
+    assert.doesNotMatch(htmlCriar, /Acomodação Atual/);
+    assert.match(htmlOutro, /Identidade Institucional|Acomodação Atual/);
+    assert.doesNotMatch(htmlOutro, /Carteirinha Criar & Tocar/);
+  });
 });

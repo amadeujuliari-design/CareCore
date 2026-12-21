@@ -111,6 +111,22 @@ describe('conviventesProntuarioUtils', () => {
 
     assert.equal(validacao.valido, false);
     assert.match(validacao.mensagem, /Suspensão provisória/i);
+
+    const emailInvalido = validarProntuarioAntesSalvar(
+      { nome_completo: 'Pessoa Teste', status: 'Ativo', email_pessoal: 'email-invalido' },
+      'Ativo',
+      {},
+    );
+    assert.equal(emailInvalido.valido, false);
+    assert.equal(emailInvalido.abaComErro, 'documentos');
+
+    const emailOculto = validarProntuarioAntesSalvar(
+      { nome_completo: 'Pessoa Teste', status: 'Ativo', email_pessoal: 'email-invalido' },
+      'Ativo',
+      {},
+      { ocultarCofre: true },
+    );
+    assert.equal(emailOculto.valido, true);
   });
 
   it('prepara e ordena estruturas do PIA', () => {

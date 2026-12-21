@@ -60,6 +60,7 @@ from routers import cobrancas
 from routers import acompanhamentos
 from routers import atividades
 from routers import atividades_sisa
+from routers import criar_escola
 from routers import texto
 from routers import nfp
 from routers import compras
@@ -1030,6 +1031,7 @@ app.include_router(usuarios.router)
 app.include_router(acompanhamentos.router)
 app.include_router(atividades_sisa.router)
 app.include_router(atividades.router)
+app.include_router(criar_escola.router)
 app.include_router(texto.router)
 app.include_router(nfp.router)
 app.include_router(compras.router)

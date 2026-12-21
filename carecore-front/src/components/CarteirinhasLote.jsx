@@ -3,6 +3,8 @@ import CarteirinhaCard from './CarteirinhaCard';
 import LogImpressoesCarteirinha from './LogImpressoesCarteirinha';
 import { imprimirCarteirinhasLote } from '../utils/carteirinhaPrint';
 import { filtrarOrdenarConviventesPorBusca } from '../utils/conviventeBuscaUtils';
+import { useConfigOperacional } from '../hooks/useConfigOperacional';
+import { projetoOcultaSisa } from '../utils/projetoPari';
 
 const LAYOUTS = {
   '4': { porFolha: 4, colunas: 2, orientacao: 'portrait', escala: 1, label: '4 por folha · A4 retrato' },
@@ -17,6 +19,8 @@ export default function CarteirinhasLote({
   identidadeRelatorio = null,
   token = null,
 }) {
+  const { nomeProjeto } = useConfigOperacional();
+  const ocultarSisa = projetoOcultaSisa(nomeProjeto);
   const [layoutKey, setLayoutKey] = useState('4');
   const [selecionados, setSelecionados] = useState(() => new Set());
   const [guiasCorte, setGuiasCorte] = useState(true);
@@ -75,6 +79,7 @@ export default function CarteirinhasLote({
       escala: layout.escala,
       guiasCorte,
       identidadeRelatorio,
+      nomeProjeto,
     });
     setRecarregarLogChave((valor) => valor + 1);
   };
@@ -163,7 +168,7 @@ export default function CarteirinhasLote({
             type="text"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar convivente por nome, prontuário, SISA ou CPF..."
+            placeholder={ocultarSisa ? 'Buscar aluno por nome, prontuário ou CPF...' : 'Buscar convivente por nome, prontuário, SISA ou CPF...'}
             className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand"
           />
         </div>
@@ -193,7 +198,7 @@ export default function CarteirinhasLote({
                         {convivente.nome_social || convivente.nome_completo}
                       </span>
                       <span className="block text-[11px] font-semibold text-gray-500">
-                        Pront. #{convivente.numero_institucional || 'S/N'} · SISA {convivente.numero_sisa || 'S/N'} · {convivente.status}
+                        Pront. #{convivente.numero_institucional || 'S/N'}{ocultarSisa ? '' : ` · SISA ${convivente.numero_sisa || 'S/N'}`} · {convivente.status}
                       </span>
                     </span>
                   </label>

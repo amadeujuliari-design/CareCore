@@ -6,6 +6,7 @@ export const TIPOS_ROTINA_REFEICOES = [
   'Café da tarde',
   'Jantar',
   'Lanche noturno',
+  'Lanche',
 ];
 
 export function perfilOcultaSomatoriaAlimentacao(perfil) {

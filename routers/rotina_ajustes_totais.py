@@ -14,8 +14,9 @@ from rotina_ajustes_totais import (
     validar_data_ajuste_permitida,
 )
 from config_operacional import obter_tipos_ajuste_totais
+from config_operacional_projeto import projeto_e_criar_e_tocar
 from config_operacional_service import carregar_config_operacional_instituicao
-from models import RotinaAjusteDiarioDB
+from models import InstituicaoDB, RotinaAjusteDiarioDB
 from schemas import (
     RotinaAjusteDiarioItemResponse,
     RotinaAjusteDiarioPainelResponse,
@@ -65,6 +66,9 @@ async def obter_painel_ajustes_dia(
     instituicao_id = obter_instituicao_escopo(usuario_atual)
     config_operacional, _, _ = await carregar_config_operacional_instituicao(db, instituicao_id)
     tipos_ajuste = obter_tipos_ajuste_totais(config_operacional)
+    projeto = await db.get(InstituicaoDB, instituicao_id)
+    if projeto_e_criar_e_tocar(projeto):
+        tipos_ajuste = tuple(tipo for tipo in tipos_ajuste if tipo not in {"Entrada", "Saída"})
     tipos_ajuste_set = frozenset(tipos_ajuste)
     data_referencia = _parse_data_referencia(data)
 
@@ -108,6 +112,9 @@ async def salvar_ajustes_dia(
     instituicao_id = obter_instituicao_escopo(usuario_atual)
     config_operacional, _, _ = await carregar_config_operacional_instituicao(db, instituicao_id)
     tipos_ajuste = obter_tipos_ajuste_totais(config_operacional)
+    projeto = await db.get(InstituicaoDB, instituicao_id)
+    if projeto_e_criar_e_tocar(projeto):
+        tipos_ajuste = tuple(tipo for tipo in tipos_ajuste if tipo not in {"Entrada", "Saída"})
     tipos_ajuste_set = frozenset(tipos_ajuste)
     data_referencia = payload.data_referencia
 

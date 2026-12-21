@@ -4,6 +4,7 @@ import {
 } from './direitosReservados';
 import { montarCapaCompletaPiaEvolucao } from './fichaCompletaConvivente';
 import { obterLogoRelatorioSrc } from './relatorioIdentidadePrint';
+import { projetoOcultaSisa } from './projetoPari.js';
 
 function escaparHtml(valor) {
   return String(valor ?? '')
@@ -127,10 +128,12 @@ function montarCabecalhoPia({
   titulo = 'Evolução do PIA',
   subtitulo = '',
   modoCabecalho = 'resumido',
+  nomeProjeto = '',
 }) {
   const nomeConvivente = convivente?.nome_social || convivente?.nome_completo || 'Convivente';
   const tecnico = listaTecnicos.find((tec) => tec.id === convivente?.tecnico_id);
   const modoCompleto = modoCabecalho === 'completo';
+  const ocultarSisa = projetoOcultaSisa(nomeProjeto || nomeExibicao);
 
   return `
     <header class="cabecalho">
@@ -148,13 +151,13 @@ function montarCabecalhoPia({
 
     ${
       modoCompleto
-        ? `<div class="capa-pia-evolucao">${montarCapaCompletaPiaEvolucao(convivente, { listaTecnicos, origensEncaminhamento })}</div>`
+        ? `<div class="capa-pia-evolucao">${montarCapaCompletaPiaEvolucao(convivente, { listaTecnicos, origensEncaminhamento, ocultarSisa })}</div>`
         : `
           <section class="dados-convivente">
             <div class="dado"><span>Prontuário</span><strong>#${escaparHtml(convivente?.numero_institucional || 'S/N')}</strong></div>
             <div class="dado"><span>Status</span><strong>${escaparHtml(convivente?.status || '-')}</strong></div>
             <div class="dado"><span>Técnico</span><strong>${escaparHtml(tecnico?.nome || 'Sem técnico')}</strong></div>
-            <div class="dado"><span>Nº SISA</span><strong>${escaparHtml(convivente?.numero_sisa || '-')}</strong></div>
+            ${ocultarSisa ? '' : `<div class="dado"><span>Nº SISA</span><strong>${escaparHtml(convivente?.numero_sisa || '-')}</strong></div>`}
           </section>
         `
     }
@@ -245,6 +248,7 @@ export function montarHtmlPiaCompleto({
   identidadeRelatorio = null,
   logoRelatorioDataUrl = '',
   modoCabecalho = 'resumido',
+  nomeProjeto = '',
 }) {
   const nomeConvivente = convivente?.nome_social || convivente?.nome_completo || 'Convivente';
   const logoSrc = obterLogoRelatorioSrc(logoRelatorioDataUrl);
@@ -270,6 +274,7 @@ export function montarHtmlPiaCompleto({
           logoSrc,
           nomeExibicao,
           modoCabecalho,
+          nomeProjeto,
         })}
 
         ${
@@ -296,6 +301,7 @@ export function montarHtmlPiasCompletosLote({
   logoRelatorioDataUrl = '',
   descricaoFiltros = '',
   modoCabecalho = 'resumido',
+  nomeProjeto = '',
 }) {
   const logoSrc = obterLogoRelatorioSrc(logoRelatorioDataUrl);
   const nomeExibicao = identidadeRelatorio?.relatorio_nome_exibicao || 'CARECORE+';
@@ -324,6 +330,7 @@ export function montarHtmlPiasCompletosLote({
               titulo: 'Evolução do PIA',
               subtitulo: descricaoFiltros,
               modoCabecalho,
+              nomeProjeto,
             })}
             ${
               item.registrosPiaPrincipais.length

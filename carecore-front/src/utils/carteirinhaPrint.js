@@ -9,7 +9,25 @@ import { API_ROOT } from '../config/apiBase';
 import axios from 'axios';
 import { urlArquivoBackend } from './arquivosApi';
 import { criarHeadersAutenticados, criarHeadersCareCore } from './requestIdUtils';
+import { projetoEhCriarETocar } from './projetoPari.js';
 import logoCarecore from '../assets/logo.PNG';
+
+async function anexarTurmasCriar(conviventes, nomeProjeto) {
+  if (!projetoEhCriarETocar(nomeProjeto) || !conviventes.length) return conviventes;
+  try {
+    const token = obterTokenLocal();
+    const resposta = await axios.get(`${API_ROOT}/criar/turmas-carteirinha`, {
+      headers: criarHeadersAutenticados(token),
+    });
+    const mapa = resposta.data?.items || {};
+    return conviventes.map((item) => ({
+      ...item,
+      turmas: mapa[item.id] || item.turmas || [],
+    }));
+  } catch {
+    return conviventes;
+  }
+}
 
 export async function registrarImpressaoCarteirinhaOficial(
   conviventeId,
@@ -115,14 +133,16 @@ async function montarHtmlCarteirinhaDeConvivente(
   fotoCaminho,
   domId,
   identidadeRelatorio = null,
+  nomeProjeto = '',
 ) {
   const elemento = domId ? document.getElementById(domId) : null;
+  const nomeProjetoCarteirinha = nomeProjeto || identidadeRelatorio?.relatorio_nome_exibicao || '';
   const dados = resolverDadosCarteirinha(
     convivente,
     quartos,
     tecnicos,
     fotoCaminho,
-    identidadeRelatorio?.relatorio_nome_exibicao || '',
+    nomeProjetoCarteirinha,
   );
   if (!dados) return '';
 
@@ -150,7 +170,8 @@ async function montarHtmlCarteirinhaDeConvivente(
     barcodeSvgHtml,
     logoProjetoDataUrl,
     logoCarecoreDataUrl,
-    nomeProjeto: identidadeRelatorio?.relatorio_nome_exibicao || 'Projeto',
+    nomeProjeto: nomeProjetoCarteirinha || 'Projeto',
+    identidadeRelatorio,
   });
 
   return doc;
@@ -163,6 +184,7 @@ export async function imprimirCarteirinhaUnitaria({
   tecnicos = [],
   fotoCaminho = null,
   identidadeRelatorio = null,
+  nomeProjeto = '',
   onImpresso = null,
 }) {
   const html = await montarHtmlCarteirinhaDeConvivente(
@@ -172,6 +194,7 @@ export async function imprimirCarteirinhaUnitaria({
     fotoCaminho,
     'area-cracha',
     identidadeRelatorio,
+    nomeProjeto,
   );
 
   if (!html) return;
@@ -197,9 +220,11 @@ export async function imprimirCarteirinhasLote({
   escala = 0.9,
   guiasCorte = true,
   identidadeRelatorio = null,
+  nomeProjeto = '',
   onImpresso = null,
 }) {
   if (!conviventes.length) return;
+  const conviventesComTurma = await anexarTurmasCriar(conviventes, nomeProjeto);
 
   const orient = orientacao === 'landscape' ? 'landscape' : 'portrait';
   const pagina = orient === 'landscape'
@@ -220,8 +245,8 @@ export async function imprimirCarteirinhasLote({
   const folhas = [];
   const estilosCarteirinhas = [];
 
-  for (let i = 0; i < conviventes.length; i += porFolha) {
-    const grupo = conviventes.slice(i, i + porFolha);
+  for (let i = 0; i < conviventesComTurma.length; i += porFolha) {
+    const grupo = conviventesComTurma.slice(i, i + porFolha);
     const cards = [];
 
     for (const convivente of grupo) {
@@ -233,6 +258,7 @@ export async function imprimirCarteirinhasLote({
         null,
         `carteirinha-${convivente.id}`,
         identidadeRelatorio,
+        nomeProjeto,
       );
 
       const estiloCarteirinha = prefixarEstiloCarteirinha(

@@ -161,7 +161,7 @@ def _mapear_ajustes_resumo_evolucao(ajustes_dia: dict[str, int]) -> dict[str, in
     saidas = int(ajustes_dia.get("Saída", 0))
     refeicoes = sum(
         int(ajustes_dia.get(tipo, 0))
-        for tipo in ("Café da manhã", "Almoço", "Jantar", "Lanche noturno")
+        for tipo in ("Café da manhã", "Almoço", "Café da tarde", "Jantar", "Lanche noturno", "Lanche", "Lanche da tarde")
     )
     banhos = int(ajustes_dia.get("Banho", 0))
     atendimentos = entradas + saidas + refeicoes + banhos

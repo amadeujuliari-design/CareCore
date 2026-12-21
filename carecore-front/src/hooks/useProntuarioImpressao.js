@@ -8,12 +8,14 @@ import { montarHtmlFichaCompletaConvivente } from '../utils/fichaCompletaConvive
 import { abrirPreviewHtml } from '../utils/imprimirRelatorio';
 import { obterLogoRelatorioDataUrl } from '../utils/relatorioIdentidadePrint';
 import { formatarDadosConviventeParaTela } from '../utils/conviventesProntuarioUtils';
+import { useConfigOperacional } from './useConfigOperacional';
 
 export function useProntuarioImpressao({
   listaTecnicos,
   quartos,
   origensEncaminhamento = [],
 }) {
+  const { nomeProjeto } = useConfigOperacional();
   const [carteirinhaAberta, setCarteirinhaAberta] = useState(null);
   const [fotoCarteirinha, setFotoCarteirinha] = useState(null);
   const [identidadeRelatorio, setIdentidadeRelatorio] = useState(null);
@@ -63,6 +65,7 @@ export function useProntuarioImpressao({
         origensEncaminhamento,
         identidadeRelatorio,
         logoRelatorioDataUrl,
+        nomeProjeto,
       });
 
       abrirPreviewHtml({

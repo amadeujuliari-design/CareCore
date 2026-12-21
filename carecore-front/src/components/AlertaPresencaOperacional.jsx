@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
+import { useConfigOperacional } from '../hooks/useConfigOperacional';
 import api from '../services/api';
+import { projetoEhCriarETocar } from '../utils/projetoPari';
 import { obterUsuarioSessao, usuarioPodeAcessarModuloOperacional } from '../utils/rbacUtils';
 
 const CHAVE_ALERTA_FECHADO = 'carecore-alerta-operacional-fechado-total';
@@ -12,6 +14,8 @@ function obterTokenLocal() {
 
 export default function AlertaPresencaOperacional() {
   const location = useLocation();
+  const { nomeProjeto, carregando: carregandoProjeto } = useConfigOperacional();
+  const ocultarNoCriar = carregandoProjeto || projetoEhCriarETocar(nomeProjeto);
   const [dados, setDados] = useState(null);
   const [totalIgnorado, setTotalIgnorado] = useState(() => {
     const valor = sessionStorage.getItem(CHAVE_ALERTA_FECHADO);
@@ -20,7 +24,8 @@ export default function AlertaPresencaOperacional() {
 
   const carregar = useCallback(async () => {
     if (
-      !obterTokenLocal()
+      ocultarNoCriar
+      || !obterTokenLocal()
       || location.pathname === '/'
       || document.hidden
       || !usuarioPodeAcessarModuloOperacional(obterUsuarioSessao())
@@ -34,7 +39,7 @@ export default function AlertaPresencaOperacional() {
     } catch {
       setDados(null);
     }
-  }, [location.pathname]);
+  }, [location.pathname, ocultarNoCriar]);
 
   useEffect(() => {
     carregar();
@@ -71,7 +76,7 @@ export default function AlertaPresencaOperacional() {
     [dados],
   );
 
-  if (!total || location.pathname === '/rotina/dashboard' || alertaOculto) return null;
+  if (ocultarNoCriar || !total || location.pathname === '/rotina/dashboard' || alertaOculto) return null;
 
   return (
     <div className="fixed bottom-4 right-4 z-[55] max-w-md print:hidden">

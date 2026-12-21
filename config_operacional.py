@@ -16,6 +16,7 @@ from config_operacional_defaults import (
     PORTARIA_PADRAO,
     INTERACOES_ROTINA_REENCONTRO,
     REFEICOES_CAE_I_CENTRO,
+    REFEICOES_CRIAR_E_TOCAR,
     REFEICOES_CASA_PORTO,
     REFEICOES_PADRAO,
     REFEICOES_REENCONTRO,
@@ -209,6 +210,7 @@ def montar_config_operacional_padrao(
     casa_porto: bool = False,
     reencontro: bool = False,
     cae_i_centro: bool = False,
+    criar_e_tocar: bool = False,
 ) -> ConfigOperacionalProjeto:
     modulos = dict(MODULOS_SIAT if siat else MODULOS_PADRAO)
     refeicoes = REFEICOES_PADRAO
@@ -224,6 +226,9 @@ def montar_config_operacional_padrao(
         interacoes = INTERACOES_ROTINA_REENCONTRO
     elif cae_i_centro:
         refeicoes = REFEICOES_CAE_I_CENTRO
+        interacoes = []
+    elif criar_e_tocar:
+        refeicoes = REFEICOES_CRIAR_E_TOCAR
         interacoes = []
     termo_compromisso_titulo = TERMO_COMPROMISSO_TITULO_SIAT if siat else TERMO_COMPROMISSO_TITULO_PADRAO
     termo_compromisso_texto = TERMO_COMPROMISSO_TEXTO_SIAT if siat else TERMO_COMPROMISSO_TEXTO_PADRAO
@@ -281,6 +286,13 @@ def _aplicar_preset_reencontro(config: ConfigOperacionalProjeto) -> ConfigOperac
     return config
 
 
+def _aplicar_preset_criar_e_tocar(config: ConfigOperacionalProjeto) -> ConfigOperacionalProjeto:
+    config.refeicoes.habilitadas = True
+    config.refeicoes.itens = [RefeicaoOperacionalItem(**item) for item in REFEICOES_CRIAR_E_TOCAR]
+    config.interacoes_rotina = []
+    return config
+
+
 def mesclar_config_operacional(
     stored: dict[str, Any] | str | None,
     *,
@@ -288,12 +300,14 @@ def mesclar_config_operacional(
     casa_porto: bool = False,
     reencontro: bool = False,
     cae_i_centro: bool = False,
+    criar_e_tocar: bool = False,
 ) -> ConfigOperacionalProjeto:
     base = montar_config_operacional_padrao(
         siat=siat,
         casa_porto=casa_porto,
         reencontro=reencontro,
         cae_i_centro=cae_i_centro,
+        criar_e_tocar=criar_e_tocar,
     )
     if not stored:
         return base
@@ -319,9 +333,11 @@ def mesclar_config_operacional(
     try:
         config = ConfigOperacionalProjeto.model_validate(merged)
     except Exception:
-        if not casa_porto and not reencontro and not cae_i_centro:
+        if not casa_porto and not reencontro and not cae_i_centro and not criar_e_tocar:
             raise
         config = base
+    if criar_e_tocar:
+        return _aplicar_preset_criar_e_tocar(config)
     if cae_i_centro:
         return _aplicar_preset_cae_i_centro(config)
     if casa_porto:

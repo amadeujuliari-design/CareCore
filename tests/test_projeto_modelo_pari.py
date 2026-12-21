@@ -13,6 +13,8 @@ from config_operacional_projeto import (
     projeto_e_reencontro_pari,
     projeto_lavanderia_sem_secagem,
     projeto_rotina_so_refeicoes,
+    projeto_e_criar_e_tocar,
+    projeto_presenca_por_refeicao,
     projeto_sem_fluxo_portaria,
     projeto_usa_agenda_lavanderia,
     projeto_usa_familias,
@@ -88,6 +90,17 @@ def test_republica_recomecar_mesmo_padrao_rivoli():
     assert projeto_usa_familias(projeto)
     assert not projeto_e_cae_f_victory(projeto)
     assert not projeto_e_cae_f_rivoli(projeto)
+
+
+def test_criar_e_tocar_rotina_so_lanche_sem_portaria():
+    criar = _projeto("CRIAR & TOCAR")
+    assert projeto_e_criar_e_tocar(criar)
+    assert projeto_e_criar_e_tocar(_projeto("Criar e Tocar"))
+    assert projeto_sem_fluxo_portaria(criar)
+    assert projeto_presenca_por_refeicao(criar)
+    assert not projeto_rotina_so_refeicoes(criar)
+    assert not projeto_e_criar_e_tocar(_projeto("CEDESP"))
+    assert not projeto_sem_fluxo_portaria(_projeto("CEDESP"))
 
 
 def test_modelo_pari_nao_pega_outro_projeto():

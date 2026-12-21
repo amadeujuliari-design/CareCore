@@ -40,7 +40,7 @@ import {
 import { useRelatoriosIdentidade } from './hooks/useRelatoriosIdentidade';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
 import { useAuth } from './context/AuthContext';
-import { projetoSemFluxoPortaria, rotulosAcomodacao, rotulosPessoa } from './utils/projetoPari';
+import { projetoOcultaSisa, projetoSemFluxoPortaria, rotulosAcomodacao, rotulosPessoa } from './utils/projetoPari';
 import { lerUsuarioTextoOriginal, usuarioPodeVerTextoOriginal } from './utils/textoOriginalUtils';
 import { decodificarPayloadJwt } from './utils/jwtUtils';
 import { normalizarPerfilRbac, usuarioPodeConfigOperacionalProjeto } from './utils/rbacUtils';
@@ -617,6 +617,7 @@ export default function Relatorios() {
     tecnicoPendenciasSelecionadoNome,
     tecnicos,
     totalNovosAcolhimentosEvolucao,
+    nomeProjeto: nomeProjetoEfetivo,
   });
 
   function exportarAbaAtual() {
@@ -727,6 +728,7 @@ export default function Relatorios() {
         logoRelatorioDataUrl,
         descricaoFiltros: filtrosAtivos.join(' | ') || 'Todos os filtros',
         modoCabecalho,
+        nomeProjeto: nomeProjetoEfetivo,
       });
 
       abrirPreviewHtml({
@@ -875,6 +877,7 @@ export default function Relatorios() {
         identidadeRelatorio,
         logoRelatorioDataUrl,
         descricaoFiltros: filtrosAtivos.join(' | ') || 'Todos os filtros',
+        nomeProjeto: nomeProjetoEfetivo,
       });
 
       abrirPreviewHtml({
@@ -1144,7 +1147,7 @@ export default function Relatorios() {
                   <p className="font-bold">Totais com ajuste manual de rotina</p>
                   <p className="mt-1">
                     {dadosEvolucao.diasComAjusteManual.length} dia(s) no período incluem complementos lançados pelo Gestor
-                    (falha de registro em tempo real). Os gráficos exibem registrados + ajuste; presença por {pessoa.singularMinusculo} e SISA individual não são alterados.
+                    (falha de registro em tempo real). Os gráficos exibem registrados + ajuste; presença por {pessoa.singularMinusculo}{projetoOcultaSisa(nomeProjetoEfetivo) ? '' : ' e SISA individual'} não {projetoOcultaSisa(nomeProjetoEfetivo) ? 'é alterada' : 'são alterados'}.
                   </p>
                 </div>
               )}
@@ -1245,6 +1248,7 @@ export default function Relatorios() {
         descricaoFiltros={filtrosAtivos.join(' | ') || 'Todos os filtros'}
         carregando={imprimindoPiaEvolucao}
         progresso={progressoPiaEvolucao}
+        ocultarSisa={projetoOcultaSisa(nomeProjetoEfetivo)}
       />
 
       {termoBagageiroConvivente && (

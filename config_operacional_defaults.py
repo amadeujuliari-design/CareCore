@@ -98,6 +98,11 @@ REFEICOES_CAE_I_CENTRO = [
     {"id": "lanche", "nome": "Lanche noturno", "inicio": "21:00", "fim": "22:30", "ativo": True},
 ]
 
+# Lanche semanal do CRIAR & TOCAR: a janela cobre o dia porque o horário do lanche não é fixo.
+REFEICOES_CRIAR_E_TOCAR = [
+    {"id": "lanche", "nome": "Lanche", "inicio": "00:00", "fim": "23:59", "ativo": True},
+]
+
 INTERACOES_ROTINA_REENCONTRO: list[dict] = []
 INTERACOES_ROTINA_CAE_I_CENTRO: list[dict] = []
 

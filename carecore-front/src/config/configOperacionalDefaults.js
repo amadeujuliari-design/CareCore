@@ -1,4 +1,4 @@
-import { projetoEhReencontroPari, projetoRotinaSoRefeicoes } from '../utils/projetoPari';
+import { projetoEhCriarETocar, projetoEhReencontroPari, projetoRotinaSoRefeicoes } from '../utils/projetoPari';
 import {
   TERMO_COMPROMISSO_TEXTO,
   TERMO_LGPD_SUBTITULO,
@@ -221,6 +221,10 @@ export const REFEICOES_CAE_I_CENTRO = [
   { id: 'lanche', nome: 'Lanche noturno', inicio: '21:00', fim: '22:30', ativo: true },
 ];
 
+export const REFEICOES_CRIAR_E_TOCAR = [
+  { id: 'lanche', nome: 'Lanche', inicio: '00:00', fim: '23:59', ativo: true },
+];
+
 export function aplicarPresetCaeICentro(config, nomeProjeto) {
   if (!projetoRotinaSoRefeicoes(nomeProjeto)) return config;
   const base = config || montarConfigOperacionalPadrao();
@@ -229,6 +233,17 @@ export function aplicarPresetCaeICentro(config, nomeProjeto) {
     refeicoes: { habilitadas: true, itens: REFEICOES_CAE_I_CENTRO.map((item) => ({ ...item })) },
     interacoes_rotina: [],
     preset_cae_i_centro: true,
+  };
+}
+
+export function aplicarPresetCriarETocar(config, nomeProjeto) {
+  if (!projetoEhCriarETocar(nomeProjeto)) return config;
+  const base = config || montarConfigOperacionalPadrao();
+  return {
+    ...base,
+    refeicoes: { habilitadas: true, itens: REFEICOES_CRIAR_E_TOCAR.map((item) => ({ ...item })) },
+    interacoes_rotina: [],
+    preset_criar_e_tocar: true,
   };
 }
 

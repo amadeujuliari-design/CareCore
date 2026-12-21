@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import {
   CONFIRMAR_FICHAS_LOTE_ACIMA_DE,
@@ -8,7 +8,17 @@ import {
   obterSecoesPadraoFicha,
   salvarSecoesFicha,
 } from '../../config/fichaCompletaConfig';
+import { useConfigOperacional } from '../../hooks/useConfigOperacional';
 import { avaliarSecoesComDadosFicha } from '../../utils/fichaCompletaConvivente';
+import { secoesOcultasFichaCompleta } from '../../utils/projetoPari';
+
+function secoesVisiveisDaFicha(secoesOcultas) {
+  return FICHA_COMPLETA_SECOES.filter((secao) => !secoesOcultas.includes(secao.id));
+}
+
+function filtrarSecoesVisiveis(ids, secoesOcultas) {
+  return ids.filter((id) => !secoesOcultas.includes(id));
+}
 
 export default function ModalFichaCompleta({
   fichaPendente,
@@ -22,6 +32,9 @@ export default function ModalFichaCompleta({
   limiteLote = LIMITE_FICHAS_LOTE_RELATORIOS,
   onFechar,
 }) {
+  const { nomeProjeto } = useConfigOperacional();
+  const secoesOcultas = useMemo(() => secoesOcultasFichaCompleta(nomeProjeto), [nomeProjeto]);
+  const secoesDisponiveis = useMemo(() => secoesVisiveisDaFicha(secoesOcultas), [secoesOcultas]);
   const [secoesMarcadas, setSecoesMarcadas] = useState(() => carregarSecoesSalvasFicha());
   const [confirmouJudiciario, setConfirmouJudiciario] = useState(false);
   const [erro, setErro] = useState('');
@@ -30,19 +43,21 @@ export default function ModalFichaCompleta({
   const secoesComDados = convivente && !modoLote ? avaliarSecoesComDadosFicha(convivente) : {};
   const quantidade = modoLote ? quantidadeLote : 1;
   const excedeLimite = modoLote && quantidadeLote > limiteLote;
+  const secoesParaImprimir = filtrarSecoesVisiveis(secoesMarcadas, secoesOcultas);
 
   useEffect(() => {
     if (!fichaPendente) return;
-    setSecoesMarcadas(carregarSecoesSalvasFicha());
+    const salvas = filtrarSecoesVisiveis(carregarSecoesSalvasFicha(), secoesOcultas);
+    setSecoesMarcadas(salvas.length ? salvas : filtrarSecoesVisiveis(obterSecoesPadraoFicha(), secoesOcultas));
     setConfirmouJudiciario(false);
     setErro('');
-  }, [fichaPendente]);
+  }, [fichaPendente, secoesOcultas]);
 
   if (!fichaPendente) return null;
   if (modoLote && quantidadeLote <= 0) return null;
 
   const nomeExibicao = convivente?.nome_social || convivente?.nome_completo || 'Convivente';
-  const judiciarioMarcado = secoesMarcadas.includes('judiciario');
+  const judiciarioMarcado = secoesParaImprimir.includes('judiciario');
 
   const alternarSecao = (id) => {
     setErro('');
@@ -57,7 +72,7 @@ export default function ModalFichaCompleta({
 
   const marcarTodas = () => {
     setErro('');
-    setSecoesMarcadas(FICHA_COMPLETA_SECOES.map((s) => s.id));
+    setSecoesMarcadas(secoesDisponiveis.map((s) => s.id));
   };
 
   const desmarcarTodas = () => {
@@ -69,7 +84,7 @@ export default function ModalFichaCompleta({
   const restaurarPadrao = () => {
     setErro('');
     setConfirmouJudiciario(false);
-    setSecoesMarcadas(obterSecoesPadraoFicha());
+    setSecoesMarcadas(filtrarSecoesVisiveis(obterSecoesPadraoFicha(), secoesOcultas));
   };
 
   const fechar = () => {
@@ -86,7 +101,7 @@ export default function ModalFichaCompleta({
       setErro(`O filtro retornou ${quantidadeLote} conviventes. Refine os filtros para no máximo ${limiteLote} fichas por impressão.`);
       return;
     }
-    if (!secoesMarcadas.length) {
+    if (!secoesParaImprimir.length) {
       setErro('Selecione ao menos uma seção para imprimir.');
       return;
     }
@@ -103,8 +118,10 @@ export default function ModalFichaCompleta({
     ) {
       return;
     }
-    salvarSecoesFicha(secoesMarcadas);
-    imprimirFichaCompleta(secoesMarcadas);
+    const ocultas = new Set(secoesOcultas);
+    const preservadas = carregarSecoesSalvasFicha().filter((id) => ocultas.has(id));
+    salvarSecoesFicha([...secoesParaImprimir, ...preservadas]);
+    imprimirFichaCompleta(secoesParaImprimir);
   };
 
   const tituloModal = modoLote ? 'Fichas completas do filtro' : 'Ficha completa do convivente';
@@ -192,7 +209,7 @@ export default function ModalFichaCompleta({
           </div>
 
           <div className="space-y-2">
-            {FICHA_COMPLETA_SECOES.map((secao) => {
+            {secoesDisponiveis.map((secao) => {
               const marcada = secoesMarcadas.includes(secao.id);
               const temDados = secoesComDados[secao.id];
               return (

@@ -133,6 +133,25 @@ def test_reencontro_fica_so_com_as_quatro_refeicoes():
     assert "Saída" in tipos
 
 
+def test_criar_e_tocar_fica_so_com_o_lanche():
+    config = mesclar_config_operacional(
+        {
+            "interacoes_rotina": [
+                {"valor": "Banho", "label": "Banho", "grupo": "simples", "ativo": True},
+            ],
+        },
+        criar_e_tocar=True,
+    )
+    nomes = [item.nome for item in config.refeicoes.itens]
+    tipos = obter_tipos_rotina_validos(config)
+    assert nomes == ["Lanche"]
+    assert config.interacoes_rotina == []
+    assert "Lanche" in tipos
+    assert "Lanche noturno" not in tipos
+    assert "Banho" not in tipos
+    assert "Almoço" not in tipos
+
+
 def test_cae_i_centro_fica_so_com_as_cinco_refeicoes():
     config = mesclar_config_operacional(
         {

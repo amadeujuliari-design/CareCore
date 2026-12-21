@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from config_operacional import ConfigOperacionalProjeto, mesclar_config_operacional, serializar_config_operacional
 from config_operacional_projeto import (
     projeto_e_casa_porto,
+    projeto_e_criar_e_tocar,
     projeto_e_reencontro_pari,
     projeto_rotina_so_refeicoes,
     projeto_usa_defaults_siat,
@@ -38,6 +39,7 @@ async def carregar_config_operacional_instituicao(
         casa_porto=projeto_e_casa_porto(projeto),
         reencontro=projeto_e_reencontro_pari(projeto),
         cae_i_centro=projeto_rotina_so_refeicoes(projeto),
+        criar_e_tocar=projeto_e_criar_e_tocar(projeto),
     )
     return config, personalizado, perfil
 
@@ -58,4 +60,5 @@ async def salvar_config_operacional_instituicao(
         casa_porto=projeto_e_casa_porto(projeto),
         reencontro=projeto_e_reencontro_pari(projeto),
         cae_i_centro=projeto_rotina_so_refeicoes(projeto),
+        criar_e_tocar=projeto_e_criar_e_tocar(projeto),
     ), perfil

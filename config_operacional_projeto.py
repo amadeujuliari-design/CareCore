@@ -133,6 +133,16 @@ def projeto_rotina_so_refeicoes(projeto: InstituicaoDB | None) -> bool:
     )
 
 
+def projeto_e_criar_e_tocar(projeto: InstituicaoDB | None) -> bool:
+    texto = _referencias_projeto(projeto)
+    return "criar" in texto and "tocar" in texto
+
+
+def projeto_presenca_por_refeicao(projeto: InstituicaoDB | None) -> bool:
+    """Presença do dia vem da refeição registrada, sem entrada e saída."""
+    return projeto_rotina_so_refeicoes(projeto) or projeto_e_criar_e_tocar(projeto)
+
+
 def projeto_e_cta_caninde(projeto: InstituicaoDB | None) -> bool:
     return "caninde" in _referencias_projeto(projeto)
 
@@ -147,8 +157,8 @@ def projeto_usa_agenda_lavanderia(projeto: InstituicaoDB | None) -> bool:
 
 
 def projeto_sem_fluxo_portaria(projeto: InstituicaoDB | None) -> bool:
-    """Pari, Anhangabaú, Cruzeiro, Centro, Pauliceia, Rivoli, Victory e República Recomeçar não bipam. O Jabaquara bipa."""
-    if projeto_rotina_so_refeicoes(projeto):
+    """Pari, Anhangabaú, Cruzeiro, Centro, Pauliceia, Rivoli, Victory, República Recomeçar e CRIAR & TOCAR não bipam. O Jabaquara bipa."""
+    if projeto_rotina_so_refeicoes(projeto) or projeto_e_criar_e_tocar(projeto):
         return True
     return projeto_e_reencontro_pari(projeto) and not projeto_e_jabaquara(projeto)
 

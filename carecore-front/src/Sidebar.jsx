@@ -446,6 +446,38 @@ export default function Sidebar() {
           ],
         },
         {
+          path: '/conviventes/contribuintes',
+          icon: Users,
+          label: 'Contribuintes',
+          perfis: ['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global'],
+          children: [
+            {
+              path: '/conviventes/contribuintes',
+              icon: Users,
+              label: 'Cadastro',
+              perfis: ['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global'],
+            },
+            {
+              path: '/conviventes/contribuintes/pagamentos',
+              icon: Receipt,
+              label: 'Pagamentos',
+              perfis: ['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global'],
+            },
+            {
+              path: '/conviventes/contribuintes/relatorio',
+              icon: FileBarChart,
+              label: 'Relatório',
+              perfis: ['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global'],
+            },
+          ],
+        },
+        {
+          path: '/turmas',
+          icon: Table2,
+          label: 'Mapa de turmas',
+          perfis: ['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global']
+        },
+        {
           path: '/quartos',
           icon: rotulosAcomod.menu === 'Salas' ? Table2 : BedDouble,
           label: rotulosAcomod.menu,
@@ -563,6 +595,16 @@ export default function Sidebar() {
               path: '/atividades/conferencia-sisa',
               icon: FileBarChart,
               label: 'Conferência SISA'
+            },
+            {
+              path: '/atividades/boletim',
+              icon: ClipboardList,
+              label: 'Boletim'
+            },
+            {
+              path: '/atividades/calendario',
+              icon: CalendarRange,
+              label: 'Calendário'
             },
             {
               path: '/atividades/pontos-brindes',

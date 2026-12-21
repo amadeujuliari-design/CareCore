@@ -1,3 +1,12 @@
+import { vigenciaPadraoMesAtual } from '../utils/dataBrasilUtils';
+
+export {
+  ordenarAtividadesPorIdentificacao,
+  rotuloAtividadeIdentificacao,
+  rotuloAtividadePorId,
+  rotuloPeriodoAtividade,
+} from '../utils/atividadesIdentificacao.js';
+
 export const CATEGORIAS_ATIVIDADE = [
   { valor: 'oficina', rotulo: 'Oficina' },
   { valor: 'esporte', rotulo: 'Esporte' },
@@ -40,8 +49,6 @@ export function rotuloCategoriaAtividade(valor) {
 export function rotuloFrequenciaAtividade(valor) {
   return TIPOS_FREQUENCIA_ATIVIDADE.find((item) => item.valor === valor)?.rotulo || valor;
 }
-
-import { vigenciaPadraoMesAtual } from '../utils/dataBrasilUtils';
 
 export const HORARIOS_SISA_PADRAO = [
   '09:00 às 11:00',

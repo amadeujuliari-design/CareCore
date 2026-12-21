@@ -15,6 +15,8 @@ import { buscarRelatorioPresencaPeriodo } from './services/relatorioPresencaServ
 import { exportarRelatorioXlsx } from './utils/exportarRelatorioXlsx';
 import { buscarIdentidadeRelatorios } from './utils/relatorioIdentidadePrint';
 import { imprimirRelatorioPresencaPeriodo } from './utils/relatorioPresencaPrint';
+import { useConfigOperacional } from './hooks/useConfigOperacional';
+import { projetoOcultaSisa } from './utils/projetoPari';
 import {
   AJUDA_COLUNA_JUSTIFICADO,
   classeCelulaPresencaDia,
@@ -41,6 +43,8 @@ function periodoPadraoMesAtual() {
 }
 
 export default function RelatorioPresencaAusencia() {
+  const { nomeProjeto } = useConfigOperacional();
+  const ocultarSisa = projetoOcultaSisa(nomeProjeto);
   const periodoInicial = useMemo(() => periodoPadraoMesAtual(), []);
   const [dataInicio, setDataInicio] = useState(periodoInicial.dataInicio);
   const [dataFim, setDataFim] = useState(periodoInicial.dataFim);
@@ -99,8 +103,8 @@ export default function RelatorioPresencaAusencia() {
         Listagem: rotuloFiltroSituacaoPresenca(relatorio.filtro_situacao),
         Conviventes: relatorio.total_conviventes,
       },
-      colunas: montarColunasExportacaoPresenca(relatorio),
-      dados: montarDadosExportacaoPresenca(relatorio),
+      colunas: montarColunasExportacaoPresenca(relatorio, { ocultarSisa }),
+      dados: montarDadosExportacaoPresenca(relatorio, { ocultarSisa }),
     });
   };
 
@@ -197,7 +201,7 @@ export default function RelatorioPresencaAusencia() {
                   type="search"
                   value={busca}
                   onChange={(e) => setBusca(e.target.value)}
-                  placeholder="Nome, prontuário ou SISA"
+                  placeholder={ocultarSisa ? 'Nome ou prontuário' : 'Nome, prontuário ou SISA'}
                   className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>

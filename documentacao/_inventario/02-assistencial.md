@@ -13,7 +13,7 @@ Na Sede AEB e nos demais projetos, o menu esconde Rotina Diária (e o submenu), 
 
 O **CEDESP** é exceção parcial: volta a **Rotina Diária** com Registro, Histórico, Dashboard Operacional e Ajustes de Totais (sem lavanderia, pertences nem kit) — a mesma base de menu dos demais projetos com rotina. Atividades e Convênio / SISA seguem ocultos. Textos da rotina usam **Aluno**.
 
-O **CRIAR & TOCAR** usa o mesmo vocabulário e a mesma base de Rotina do CEDESP. **Atividades** aparece. Convênio / SISA segue oculto. Nas telas de Atividades, os textos usam **Aluno**.
+O **CRIAR & TOCAR** usa o mesmo vocabulário e a mesma base de Rotina do CEDESP. **Atividades** aparece. No lugar de **Salas**, o menu mostra **Mapa de turmas**. Convênio / SISA segue oculto. Nas telas de Atividades, os textos usam **Aluno**. No menu **Alunos**, permanece **Cadastro**; **Acompanhamentos** fica oculto. Logo abaixo de **Alunos**, o menu **Contribuintes** traz **Cadastro**, **Pagamentos** e **Relatório**. O alerta operacional de presença e de 24h sem interação não aparece. No menu **Atividades**, o submenu **Conferência SISA** fica oculto. Aparecem **Boletim** e **Calendário**. A chamada de uma turma com matrícula lista só os alunos vinculados. O projeto não afere informações no SISA da prefeitura: saem o campo **Número SISA**, o vínculo SISA no cadastro da atividade, a coluna e os indicadores de SISA em carteirinha, relatórios e histórico. Na Rotina Diária, a única interação é **Lanche**: saem entrada, saída e as demais refeições e interações. O lanche pode ser registrado em qualquer horário do dia. A carteirinha desse projeto segue o modelo próprio, com o logo Criar & Tocar. Na ficha do aluno, saem as abas **Histórico**, **Assistência social**, **PIA** e **Dados sensíveis**. Permanecem **Pessoais e status**, **Fluxo Diário**, **Saúde** e **Anexos e GED**. Nessa aba, o cofre de e-mail pessoal, senha do e-mail e senha GOV.BR não aparece. A impressão da ficha completa não oferece escolaridade e trabalho, benefícios, trajetória nem judiciário e dados sensíveis.
 
 O **CDI - CENTRO DIA IDOSOS** também volta a essa **Rotina Diária**. O menu de pessoas permanece **Conviventes**. O módulo **Acomodações / Salas** fica oculto. **Atividades** aparece. Convênio / SISA segue oculto.
 
@@ -109,6 +109,8 @@ Na rota `/rotina/dashboard`, bloco **Histórico — retrato 22:40 (São Paulo)**
 7. **Dados sensíveis** (oculto para Orientador)
 8. **Anexos, GED e Cofre**
 
+No **CRIAR & TOCAR**, as abas **Histórico**, **Assistência social**, **PIA** e **Dados sensíveis** não aparecem. A ficha do aluno fica com **Pessoais e status**, **Fluxo Diário**, **Saúde** e **Anexos e GED**.
+
 **Botões do cabeçalho:** **Imprimir ID de acesso** · **Imprimir ficha completa** · **Excluir sem vínculos** (condicional) · **Fechar**
 
 **Rodapé do form:** **Salvar prontuário** / **Atualizar prontuário** / **Salvando...** — `Conviventes.jsx`
@@ -118,6 +120,8 @@ Na rota `/rotina/dashboard`, bloco **Histórico — retrato 22:40 (São Paulo)**
 ### 1.3 Aba Pessoais e status
 
 **Arquivo:** `components/conviventes/ProntuarioPessoais.jsx` (+ `ProntuarioFamilia.jsx`)
+
+No **CRIAR & TOCAR**, a aba Pessoais mostra também as turmas matriculadas e os contribuintes vinculados ao aluno.
 
 **Campos (ordem visual):**
 
@@ -215,7 +219,7 @@ Filtros iguais (Data inicial/final, Busca) + lista de ocorrências do convivente
 | --- | --- | --- |
 | **Cadastro social (NIS / SISA / CadÚnico)** | | |
 | Número NIS | não | |
-| Número SISA | não | SISA |
+| Número SISA | não | SISA. No **CRIAR & TOCAR**, o campo e o rótulo SISA do cadastro social ficam ocultos |
 | Status CadÚnico | não | Atualizado / Desatualizado / Não Possui |
 | **Situação escolar (PIA seção 3)** | | |
 | Alfabetizado? / Interesse em EJA? / Estuda atualmente? | não | Sim/Não |
@@ -278,7 +282,7 @@ Filtros iguais (Data inicial/final, Busca) + lista de ocorrências do convivente
 
 **Arquivo:** `ProntuarioDocumentos.jsx`
 
-**Cofre de senhas:** E-mail Pessoal · Senha E-mail (**Mostrar**/**Ocultar**) · Senha GOV.BR (**Mostrar**/**Ocultar**)
+**Cofre de senhas:** E-mail Pessoal · Senha E-mail (**Mostrar**/**Ocultar**) · Senha GOV.BR (**Mostrar**/**Ocultar**). No **CRIAR & TOCAR**, este cofre não aparece e a aba se chama **Anexos e GED**.
 
 **Novo Documento ou Foto:**
 
@@ -327,7 +331,7 @@ Filtros: **Data inicial**, **Data final**, **Tipo de registro**, **Busca** · **
 | **Arquivos** | `ModalCarteirinha.jsx`, `CarteirinhaCard.jsx` |
 | **Função** | Preview e impressão do crachá/ID |
 
-**Dados exibidos (rótulos no card):** PRONT · SISA · CPF · ENTRADA · TÉCNICO · **Acomodação Atual** / Tipo (oculto na Casa Porto) · badges Provisória / Preferencial  
+**Dados exibidos (rótulos no card):** PRONT · SISA · CPF · ENTRADA · TÉCNICO · **Acomodação Atual** / Tipo (oculto na Casa Porto) · badges Provisória / Preferencial. No **CRIAR & TOCAR**, a carteirinha é o modelo do projeto: logo Criar & Tocar, foto, nome, CPF, turmas da matrícula vigente, site na lateral e rodapé com endereço e telefone. QR e código de barras continuam para a leitura do lanche. Não mostra SISA, prontuário, entrada, técnico nem acomodação.  
 **Botões:** **Cancelar** · **Imprimir RG**
 
 ---
@@ -415,7 +419,8 @@ Título **Resumo mensal**. Campos: **Mês de referência**, **Data inicial**, **
 | **Função** | Configurar quartos/leitos e mapa de ocupação |
 | **Casa Porto** | Menu oculto |
 | **CDI - CENTRO DIA IDOSOS** | Menu **Acomodações / Salas** oculto. O projeto não usa esse módulo. |
-| **CEDESP e CRIAR & TOCAR** | Vocabulário próprio: menu **Salas**; quartos → **Salas**; camas/leitos → **Mesas** (`rotulosAcomodacao`); convivente/acolhido → **Aluno** em menus, listas, ocorrências, rotina, lavanderia e relatórios (`rotulosPessoa` / `adaptarTextoPessoa` em `projetoPari.js`). Status de API (ex.: Em acolhimento) e campos internos não mudam. |
+| **CEDESP** | Vocabulário próprio: menu **Salas**; quartos → **Salas**; camas/leitos → **Mesas** (`rotulosAcomodacao`); convivente/acolhido → **Aluno** em menus, listas, ocorrências, rotina, lavanderia e relatórios (`rotulosPessoa` / `adaptarTextoPessoa` em `projetoPari.js`). Status de API (ex.: Em acolhimento) e campos internos não mudam. |
+| **CRIAR & TOCAR** | O menu **Salas** (`/quartos`) fica oculto. No lugar entra **Mapa de turmas** (`/turmas`). A rota antiga `/quartos` redireciona para o mapa. |
 
 **Campos do formulário de quarto:**
 
@@ -428,6 +433,13 @@ Título **Resumo mensal**. Campos: **Mês de referência**, **Data inicial**, **
 | Camas deste Quarto (identificação) | — | **+ Adicionar Cama** |
 
 **Botões:** **+ Novo Quarto** · **Editar** · **Excluir** · **Salvar estrutura** · clique no leito para alocar/desalocar convivente.
+
+### 3.1 Mapa de turmas — `/turmas`
+
+**Arquivo:** `CriarMapaTurmas.jsx`  
+Só no **CRIAR & TOCAR**. Título **Mapa de turmas**.
+
+Filtro **Semestre** · busca por turma ou aluno. A lista pagina de 20 em 20. Cada turma aparece com o nome, o dia, o horário e o semestre, e com a quantidade de alunos. **Abrir** abre uma janela da turma, com os alunos matriculados, também de 20 em 20. **Incluir** coloca um aluno ativo na turma. **Retirar** tira o aluno daquela turma. **Remanejar** tira o aluno da turma de origem e coloca na turma de destino do mesmo semestre. As presenças já registradas permanecem na turma de origem. A chamada de uma turma sem aluno matriculado não lista a casa inteira.
 
 ---
 
@@ -504,6 +516,8 @@ Título **Resumo mensal**. Campos: **Mês de referência**, **Data inicial**, **
 **Casa Porto:** banner após 16h se houver conviventes dentro (texto fixo 16h — ver destaque no topo).
 
 **Reencontro Pari, Anhangabaú, Cruzeiro do Sul e Jabaquara:** a rotina oferece só **Café da manhã**, **Almoço**, **Café da tarde** e **Jantar**. Não entram lanche noturno, banho, cobertor, toalha, bagageiro nem documentos. Pari, Anhangabaú e Cruzeiro não têm botões de Entrada/Saída, status Dentro/Saiu nem totais de presentes. **REENCONTRO JABAQUARA** mantém essas quatro refeições e também controla Entrada/Saída, com status Dentro/Saiu e totais de presentes. Lavanderia OMO e kit seguem o mesmo modelo nos quatro (seções 7 e 7.1). O cadastro de cada projeto continua separado.
+
+**CRIAR & TOCAR:** a rotina oferece só **Lanche**. Não entram entrada, saída, café, almoço, jantar, lanche noturno, banho, cobertor, toalha, bagageiro nem documentos. O registro do lanche vale em qualquer horário do dia.
 
 ---
 
@@ -594,7 +608,7 @@ Retrato aberto mostra: Dentro/Fora · Entradas/Saídas · Ativos · Interações
 
 **Filtros:** Busca · Data Inicial · Data Final · Tipo de registro · Por técnico · Status · Auditoria · **Limpar** · paginação.
 
-**Impressão e XLSX:** em todos os projetos, a coluna **N SISA** fica ao lado do prontuário. No impresso, os dados da tabela saem em 10px.
+**Impressão e XLSX:** a coluna **N SISA** fica ao lado do prontuário. No **CRIAR & TOCAR**, essa coluna não entra. No impresso, os dados da tabela saem em 10px.
 
 **Modal editar:** Novo Tipo · Motivo da Edição · **Salvar**  
 **Modal cancelar:** Motivo do Cancelamento · **Confirmar Cancelamento**
@@ -613,7 +627,7 @@ Retrato aberto mostra: Dentro/Fora · Entradas/Saídas · Ativos · Interações
 **Campos:** **Dia a ajustar** · complementos por tipo de registro · **Justificativa do ajuste (mín. caracteres)** (mín. 30).  
 Salva ajustes que entram na leitura do retrato 22:40.
 
-**Reencontro Pari:** a tabela não lista Entrada/Saída nem interações de outro projeto. **Casa Porto:** lista Entrada/Saída e as interações da Casa Porto.
+**Reencontro Pari:** a tabela não lista Entrada/Saída nem interações de outro projeto. **Casa Porto:** lista Entrada/Saída e as interações da Casa Porto. No **CRIAR & TOCAR**, o subtítulo e o aviso do dia não citam SISA.
 
 ---
 
@@ -624,7 +638,7 @@ Salva ajustes que entram na leitura do retrato 22:40.
 **Arquivo:** `AtividadesCadastro.jsx`  
 Título **Atividades do projeto**.
 
-**Lista:** filtro **Mês para gerar sessões** · **Nova atividade** · **Editar** · **Gerar sessões do mês** · **Excluir**.
+**Lista:** filtro **Mês para gerar sessões** · **Nova atividade** · **Editar** · **Gerar sessões do mês** · **Excluir**. No **CRIAR & TOCAR**, cada linha e cada escolha de atividade mostram o nome, o dia, o horário e o semestre, porque a mesma turma se repete em horários e períodos diferentes.
 
 **Modal Nova/Editar atividade:**
 
@@ -640,36 +654,62 @@ Título **Atividades do projeto**.
 | Somente dias úteis (segunda a sexta) | não | |
 | Atividade ativa | não | |
 | Esta atividade pontua para brindes | não | pontos |
+| Vínculo SISA (descrição, tema e horário) | não | conferência SISA; oculto no **CRIAR & TOCAR** |
 
 ### 12.2 Chamada de presença — `/atividades/chamada`
 
 **Arquivo:** `AtividadesChamada.jsx`
 
-Seletores: atividade · mês · sessão.  
+Seletores: atividade · mês · sessão. No **CRIAR & TOCAR**, a atividade aparece com o nome, o dia, o horário e o semestre.  
 Busca: *Buscar convivente elegível...* (no **CRIAR & TOCAR**: *Buscar aluno elegível...*)  
 Botões: **Ler carteirinha** · **Marcar presente** · **Desfazer** · **Encerrar sessão** / **Reabrir sessão**.
 
 ### 12.3 Grade mensal — `/atividades/grade`
 
 **Arquivo:** `AtividadesGrade.jsx`  
-Seletores atividade + mês · células presença · exportação. Subtítulo: só conviventes com ≥1 presença no mês (no **CRIAR & TOCAR**: alunos).
+Seletores atividade + mês · células presença · exportação. Subtítulo: só conviventes com ≥1 presença no mês (no **CRIAR & TOCAR**: alunos). No **CRIAR & TOCAR**, a atividade aparece com o nome, o dia, o horário e o semestre.
 
 ### 12.4 Conteúdo das sessões — `/atividades/conteudo`
 
 **Arquivo:** `AtividadesConteudo.jsx`  
-Campo **Ações realizadas** (textarea). Salvar por sessão.
+Campo **Ações realizadas** (textarea). Salvar por sessão. No **CRIAR & TOCAR**, a atividade aparece com o nome, o dia, o horário e o semestre.
 
 ### 12.5 Relatórios — `/atividades/relatorios`
 
 **Arquivo:** `AtividadesRelatorios.jsx`  
-Filtros: **Início**, **Fim**, **Agrupamento**, **Atividade**, **Responsável**.
+Filtros: **Início**, **Fim**, **Agrupamento**, **Atividade**, **Responsável**. No **CRIAR & TOCAR**, o filtro e as linhas do relatório mostram o nome, o dia, o horário e o semestre.
 
 ### 12.6 Conferência SISA — `/atividades/conferencia-sisa`
 
 **Arquivo:** `AtividadesConferenciaSisa.jsx`  
-Importar planilha SISA · comparar presenças CareCore+ · **Mostrar só sem vínculo** · vincular **Atividade CareCore+** · salvar/reprocessar conferência.
+Importar planilha SISA · comparar presenças CareCore+ · **Mostrar só sem vínculo** · vincular **Atividade CareCore+** · salvar/reprocessar conferência. No **CRIAR & TOCAR**, este submenu fica oculto e a rota volta ao Dashboard.
 
-### 12.7 Pontos e brindes — `/atividades/pontos-brindes`
+### 12.7 Contribuintes — `/conviventes/contribuintes`
+
+**Arquivo:** `CriarContribuintes.jsx`  
+Só no **CRIAR & TOCAR**, no menu **Contribuintes**, logo abaixo de **Alunos**. A lista segue o padrão do cadastro de alunos: pesquisa, filtro de status (**Apenas Ativos** por padrão, **Inativos** ou **Todos**), origem 2026 ou histórico 2023, e paginação. O formulário abre em **+ Novo contribuinte** ou em **Abrir**. Campos: nome, CPF, telefone, meio, dia de vencimento, valor, status, bolsa, apadrinhamento e vínculo com um ou mais alunos. O dia de vencimento é o dia de cada mês; quando não informado, vale o dia 10. O alerta de dois meses em aberto não inativa o aluno. A ficha mostra as competências já lançadas, só para consulta. A rota antiga `/atividades/contribuintes` redireciona para esta.
+
+### 12.7.1 Pagamentos — `/conviventes/contribuintes/pagamentos`
+
+**Arquivo:** `CriarContribuintePagamentos.jsx`  
+Só no **CRIAR & TOCAR**, submenu de **Contribuintes**. O usuário escolhe o contribuinte e vê o dia de vencimento, o valor e o meio. A tela separa competências **Em atraso**, **Do mês**, **Próximas** e **Pagas**. Próximas inclui os meses seguintes, inclusive a virada do ano. Em cada mês em aberto, **Pago** grava a competência com o valor informado. **Desfazer** reabre a competência.
+
+### 12.7.2 Relatório de pagamentos — `/conviventes/contribuintes/relatorio`
+
+**Arquivo:** `CriarContribuinteRelatorioPagamentos.jsx`  
+Filtros: competência inicial e final, situação (**Todos**, **Pago**, **Não pago**, **Em atraso**), status, origem, tipo (**Pagantes**, **Bolsa**, **Apadrinhamento**) e busca por contribuinte ou aluno. Totais: pagos, não pagos, em atraso, valor pago e valor em aberto. A lista pagina de 20 em 20. **Exportar** gera a planilha. **Imprimir** abre a prévia no padrão dos relatórios do CareCore+, com a personalização do projeto, e reparte o resultado em folhas A4.
+
+### 12.8 Boletim — `/atividades/boletim`
+
+**Arquivo:** `CriarBoletim.jsx`  
+Só no **CRIAR & TOCAR**. Notas por período de instrumento, teoria, coral e orquestra.
+
+### 12.9 Calendário — `/atividades/calendario`
+
+**Arquivo:** `CriarCalendario.jsx`  
+Só no **CRIAR & TOCAR**. Eventos do calendário letivo: feriados, provas, reuniões, concertos e início das aulas.
+
+### 12.10 Pontos e brindes — `/atividades/pontos-brindes`
 
 **Arquivo:** `AtividadesPontosBrindes.jsx`  
 **Resgate de brinde:** Pontos a utilizar · Descrição do brinde (opcional) · confirmação com carteirinha (*Código da carteirinha*). Ranking e últimos resgates.
@@ -709,6 +749,8 @@ Aba **Evolução**: cards Atendimentos, Média diária, Pendências técnicas, N
 
 **Reencontro Pari:** a aba Rotina e o gráfico de fluxo mostram **Ativos** e **Inativos** do cadastro no lugar de Entradas e Saídas.
 
+**CRIAR & TOCAR:** a aba Personalização usa o logo do projeto, o nome **Criar & Tocar**, o endereço da Estrada de Itapecerica e o telefone do projeto. A aba Carteirinhas imprime o modelo próprio desse projeto.
+
 ### 14.2 Cadastros novos — `/relatorios/cadastros-novos`
 
 **Arquivo:** `RelatorioCadastrosNovos.jsx`  
@@ -726,7 +768,7 @@ Menu só nas quatro Vilas Reencontro. O morador responde sem login em `/avaliaca
 ### 14.4 Presença e ausência — `/relatorios/presenca-ausencia`
 
 **Arquivo:** `RelatorioPresencaAusencia.jsx`  
-**Data inicial** · **Data final** · **Técnico** · **Busca** (Nome, prontuário ou SISA) · filtro de situação.
+**Data inicial** · **Data final** · **Técnico** · **Busca** (Nome, prontuário ou SISA; no **CRIAR & TOCAR**: Nome ou prontuário) · filtro de situação.
 
 ### 14.5 Configuração operacional — `/relatorios/config-operacional`
 
@@ -737,7 +779,7 @@ Menu só nas quatro Vilas Reencontro. O morador responde sem login em `/avaliaca
 
 1. **Refeições** — toggle refeições · Nome / Início / Fim / Ativo · **Adicionar item**
 2. **Portaria e Rotina** — **Saída padrão até** · **Entrada padrão até** · **Entrada após pernoite fora** · **Movimento após pernoite dentro** · mín. caracteres justificativa · interações (Nome exibido, Identificador interno, Comportamento, Ativo, tipos retirada/entrega)
-3. **Módulos** (rótulos UI): TB (indicador legado) · Convênio / SISA · POT · Discussões hospitalares · Suspensões provisórias · Encaminhamentos e transferências · Acompanhamento tuberculose · Histórico legado  
+3. **Módulos** (rótulos UI): TB (indicador legado) · Convênio / SISA · POT · Discussões hospitalares · Suspensões provisórias · Encaminhamentos e transferências · Acompanhamento tuberculose · Histórico legado. No **CRIAR & TOCAR**, o toggle **Convênio / SISA** não aparece.  
    *(acomodações / pertences / lavanderia_pecas existem no preset Casa Porto no código, mas não como toggles nesta lista de rótulos)*
 4. **Documentos** — termos (compromisso, LGPD, bagageiro) editáveis
 
@@ -770,6 +812,7 @@ Título **Presenças no legado**. Filtros: Data inicial · Data final · Busca (
 | `/conviventes/acompanhamentos/:slug` | `AcompanhamentoModulo.jsx` |
 | `/conviventes/acompanhamentos/resumo-mensal` | `AcompanhamentoResumoMensal.jsx` |
 | `/quartos` | `Quartos.jsx` |
+| `/turmas` | `CriarMapaTurmas.jsx` |
 | `/ocorrencias` | `CentralOcorrencias.jsx` |
 | `/avisos` | `Avisos.jsx` |
 | `/rotina` | `RotinaDiaria.jsx` |

@@ -42,7 +42,7 @@ from config_operacional import (
     obter_tipos_rotina_validos,
 )
 from config_operacional_projeto import (
-    projeto_rotina_so_refeicoes,
+    projeto_presenca_por_refeicao,
     projeto_e_casa_porto,
     projeto_sem_fluxo_portaria,
 )
@@ -236,7 +236,7 @@ async def montar_convivente_response(
     return ConviventeResponse.model_validate(payload)
 
 TIPOS_ROTINA_PRINCIPAIS = {"Entrada", "Saída"}
-TIPOS_ROTINA_REFEICOES = {"Café da manhã", "Almoço", "Café da tarde", "Jantar", "Lanche noturno"}
+TIPOS_ROTINA_REFEICOES = {"Café da manhã", "Almoço", "Café da tarde", "Jantar", "Lanche noturno", "Lanche"}
 TIPOS_ROTINA_INTERACOES_SIMPLES = {"Banho"}
 TIPOS_ROTINA_PARES = {
     "Retirada de Cobertor",
@@ -280,6 +280,7 @@ ROTULOS_REFEICOES_EXTRAS = {
     "Café da tarde": "café da tarde",
     "Jantar": "jantar",
     "Lanche noturno": "lanche noturno",
+    "Lanche": "lanche",
 }
 
 
@@ -7005,7 +7006,7 @@ async def relatorio_presenca_periodo(
     fim_datetime = datetime.combine(fim, datetime.max.time())
 
     projeto_presenca = await db.get(InstituicaoDB, instituicao_id)
-    presenca_por_refeicao = projeto_rotina_so_refeicoes(projeto_presenca)
+    presenca_por_refeicao = projeto_presenca_por_refeicao(projeto_presenca)
     dias_refeicao_por_convivente: dict[str, set[str]] = {}
     movimentos_por_convivente: dict[str, list[dict]] = {}
     if presenca_por_refeicao and convivente_ids:
@@ -8043,7 +8044,7 @@ async def relatorio_sisa_mensal(
 
     instituicao_relatorio = obter_instituicao_escopo(usuario_atual)
     projeto_relatorio = await db.get(InstituicaoDB, instituicao_relatorio)
-    presenca_por_refeicao = projeto_rotina_so_refeicoes(projeto_relatorio)
+    presenca_por_refeicao = projeto_presenca_por_refeicao(projeto_relatorio)
     tipos_refeicao_presenca: set[str] = set()
     if presenca_por_refeicao:
         config_presenca, _, _ = await carregar_config_operacional_instituicao(db, instituicao_relatorio)
@@ -8646,6 +8647,11 @@ async def editar_registro_rotina(
     instituicao_id = obter_instituicao_escopo(usuario_atual)
     config_operacional, _, _ = await carregar_config_operacional_instituicao(db, instituicao_id)
     tipos_rotina_validos = obter_tipos_rotina_validos(config_operacional)
+    projeto = await db.get(InstituicaoDB, instituicao_id)
+    if projeto_sem_fluxo_portaria(projeto):
+        tipos_rotina_validos = {
+            tipo for tipo in tipos_rotina_validos if tipo not in {"Entrada", "Saída"}
+        }
 
     if payload.tipo_registro not in tipos_rotina_validos:
         raise HTTPException(

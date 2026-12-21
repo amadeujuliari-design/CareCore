@@ -9,7 +9,7 @@ import {
   obterOpcoesInteracaoRotina,
   projetoOcultaAcomodacoes,
 } from '../config/configOperacionalDefaults.js';
-import { projetoEhReencontroPari, projetoRotinaSoRefeicoes, projetoSemFluxoPortaria } from './projetoPari.js';
+import { projetoEhCriarETocar, projetoEhReencontroPari, projetoOcultaSisa, projetoRotinaSoRefeicoes, projetoSemFluxoPortaria } from './projetoPari.js';
 import {
   tipoRegistroAlimentacao,
   TIPOS_ROTINA_REFEICOES,
@@ -83,7 +83,8 @@ export function listarTiposRegistroFiltroRotina(_perfil, opcoes = TIPOS_REGISTRO
 function projetoUsaListaPropria(nomeProjeto) {
   return projetoEhReencontroPari(nomeProjeto)
     || projetoOcultaAcomodacoes(nomeProjeto)
-    || projetoRotinaSoRefeicoes(nomeProjeto);
+    || projetoRotinaSoRefeicoes(nomeProjeto)
+    || projetoEhCriarETocar(nomeProjeto);
 }
 
 function opcoesInteracaoDoProjeto(config, nomeProjeto) {
@@ -337,12 +338,13 @@ export function montarObservacoesAuditoriaRegistro(registro) {
   ].filter(Boolean).join(' | ');
 }
 
-export function montarDadosImpressaoHistoricoRotina(registros, rotuloPessoa = 'Convivente') {
+export function montarDadosImpressaoHistoricoRotina(registros, rotuloPessoa = 'Convivente', nomeProjeto = '') {
+  const ocultarSisa = projetoOcultaSisa(nomeProjeto);
   return registros.map((registro) => ({
     'Data/Hora': formatarDataHoraRotina(registro.data_registro),
     [rotuloPessoa]: registro.convivente_nome || '-',
     Prontuário: `#${registro.numero_institucional || 'S/N'}`,
-    'N SISA': String(registro.numero_sisa || '').trim() || '-',
+    ...(ocultarSisa ? {} : { 'N SISA': String(registro.numero_sisa || '').trim() || '-' }),
     Tipo: rotuloRepeticaoExtraRefeicao(registro.repeticao_extra_refeicao)
       ? `${registro.tipo_registro || '-'} · ${rotuloRepeticaoExtraRefeicao(registro.repeticao_extra_refeicao)}`
       : (registro.tipo_registro || '-'),

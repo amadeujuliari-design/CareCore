@@ -18,6 +18,8 @@ import {
   responderChamadoSuporte,
 } from './services/suporteService';
 import { decodificarPayloadJwt } from './utils/jwtUtils';
+import { useConfigOperacional } from './hooks/useConfigOperacional';
+import { projetoOcultaSisa } from './utils/projetoPari';
 
 const MAPA_SISTEMA = [
   {
@@ -127,6 +129,14 @@ function badgeStatus(status) {
 
 export default function Suporte() {
   const usuario = useMemo(() => lerUsuarioLogado(), []);
+  const { nomeProjeto } = useConfigOperacional();
+  const mapaSistema = useMemo(() => {
+    if (!projetoOcultaSisa(nomeProjeto)) return MAPA_SISTEMA;
+    return MAPA_SISTEMA.map((item) => ({
+      ...item,
+      telas: item.telas.filter((tela) => tela.tela !== 'Convênio / SISA'),
+    }));
+  }, [nomeProjeto]);
   const [formulario, setFormulario] = useState(estadoInicial);
   const [chamados, setChamados] = useState([]);
   const [chamadoSelecionado, setChamadoSelecionado] = useState(null);
@@ -138,7 +148,7 @@ export default function Suporte() {
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
 
-  const moduloAtual = MAPA_SISTEMA.find((item) => item.modulo === formulario.modulo);
+  const moduloAtual = mapaSistema.find((item) => item.modulo === formulario.modulo);
   const telaAtual = moduloAtual?.telas.find((item) => item.tela === formulario.tela);
   const caminhoSistema = [formulario.modulo, formulario.tela, formulario.tipo_problema]
     .filter(Boolean)
@@ -316,7 +326,7 @@ export default function Suporte() {
                       className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm font-bold text-slate-700"
                     >
                       <option value="">Selecione</option>
-                      {MAPA_SISTEMA.map((item) => (
+                      {mapaSistema.map((item) => (
                         <option key={item.modulo} value={item.modulo}>{item.modulo}</option>
                       ))}
                     </select>

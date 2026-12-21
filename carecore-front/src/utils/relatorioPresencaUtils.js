@@ -59,7 +59,7 @@ export function formatarDiaColunaCompleto(iso) {
   return `${dia}/${mes}/${ano}`;
 }
 
-export function montarDadosExportacaoPresenca(relatorio) {
+export function montarDadosExportacaoPresenca(relatorio, { ocultarSisa = false } = {}) {
   const dias = relatorio?.dias || [];
 
   return (relatorio?.linhas || []).map((linha) => {
@@ -68,7 +68,7 @@ export function montarDadosExportacaoPresenca(relatorio) {
       Prontuário: linha.prontuario ? `#${linha.prontuario}` : 'S/N',
       'Situação atual': rotuloStatusAtualConvivente(linha.status),
       Técnico: linha.tecnico_nome || 'Sem técnico',
-      SISA: linha.numero_sisa || '-',
+      ...(ocultarSisa ? {} : { SISA: linha.numero_sisa || '-' }),
     };
 
     dias.forEach((dia) => {
@@ -84,14 +84,14 @@ export function montarDadosExportacaoPresenca(relatorio) {
   });
 }
 
-export function montarColunasExportacaoPresenca(relatorio) {
+export function montarColunasExportacaoPresenca(relatorio, { ocultarSisa = false } = {}) {
   const dias = relatorio?.dias || [];
   return [
     'Nome',
     'Prontuário',
     'Situação atual',
     'Técnico',
-    'SISA',
+    ...(ocultarSisa ? [] : ['SISA']),
     ...dias.map((dia) => formatarDiaColunaCompleto(dia)),
     'Total presenças',
     'Total ausências',

@@ -79,6 +79,7 @@ ORDEM_TIPOS_INTERACAO = (
     "Almoço",
     "Jantar",
     "Lanche noturno",
+    "Lanche",
     "Banho",
     "Banheiro / Ducha",
     "Retirada de Cobertor",

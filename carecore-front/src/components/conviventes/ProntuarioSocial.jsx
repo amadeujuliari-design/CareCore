@@ -51,16 +51,19 @@ export default function ProntuarioSocial({
   handleChange,
   setFormData,
   origensEncaminhamento = [],
+  ocultarSisa = false,
 }) {
   const tiposDocumentoUsados = (formData.documentos_civis || []).map((d) => d.tipo).filter(Boolean);
 
   return (
     <div className="space-y-6">
       <section className="space-y-4">
-        <h3 className="text-sm font-bold text-brand border-b pb-2">Cadastro social (NIS / SISA / CadÚnico)</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <h3 className="text-sm font-bold text-brand border-b pb-2">{ocultarSisa ? 'Cadastro social (NIS / CadÚnico)' : 'Cadastro social (NIS / SISA / CadÚnico)'}</h3>
+        <div className={`grid grid-cols-1 ${ocultarSisa ? 'md:grid-cols-2' : 'md:grid-cols-3'} gap-4`}>
           <div><label className="block text-xs font-semibold text-gray-700 mb-1">Número NIS</label><input type="text" name="numero_nis" value={formData.numero_nis} onChange={handleChange} className={campoClasse()} /></div>
-          <div><label className="block text-xs font-semibold text-gray-700 mb-1">Número SISA</label><input type="text" name="numero_sisa" value={formData.numero_sisa} onChange={handleChange} className={campoClasse()} /></div>
+          {!ocultarSisa && (
+            <div><label className="block text-xs font-semibold text-gray-700 mb-1">Número SISA</label><input type="text" name="numero_sisa" value={formData.numero_sisa} onChange={handleChange} className={campoClasse()} /></div>
+          )}
           <div><label className="block text-xs font-semibold text-gray-700 mb-1">Status CadÚnico</label><select name="status_cadunico" value={formData.status_cadunico} onChange={handleChange} className={campoClasse()}><option value="">Selecione...</option><option value="Atualizado">Atualizado</option><option value="Desatualizado">Desatualizado</option><option value="Não Possui">Não Possui</option></select></div>
         </div>
       </section>

@@ -7,7 +7,8 @@ import {
   listarOcorrenciasAtividade,
   salvarConteudoSessaoAtividade,
 } from './services/atividadesService';
-import { mesReferenciaAtual, usuarioSomenteLeituraAtividades } from './config/atividadesConfig';
+import { mesReferenciaAtual, ordenarAtividadesPorIdentificacao, rotuloAtividadeIdentificacao, usuarioSomenteLeituraAtividades } from './config/atividadesConfig';
+import { useRotulosProjeto } from './hooks/useRotulosProjeto';
 import { formatarDataBr } from './utils/dataBrasilUtils';
 
 function formatarData(valor) {
@@ -24,6 +25,7 @@ function resumoConteudo(texto) {
 
 export default function AtividadesConteudo() {
   const { usuario } = useAuth();
+  const { nomeProjeto } = useRotulosProjeto();
   const somenteLeitura = usuarioSomenteLeituraAtividades(usuario);
   const [atividades, setAtividades] = useState([]);
   const [ocorrencias, setOcorrencias] = useState([]);
@@ -148,8 +150,8 @@ export default function AtividadesConteudo() {
             className="rounded-xl border border-gray-200 px-3 py-2 text-sm"
           >
             <option value="">Selecione a atividade</option>
-            {atividades.map((item) => (
-              <option key={item.id} value={item.id}>{item.nome}</option>
+            {ordenarAtividadesPorIdentificacao(atividades, nomeProjeto).map((item) => (
+              <option key={item.id} value={item.id}>{rotuloAtividadeIdentificacao(item, nomeProjeto)}</option>
             ))}
           </select>
           <input
@@ -167,7 +169,7 @@ export default function AtividadesConteudo() {
 
         {atividadeSelecionada && (
           <p className="mb-4 text-sm text-gray-600">
-            Sessões de <strong>{atividadeSelecionada.nome}</strong> em{' '}
+            Sessões de <strong>{rotuloAtividadeIdentificacao(atividadeSelecionada, nomeProjeto)}</strong> em{' '}
             <strong>{mesReferencia}</strong>, ordenadas por data.
           </p>
         )}

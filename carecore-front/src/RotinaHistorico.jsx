@@ -39,7 +39,7 @@ import { decodificarPayloadJwt } from './utils/jwtUtils';
 import { criarHeadersAutenticados } from './utils/requestIdUtils';
 import { useAuth } from './context/AuthContext';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
-import { projetoSemFluxoPortaria, rotulosPessoa } from './utils/projetoPari';
+import { projetoOcultaSisa, projetoSemFluxoPortaria, rotulosPessoa } from './utils/projetoPari';
 import {
   FILTRO_TECNICO_SEM_VINCULADO,
   rotuloFiltroTecnicoRelatorios,
@@ -559,7 +559,7 @@ export default function RotinaHistorico() {
         'Data/Hora',
         pessoa.singular,
         'Prontuário',
-        'N SISA',
+        ...(projetoOcultaSisa(nomeProjetoAtivo) ? [] : ['N SISA']),
         'Tipo',
         'Operador',
         'Status',
@@ -589,7 +589,7 @@ export default function RotinaHistorico() {
         ],
         conteudoExtraHtml: '',
         colunas,
-        dados: montarDadosImpressaoHistoricoRotina(registrosImpressao, pessoa.singular),
+        dados: montarDadosImpressaoHistoricoRotina(registrosImpressao, pessoa.singular, nomeProjetoAtivo),
         identidade: {
           ...identidadeRelatorio,
           logo_src: logoRelatorioDataUrl,

@@ -39,7 +39,7 @@ export function montarDadosExportacaoGradeAtividade(grade, { somenteComPresenca 
 }
 
 export function exportarGradeAtividadeXlsx(grade, opcoes = {}) {
-  const atividadeNome = grade?.atividade?.nome || 'atividade';
+  const atividadeNome = opcoes.atividadeNome || grade?.atividade?.nome || 'atividade';
   const mes = grade?.mes_referencia || 'periodo';
   const { colunas, linhas } = montarDadosExportacaoGradeAtividade(grade, opcoes);
   const colunasRotulo = colunas.map((coluna) => coluna.rotulo);

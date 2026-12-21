@@ -8,7 +8,9 @@ import { obterCodigoCarteirinhaConvivente } from '../utils/rotinaDiariaUtils';
 import { carteirinhaOcultaAcomodacao } from '../utils/carteirinhaDados';
 import { avaliarCarteirinhaConvivente } from '../utils/carteirinhaValidadeUtils';
 import { formatarDataBr } from '../utils/dataBrasilUtils';
-import { rotulosAcomodacao } from '../utils/projetoPari';
+import { projetoEhCriarETocar, projetoOcultaSisa, rotulosAcomodacao } from '../utils/projetoPari';
+import { useConfigOperacional } from '../hooks/useConfigOperacional';
+import CarteirinhaCriarCard from './CarteirinhaCriarCard';
 
 // Blindagem: aceita funções e objetos React (como forwardRef do QRCode)
 const getValidComponent = (Lib) => {
@@ -36,10 +38,25 @@ export default function CarteirinhaCard({
   identidadeRelatorio = null,
   domId,
 }) {
+  const { nomeProjeto: nomeProjetoOperacional } = useConfigOperacional();
+
   if (!convivente) return null;
 
+  const nomeProjeto = nomeProjetoOperacional || identidadeRelatorio?.relatorio_nome_exibicao || 'Projeto';
+  if (projetoEhCriarETocar(nomeProjeto)) {
+    return (
+      <CarteirinhaCriarCard
+        convivente={convivente}
+        quartos={quartos}
+        fotoCaminho={fotoCaminho}
+        identidadeRelatorio={identidadeRelatorio}
+        domId={domId}
+      />
+    );
+  }
+
   const logoProjeto = identidadeRelatorio?.relatorio_logo_url || null;
-  const nomeProjeto = identidadeRelatorio?.relatorio_nome_exibicao || 'Projeto';
+  const ocultarSisa = projetoOcultaSisa(nomeProjeto);
   const rotulos = rotulosAcomodacao(nomeProjeto);
   let nomeAcomodacao = rotulos.semCamaCarteirinha;
   let tipoAcomodacao = '-';
@@ -151,10 +168,12 @@ export default function CarteirinhaCard({
               #{convivente.numero_institucional || 'S/N'}
             </p>
 
+            {!ocultarSisa && (
             <p>
               <span className="font-bold text-gray-500">SISA:</span>{' '}
               {convivente.numero_sisa || 'S/N'}
             </p>
+            )}
 
             <p className="col-span-2">
               <span className="font-bold text-gray-500">CPF:</span>{' '}

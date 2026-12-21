@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listarLogImpressoesCarteirinha } from '../services/carteirinhaImpressaoService';
+import { useConfigOperacional } from '../hooks/useConfigOperacional';
+import { projetoOcultaSisa } from '../utils/projetoPari';
 
 const LIMITE_PAGINA = 50;
 
@@ -32,6 +34,8 @@ function rotuloOrigem(origem) {
 }
 
 export default function LogImpressoesCarteirinha({ token, recarregarChave = 0 }) {
+  const { nomeProjeto } = useConfigOperacional();
+  const ocultarSisa = projetoOcultaSisa(nomeProjeto);
   const [dataInicio, setDataInicio] = useState(dataInputTrintaDiasAtras);
   const [dataFim, setDataFim] = useState(dataInputHoje);
   const [busca, setBusca] = useState('');
@@ -158,7 +162,7 @@ export default function LogImpressoesCarteirinha({ token, recarregarChave = 0 })
               setDeslocamento(0);
               setBusca(e.target.value);
             }}
-            placeholder="Nome, prontuário ou SISA..."
+            placeholder={ocultarSisa ? 'Nome ou prontuário...' : 'Nome, prontuário ou SISA...'}
             className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand"
           />
         </div>
