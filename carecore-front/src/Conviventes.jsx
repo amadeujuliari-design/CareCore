@@ -1,6 +1,6 @@
 // === INÍCIO DA SEÇÃO 1: IMPORTAÇÕES E ESTADOS INICIAIS ===
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import ConviventesLista from './components/conviventes/ConviventesLista';
 import ModalCamera from './components/conviventes/ModalCamera';
@@ -71,6 +71,7 @@ const TIPO_DOC_CONSULTA_BNMP = 'Consulta BNMP';
 
 export default function Conviventes() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const token = localStorage.getItem('@CareCore:token');
   const deviceInfo = useDeviceInfo();
   const { payload: usuarioPayload, perfilUsuario, idUsuarioLogado } = useTokenIdentity(token);
@@ -117,6 +118,7 @@ export default function Conviventes() {
 
   const scrollAreaRef = useRef(null);
   const snapshotSalvoRef = useRef(null);
+  const abrirQueryProcessadoRef = useRef('');
 
   const estadoInicial = useMemo(() => criarEstadoInicialConvivente(), []);
   const [formData, setFormData] = useState(estadoInicial);
@@ -417,6 +419,18 @@ export default function Conviventes() {
     resetarHistoricoProntuario();
     carregarDocumentos(prontuario.id);
   };
+
+  useEffect(() => {
+    const abrirId = String(searchParams.get('abrir') || '').trim();
+    if (!abrirId || abrirQueryProcessadoRef.current === abrirId) return undefined;
+    if (loading) return undefined;
+    abrirQueryProcessadoRef.current = abrirId;
+    void abrirParaEdicao({ id: abrirId });
+    const next = new URLSearchParams(searchParams);
+    next.delete('abrir');
+    setSearchParams(next, { replace: true });
+    return undefined;
+  }, [searchParams, loading, setSearchParams]);
 // === FIM DA SEÇÃO 2 ===
 
 
@@ -1013,7 +1027,7 @@ export default function Conviventes() {
                     />
                   )}
                   {abaAtual === 'pessoais' && projetoEhCriarETocar(nomeProjeto) && (
-                    <CriarAlunoResumo alunoId={editandoId} />
+                    <CriarAlunoResumo alunoId={editandoId} aluno={formData} />
                   )}
 {/* === FIM DA SEÇÃO 5 === */}
 

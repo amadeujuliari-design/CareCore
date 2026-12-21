@@ -59,6 +59,7 @@ const CriarContribuinteRelatorioPagamentos = lazy(() => import('../CriarContribu
 const CriarBoletim = lazy(() => import('../CriarBoletim'));
 const CriarCalendario = lazy(() => import('../CriarCalendario'));
 const CriarMapaTurmas = lazy(() => import('../CriarMapaTurmas'));
+const CriarMatricula = lazy(() => import('../CriarMatricula'));
 const NfpCreditos = lazy(() => import('../NfpCreditos'));
 const NfpAgentes = lazy(() => import('../NfpAgentes'));
 const NfpDoadores = lazy(() => import('../NfpDoadores'));
@@ -218,6 +219,15 @@ function RotasAplicacao() {
           element={
             <ProtectedRoute perfis={['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global']}>
               <CriarMapaTurmas />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/conviventes/matricula-criar"
+          element={
+            <ProtectedRoute perfis={['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global']}>
+              <CriarMatricula />
             </ProtectedRoute>
           }
         />

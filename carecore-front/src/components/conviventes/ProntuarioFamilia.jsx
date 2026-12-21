@@ -290,6 +290,7 @@ export function ProntuarioFamilia({
   errosValidacao = {},
   setErrosValidacao,
   ocultarBlocosAcolhida = false,
+  mostrarResponsaveisCriar = false,
 }) {
   return (
     <div className="pt-4 border-t border-gray-200 space-y-4">
@@ -372,10 +373,14 @@ export function ProntuarioFamilia({
       </div>
       ) : null}
 
-      {!ocultarBlocosAcolhida ? (
+      {(!ocultarBlocosAcolhida || mostrarResponsaveisCriar) ? (
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-bold text-gray-700">Familiares e referências (exceto pai/mãe)</p>
+          <p className="text-xs font-bold text-gray-700">
+            {mostrarResponsaveisCriar
+              ? 'Responsável / referências (nome e celular)'
+              : 'Familiares e referências (exceto pai/mãe)'}
+          </p>
           <button
             type="button"
             onClick={() => adicionarLista(setFormData, 'familiares', criarFamiliarInicial())}
@@ -385,7 +390,9 @@ export function ProntuarioFamilia({
           </button>
         </div>
         {(formData.familiares || []).length === 0 ? (
-          <p className="text-xs text-gray-500 italic">Nenhum familiar cadastrado.</p>
+          <p className="text-xs text-gray-500 italic">
+            {mostrarResponsaveisCriar ? 'Nenhum responsável cadastrado.' : 'Nenhum familiar cadastrado.'}
+          </p>
         ) : (
           (formData.familiares || []).map((item, idx) => {
             const erroTelefone = errosValidacao[`familiares_${idx}_telefone`];

@@ -173,3 +173,108 @@ def alerta_dois_meses(
         return False
     esperadas = competencias_fechadas(hoje, dia_vencimento)
     return all(item not in competencias_pagas for item in esperadas)
+
+
+MODOS_BOLETIM = ("mensal", "bimestral", "trimestral", "semestral")
+COMPONENTES_BOLETIM = ("instrumento", "teoria", "coral", "orquestra")
+MESES_PT = (
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+)
+
+
+def normalizar_texto_boletim(valor: str | None) -> str:
+    texto = (
+        str(valor or "")
+        .lower()
+        .replace("á", "a")
+        .replace("à", "a")
+        .replace("â", "a")
+        .replace("ã", "a")
+        .replace("é", "e")
+        .replace("ê", "e")
+        .replace("í", "i")
+        .replace("ó", "o")
+        .replace("ô", "o")
+        .replace("õ", "o")
+        .replace("ú", "u")
+        .replace("ç", "c")
+    )
+    return " ".join(texto.split())
+
+
+def classificar_componente_turma(nome: str | None) -> str:
+    texto = normalizar_texto_boletim(nome)
+    if any(chave in texto for chave in ("teoria", "teorica", "iniciacao", "solfejo")):
+        return "teoria"
+    if any(chave in texto for chave in ("coral", "madrigal", "canto coral")):
+        return "coral"
+    if "orquestra" in texto:
+        return "orquestra"
+    return "instrumento"
+
+
+def gerar_periodos_boletim(ano: int, modo: str) -> list[dict]:
+    modo_norm = normalizar_texto_boletim(modo)
+    if modo_norm not in MODOS_BOLETIM:
+        raise ValueError("Modo de boletim inválido.")
+    if ano < 2000 or ano > 2100:
+        raise ValueError("Ano inválido.")
+
+    if modo_norm == "mensal":
+        return [
+            {
+                "codigo": f"{ano:04d}-M{mes:02d}",
+                "rotulo": f"{MESES_PT[mes - 1]}/{ano}",
+                "ordem": mes,
+                "modo": modo_norm,
+                "ano": ano,
+            }
+            for mes in range(1, 13)
+        ]
+    if modo_norm == "bimestral":
+        rotulos = ("1º bimestre", "2º bimestre", "3º bimestre", "4º bimestre")
+        return [
+            {
+                "codigo": f"{ano:04d}-B{idx}",
+                "rotulo": f"{rotulos[idx - 1]} {ano}",
+                "ordem": idx,
+                "modo": modo_norm,
+                "ano": ano,
+            }
+            for idx in range(1, 5)
+        ]
+    if modo_norm == "trimestral":
+        rotulos = ("1º trimestre", "2º trimestre", "3º trimestre", "4º trimestre")
+        return [
+            {
+                "codigo": f"{ano:04d}-T{idx}",
+                "rotulo": f"{rotulos[idx - 1]} {ano}",
+                "ordem": idx,
+                "modo": modo_norm,
+                "ano": ano,
+            }
+            for idx in range(1, 5)
+        ]
+    return [
+        {
+            "codigo": f"{ano:04d}-S1",
+            "rotulo": f"1º semestre {ano}",
+            "ordem": 1,
+            "modo": modo_norm,
+            "ano": ano,
+        },
+        {
+            "codigo": f"{ano:04d}-S2",
+            "rotulo": f"2º semestre {ano}",
+            "ordem": 2,
+            "modo": modo_norm,
+            "ano": ano,
+        },
+    ]
+
+
+def nota_aprovada(nota: float | None, corte: float = 7.0) -> bool | None:
+    if nota is None:
+        return None
+    return float(nota) >= corte

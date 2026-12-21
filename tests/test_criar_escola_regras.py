@@ -2,10 +2,13 @@ from datetime import date
 
 from criar_escola_regras import (
     alerta_dois_meses,
+    classificar_componente_turma,
     competencias_entre,
     competencias_do_ano,
     competencias_fechadas,
     competencias_painel_pagamentos,
+    gerar_periodos_boletim,
+    nota_aprovada,
     periodo_corrente_turma,
     periodo_da_turma,
     projeto_eh_criar,
@@ -74,3 +77,23 @@ def test_situacao_pagamento_e_periodo():
     assert "2027-03" in painel
     assert "2027-04" not in painel
     assert competencias_painel_pagamentos(hoje, "2023") == competencias_do_ano(2023)
+
+
+def test_boletim_periodos_e_componente():
+    assert classificar_componente_turma("Violino 2") == "instrumento"
+    assert classificar_componente_turma("Teoria Musical A") == "teoria"
+    assert classificar_componente_turma("Iniciação Musical") == "teoria"
+    assert classificar_componente_turma("Coral Infantil") == "coral"
+    assert classificar_componente_turma("Orquestra Jovem") == "orquestra"
+    bimestrais = gerar_periodos_boletim(2026, "bimestral")
+    assert len(bimestrais) == 4
+    assert bimestrais[2]["codigo"] == "2026-B3"
+    assert "3º bimestre" in bimestrais[2]["rotulo"]
+    mensais = gerar_periodos_boletim(2026, "mensal")
+    assert len(mensais) == 12
+    assert mensais[0]["codigo"] == "2026-M01"
+    semestrais = gerar_periodos_boletim(2027, "semestral")
+    assert [item["codigo"] for item in semestrais] == ["2027-S1", "2027-S2"]
+    assert nota_aprovada(7) is True
+    assert nota_aprovada(6.9) is False
+    assert nota_aprovada(None) is None

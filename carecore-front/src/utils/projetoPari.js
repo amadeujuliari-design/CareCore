@@ -404,6 +404,7 @@ function caminhoCoberto(pathname, prefixos) {
 /** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro, Pauliceia, Rivoli, Victory, República Recomeçar, CEDESP, CDI - CENTRO DIA IDOSOS e CRIAR & TOCAR veem Rotina (registro, histórico, dashboard e ajustes). O CDI e o CRIAR & TOCAR veem Atividades. O CDI não vê Acomodações/Salas. O CRIAR & TOCAR não vê Acompanhamentos, Conferência SISA nem referências ao SISA. O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
 const MENUS_SO_CRIAR = [
   '/conviventes/contribuintes',
+  '/conviventes/matricula-criar',
   '/atividades/contribuintes',
   '/atividades/boletim',
   '/atividades/calendario',

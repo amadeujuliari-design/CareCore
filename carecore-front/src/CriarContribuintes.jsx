@@ -13,6 +13,7 @@ const VAZIO = {
   nome: '',
   cpf: '',
   telefone: '',
+  email: '',
   status: 'cadastrado',
   meio_pagamento: 'PIX',
   dia_vencimento: 10,
@@ -348,6 +349,10 @@ export default function CriarContribuintes() {
                   <div>
                     <label className="mb-1.5 block text-xs font-medium uppercase text-gray-500">Telefone</label>
                     <input className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand" value={form.telefone || ''} onChange={(e) => setForm({ ...form, telefone: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium uppercase text-gray-500">E-mail</label>
+                    <input className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand" value={form.email || ''} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="opcional" />
                   </div>
                   <div>
                     <label className="mb-1.5 block text-xs font-medium uppercase text-gray-500">Meio de pagamento</label>

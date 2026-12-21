@@ -12,6 +12,7 @@ import {
   rotulosPessoa,
 } from '../../utils/projetoPari';
 import ProntuarioFamilia from './ProntuarioFamilia';
+import ProntuarioCriarMatricula from './ProntuarioCriarMatricula';
 import { EQUIPAMENTO_ANTERIOR_OUTROS } from '../../config/piaFichaConfig';
 import { calcularIdade } from '../../utils/conviventesUtils';
 import { MOTIVOS_EXCECAO_PORTARIA } from '../../utils/rotinaPortariaHorariosUtils';
@@ -534,6 +535,14 @@ export default function ProntuarioPessoais({
         <div><label className="block text-xs font-semibold text-gray-700 mb-1">Nome do Pai</label><input type="text" name="nome_pai" value={formData.nome_pai} onChange={handleChange} className="w-full px-3 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand outline-none text-sm" /></div>
       </div>
 
+      {projetoCriar ? (
+        <ProntuarioCriarMatricula
+          formData={formData}
+          handleChange={handleChange}
+          setFormData={setFormData}
+        />
+      ) : null}
+
       <ProntuarioFamilia
         formData={formData}
         handleChange={handleChange}
@@ -541,6 +550,7 @@ export default function ProntuarioPessoais({
         errosValidacao={errosValidacao}
         setErrosValidacao={setErrosValidacao}
         ocultarBlocosAcolhida={projetoCriar}
+        mostrarResponsaveisCriar={projetoCriar}
       />
     </div>
   );

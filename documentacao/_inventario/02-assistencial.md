@@ -13,7 +13,7 @@ Na Sede AEB e nos demais projetos, o menu esconde Rotina Diária (e o submenu), 
 
 O **CEDESP** é exceção parcial: volta a **Rotina Diária** com Registro, Histórico, Dashboard Operacional e Ajustes de Totais (sem lavanderia, pertences nem kit) — a mesma base de menu dos demais projetos com rotina. Atividades e Convênio / SISA seguem ocultos. Textos da rotina usam **Aluno**.
 
-O **CRIAR & TOCAR** usa o mesmo vocabulário e a mesma base de Rotina do CEDESP. **Atividades** aparece. No lugar de **Salas**, o menu mostra **Mapa de turmas**. Convênio / SISA segue oculto. Nas telas de Atividades, os textos usam **Aluno**. No menu **Alunos**, permanece **Cadastro**; **Acompanhamentos** fica oculto. Na lista de alunos, a coluna **Acomodação** vira **Turmas** (instrumentos/turmas da matrícula vigente, todos os nomes quando houver mais de um) e o filtro de acomodação some. Logo abaixo de **Alunos**, o menu **Contribuintes** traz **Cadastro**, **Pagamentos** e **Relatório**. O alerta operacional de presença e de 24h sem interação não aparece. No menu **Atividades**, o submenu **Conferência SISA** fica oculto. Aparecem **Boletim** e **Calendário**. A chamada de uma turma com matrícula lista só os alunos vinculados. O projeto não afere informações no SISA da prefeitura: saem o campo **Número SISA**, o vínculo SISA no cadastro da atividade, a coluna e os indicadores de SISA em carteirinha, relatórios e histórico. Na Rotina Diária, a única interação é **Lanche**: saem entrada, saída e as demais refeições e interações. O lanche pode ser registrado em qualquer horário do dia. A carteirinha desse projeto segue o modelo próprio, com o logo Criar & Tocar. Na ficha do aluno, saem as abas **Histórico**, **Assistência social**, **PIA** e **Dados sensíveis**. Permanecem **Pessoais e status**, **Fluxo Diário**, **Saúde** e **Anexos e GED**. Em **Pessoais**, saem remanejamento TB, alocação de sala/mesa, exceção de horário na portaria, situação familiar afetivo-social (PIA) e o bloco de familiares e referências (exceto pai/mãe). Permanecem nome do pai/mãe, relação familiar (raça/cor, naturalidade, orientação sexual, identidade de gênero e religião) e, na aba **Saúde**, o contato/telefone de emergência. Nessa aba, o cofre de e-mail pessoal, senha do e-mail e senha GOV.BR não aparece. A impressão da ficha completa não oferece escolaridade e trabalho, benefícios, trajetória nem judiciário e dados sensíveis.
+O **CRIAR & TOCAR** usa o mesmo vocabulário e a mesma base de Rotina do CEDESP. **Atividades** aparece. No lugar de **Salas**, o menu mostra **Mapa de turmas**. Convênio / SISA segue oculto. Nas telas de Atividades, os textos usam **Aluno**. No menu **Alunos**, permanece **Cadastro**; **Acompanhamentos** fica oculto. Na lista de alunos, a coluna **Acomodação** vira **Turmas** (instrumentos/turmas da matrícula vigente, todos os nomes quando houver mais de um) e o filtro de acomodação some. Logo abaixo de **Alunos**, o menu **Matrícula** abre o checklist (ficha → turmas → contribuição → impressão do contrato e do termo LGPD). Em seguida, o menu **Contribuintes** traz **Cadastro**, **Pagamentos** e **Relatório**. O alerta operacional de presença e de 24h sem interação não aparece. No menu **Atividades**, o submenu **Conferência SISA** fica oculto. Aparecem **Boletim** e **Calendário**. A chamada de uma turma com matrícula lista só os alunos vinculados. O projeto não afere informações no SISA da prefeitura: saem o campo **Número SISA**, o vínculo SISA no cadastro da atividade, a coluna e os indicadores de SISA em carteirinha, relatórios e histórico. Na Rotina Diária, a única interação é **Lanche**: saem entrada, saída e as demais refeições e interações. O lanche pode ser registrado em qualquer horário do dia. A carteirinha desse projeto segue o modelo próprio, com o logo Criar & Tocar. Na ficha do aluno, saem as abas **Histórico**, **Assistência social**, **PIA** e **Dados sensíveis**. Permanecem **Pessoais e status**, **Fluxo Diário**, **Saúde** e **Anexos e GED**. Em **Pessoais**, saem remanejamento TB, alocação de sala/mesa, exceção de horário na portaria, situação familiar afetivo-social (PIA) e o bloco de familiares e referências (exceto pai/mãe). Permanecem nome do pai/mãe, relação familiar (raça/cor, naturalidade, orientação sexual, identidade de gênero e religião) e, na aba **Saúde**, o contato/telefone de emergência. Nessa aba, o cofre de e-mail pessoal, senha do e-mail e senha GOV.BR não aparece. A impressão da ficha completa não oferece escolaridade e trabalho, benefícios, trajetória nem judiciário e dados sensíveis.
 
 O **CDI - CENTRO DIA IDOSOS** também volta a essa **Rotina Diária**. O menu de pessoas permanece **Conviventes**. O módulo **Acomodações / Salas** fica oculto. **Atividades** aparece. Convênio / SISA segue oculto.
 
@@ -123,7 +123,7 @@ No **CRIAR & TOCAR**, as abas **Histórico**, **Assistência social**, **PIA** e
 
 **Arquivo:** `components/conviventes/ProntuarioPessoais.jsx` (+ `ProntuarioFamilia.jsx`)
 
-No **CRIAR & TOCAR**, a aba Pessoais mostra também as turmas matriculadas e os contribuintes vinculados ao aluno.
+No **CRIAR & TOCAR**, a aba Pessoais inclui os campos da ficha de matrícula (período no projeto, escola, deficiência/neurodesenvolvimento, restrição alimentar), os responsáveis da família, o resumo de turmas e contribuintes, e atalhos para imprimir o contrato de contribuição e o termo LGPD / imagem e voz.
 
 **Campos (ordem visual):**
 
@@ -686,10 +686,15 @@ Filtros: **Início**, **Fim**, **Agrupamento**, **Atividade**, **Responsável**.
 **Arquivo:** `AtividadesConferenciaSisa.jsx`  
 Importar planilha SISA · comparar presenças CareCore+ · **Mostrar só sem vínculo** · vincular **Atividade CareCore+** · salvar/reprocessar conferência. No **CRIAR & TOCAR**, este submenu fica oculto e a rota volta ao Dashboard.
 
+### 12.6.1 Matrícula — `/conviventes/matricula-criar`
+
+**Arquivo:** `CriarMatricula.jsx`  
+Só no **CRIAR & TOCAR**. Checklist prático alinhado à ficha papel: escolher o aluno já cadastrado, imprimir termo LGPD e, com contribuinte vinculado, o contrato (texto oficial do PDF do projeto, valor padrão R$ 55, opções Pix/transferência e apadrinhamento). O termo LGPD/imagem usa o texto do documento do Criar & Tocar (não o texto genérico/SIAT dos demais projetos). Turmas e dados de período/escola são complementares e não bloqueiam as impressões. A ficha do aluno (`?abrir=`) abre direto a partir do checklist.
+
 ### 12.7 Contribuintes — `/conviventes/contribuintes`
 
 **Arquivo:** `CriarContribuintes.jsx`  
-Só no **CRIAR & TOCAR**, no menu **Contribuintes**, logo abaixo de **Alunos**. A lista segue o padrão do cadastro de alunos: pesquisa, filtro de status (**Apenas Ativos** por padrão, **Inativos** ou **Todos**), origem 2026 ou histórico 2023, e paginação. O formulário abre em **+ Novo contribuinte** ou em **Abrir**. Campos: nome, CPF, telefone, meio, dia de vencimento, valor, status, bolsa, apadrinhamento e vínculo com um ou mais alunos. O dia de vencimento é o dia de cada mês; quando não informado, vale o dia 10. O alerta de dois meses em aberto não inativa o aluno. A ficha mostra as competências já lançadas, só para consulta. A rota antiga `/atividades/contribuintes` redireciona para esta.
+Só no **CRIAR & TOCAR**, no menu **Contribuintes**, logo abaixo de **Matrícula**. A lista segue o padrão do cadastro de alunos: pesquisa, filtro de status (**Apenas Ativos** por padrão, **Inativos** ou **Todos**), origem 2026 ou histórico 2023, e paginação. O formulário abre em **+ Novo contribuinte** ou em **Abrir**. Campos: nome, CPF, telefone, e-mail (opcional), meio, dia de vencimento, valor, status, bolsa, apadrinhamento e vínculo com um ou mais alunos. O dia de vencimento é o dia de cada mês; quando não informado, vale o dia 10. O alerta de dois meses em aberto não inativa o aluno. A ficha mostra as competências já lançadas, só para consulta. A rota antiga `/atividades/contribuintes` redireciona para esta.
 
 ### 12.7.1 Pagamentos — `/conviventes/contribuintes/pagamentos`
 
@@ -704,12 +709,12 @@ Filtros: competência inicial e final, situação (**Todos**, **Pago**, **Não p
 ### 12.8 Boletim — `/atividades/boletim`
 
 **Arquivo:** `CriarBoletim.jsx`  
-Só no **CRIAR & TOCAR**. Notas por período de instrumento, teoria, coral e orquestra.
+Só no **CRIAR & TOCAR**. Três abas: **Períodos** (gera mensal, bimestral, trimestral ou semestral no ano), **Lançar** (escolhe período e turma; o componente — instrumento, teoria, coral ou orquestra — vem do nome da turma) e **Relatório** (filtros de período, semestre, turma e busca por aluno; paginação; Exportar e Imprimir no padrão dos relatórios).
 
 ### 12.9 Calendário — `/atividades/calendario`
 
 **Arquivo:** `CriarCalendario.jsx`  
-Só no **CRIAR & TOCAR**. Eventos do calendário letivo: feriados, provas, reuniões, concertos e início das aulas.
+Só no **CRIAR & TOCAR**. Calendário letivo no estilo agenda (visões **Mês**, **Semana** e **Ano**), com o dia atual destacado. Incluir, editar e excluir compromissos (feriados, recesso, provas, reuniões etc.), com tipo rápido, cor e intervalo de datas na inclusão.
 
 ### 12.10 Pontos e brindes — `/atividades/pontos-brindes`
 
@@ -815,6 +820,7 @@ Título **Presenças no legado**. Filtros: Data inicial · Data final · Busca (
 | `/conviventes/acompanhamentos/resumo-mensal` | `AcompanhamentoResumoMensal.jsx` |
 | `/quartos` | `Quartos.jsx` |
 | `/turmas` | `CriarMapaTurmas.jsx` |
+| `/conviventes/matricula-criar` | `CriarMatricula.jsx` |
 | `/ocorrencias` | `CentralOcorrencias.jsx` |
 | `/avisos` | `Avisos.jsx` |
 | `/rotina` | `RotinaDiaria.jsx` |

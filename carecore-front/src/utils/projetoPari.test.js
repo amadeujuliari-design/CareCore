@@ -151,6 +151,7 @@ test('CEDESP vê Rotina Diária (registro/histórico/dashboard/ajustes), sem Ati
   assert.equal(menuOcultoNoProjeto('/conviventes/acompanhamentos', 'CEDESP'), false);
   assert.equal(menuOcultoNoProjeto('/quartos', 'CEDESP'), false);
   assert.equal(menuOcultoNoProjeto('/turmas', 'CEDESP'), true);
+  assert.equal(menuOcultoNoProjeto('/conviventes/matricula-criar', 'CEDESP'), true);
   assert.equal(projetoSemFluxoPortaria('CEDESP'), false);
 });
 
@@ -183,6 +184,7 @@ test('Criar & Tocar repete o vocabulário do CEDESP e mostra Atividades', () => 
     assert.equal(menuOcultoNoProjeto('/atividades/boletim', nome), false);
     assert.equal(menuOcultoNoProjeto('/atividades/calendario', nome), false);
     assert.equal(menuOcultoNoProjeto('/turmas', nome), false);
+    assert.equal(menuOcultoNoProjeto('/conviventes/matricula-criar', nome), false);
     assert.equal(menuOcultoNoProjeto('/quartos', nome), true);
     assert.equal(menuOcultoNoProjeto('/convenio-sisa', nome), true);
     assert.equal(menuOcultoNoProjeto('/conviventes', nome), false);

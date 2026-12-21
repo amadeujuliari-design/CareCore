@@ -446,6 +446,12 @@ export default function Sidebar() {
           ],
         },
         {
+          path: '/conviventes/matricula-criar',
+          icon: ClipboardCheck,
+          label: 'Matrícula',
+          perfis: ['Gestor', 'Técnico', 'Orientador', 'Administrativo', 'Global'],
+        },
+        {
           path: '/conviventes/contribuintes',
           icon: Users,
           label: 'Contribuintes',

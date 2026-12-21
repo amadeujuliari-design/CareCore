@@ -507,6 +507,21 @@ class ConviventeDB(Base):
     escolar_inicio = Column(String, nullable=True)
     escolar_fim = Column(String, nullable=True)
     kit_menstrua = Column(Boolean, default=False, nullable=False)
+    # Matrícula Criar & Tocar (ficha papel)
+    periodo_projeto = Column(String, nullable=True)
+    escola_matriculado = Column(Boolean, nullable=True)
+    escola_nome = Column(String, nullable=True)
+    escola_periodo = Column(String, nullable=True)
+    escola_rede = Column(String, nullable=True)
+    escola_nivel = Column(String, nullable=True)
+    escola_serie = Column(String, nullable=True)
+    possui_deficiencia = Column(Boolean, nullable=True)
+    deficiencia_qual = Column(Text, nullable=True)
+    deficiencia_laudo = Column(Boolean, nullable=True)
+    possui_neurodesenvolvimento = Column(Boolean, nullable=True)
+    neurodesenvolvimento_qual = Column(Text, nullable=True)
+    neurodesenvolvimento_laudo = Column(Boolean, nullable=True)
+    restricao_alimentar = Column(Text, nullable=True)
 
 
 class FamiliaConviventeDB(Base):
@@ -2694,6 +2709,7 @@ class ContribuinteDB(Base):
     nome = Column(String, nullable=False)
     cpf = Column(String, nullable=True)
     telefone = Column(String, nullable=True)
+    email = Column(String, nullable=True)
     status = Column(String, nullable=False, default="cadastrado")
     meio_pagamento = Column(String, nullable=True)
     dia_vencimento = Column(Integer, nullable=True)
@@ -2763,6 +2779,24 @@ class AtividadeNotaDB(Base):
     nota = Column(Float, nullable=True)
     criado_em = Column(DateTime, default=agora_operacional_naive)
     atualizado_em = Column(DateTime, default=agora_operacional_naive)
+
+
+class CriarBoletimPeriodoDB(Base):
+    __tablename__ = "criar_boletim_periodos"
+    __table_args__ = (
+        UniqueConstraint("instituicao_id", "codigo", name="uq_criar_boletim_periodo_codigo"),
+        Index("ix_criar_boletim_periodos_instituicao", "instituicao_id"),
+    )
+
+    id = Column(String, primary_key=True, default=get_uuid)
+    instituicao_id = Column(String, ForeignKey("instituicoes.id"), nullable=False)
+    codigo = Column(String, nullable=False)
+    rotulo = Column(String, nullable=False)
+    modo = Column(String, nullable=False, default="bimestral")
+    ano = Column(Integer, nullable=False)
+    ordem = Column(Integer, nullable=False, default=1)
+    ativo = Column(Boolean, default=True, nullable=False)
+    criado_em = Column(DateTime, default=agora_operacional_naive)
 
 
 class ProjetoCalendarioEventoDB(Base):
