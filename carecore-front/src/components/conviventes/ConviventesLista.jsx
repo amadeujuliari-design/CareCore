@@ -4,7 +4,13 @@ import AuthenticatedImage from '../AuthenticatedImage';
 import { getFotoUrl } from '../../utils/rotinaDiariaUtils';
 import { textoRotinaLista } from '../../utils/rotinaPariCampos';
 import { useConfigOperacional } from '../../hooks/useConfigOperacional';
-import { adaptarTextoPessoa, rotulosAcomodacao, rotulosPessoa } from '../../utils/projetoPari';
+import {
+  adaptarTextoPessoa,
+  projetoEhCriarETocar,
+  rotulosAcomodacao,
+  rotulosPessoa,
+} from '../../utils/projetoPari';
+import { rotuloTurmasAluno } from '../../utils/criarTurmasListaUtils';
 
 function textoObservacaoOperacional(convivente) {
   return textoRotinaLista(convivente);
@@ -69,11 +75,28 @@ export default function ConviventesLista({
   obterLocalizacaoLeito,
   statusConviventeClasse,
   somenteLeitura = false,
+  turmasPorAluno = {},
 }) {
   const { nomeProjeto } = useConfigOperacional();
   const rotulos = rotulosAcomodacao(nomeProjeto);
   const pessoa = rotulosPessoa(nomeProjeto);
+  const projetoCriar = projetoEhCriarETocar(nomeProjeto);
   const texto = (valor) => adaptarTextoPessoa(valor, nomeProjeto);
+
+  const renderColunaTurmaOuAcomodacao = (convivente) => {
+    if (!projetoCriar) {
+      return obterLocalizacaoLeito(convivente.leito_id);
+    }
+    const rotulo = rotuloTurmasAluno(turmasPorAluno[convivente.id] || []);
+    if (!rotulo) {
+      return <span className="text-gray-400 text-xs">Sem turma</span>;
+    }
+    return (
+      <span className="text-xs font-semibold text-brand bg-blue-50 border border-blue-100 rounded px-2 py-1">
+        {rotulo}
+      </span>
+    );
+  };
 
   return (
     <div className="bg-white p-4 sm:p-8 rounded-2xl shadow-sm border border-gray-100">
@@ -86,7 +109,7 @@ export default function ConviventesLista({
         )}
       </div>
 
-      <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4 p-5 bg-gray-50/50 rounded-xl border border-gray-200 shadow-inner">
+      <div className={`mb-6 grid grid-cols-1 gap-4 p-5 bg-gray-50/50 rounded-xl border border-gray-200 shadow-inner ${projetoCriar ? 'md:grid-cols-3' : 'md:grid-cols-4'}`}>
         <div className="md:col-span-2">
           <label className="block text-xs font-medium text-gray-500 uppercase mb-1.5">{pessoa.pesquisarLabel}</label>
           <input type="text" value={termoPesquisa} onChange={(e) => setTermoPesquisa(e.target.value)} placeholder={pessoa.pesquisarPlaceholder} className="w-full px-4 py-2.5 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-brand text-sm bg-white" />
@@ -97,6 +120,7 @@ export default function ConviventesLista({
             <option value="Todos">Todos</option><option value="Ativo">Apenas Ativos</option><option value="Em acolhimento">Em acolhimento</option><option value="Ausência justificada">Ausência justificada</option><option value="Inativos">Inativos / saídas</option><option value="Saída qualificada">Saída qualificada</option><option value="Inativado">Inativado</option><option value="Bloqueado">Bloqueado</option>
           </select>
         </div>
+        {!projetoCriar ? (
         <div>
           <label className="block text-xs font-medium text-gray-500 uppercase mb-1.5">{rotulos.filtroLabel}</label>
           <select value={filtroLeito} onChange={(e) => setFiltroLeito(e.target.value)} className="w-full px-4 py-2.5 border border-gray-300 rounded-lg outline-none bg-white focus:ring-2 focus:ring-brand text-sm">
@@ -105,6 +129,7 @@ export default function ConviventesLista({
             <option value="Sem Cama">{rotulos.filtroSem}</option>
           </select>
         </div>
+        ) : null}
       </div>
       {exibindoApenasAtivos && (
         <p className="mb-5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-100 rounded-xl px-4 py-2">
@@ -176,7 +201,10 @@ export default function ConviventesLista({
 
                   <div className="mt-3 grid gap-2 rounded-2xl bg-white px-3 py-2 text-xs text-slate-600">
                     <p><strong>CPF:</strong> {c.cpf ? formatarCPF(c.cpf) : '-'}</p>
-                    <p><strong>Acomodação:</strong> {obterLocalizacaoLeito(c.leito_id)}</p>
+                    <p>
+                      <strong>{projetoCriar ? 'Turmas:' : 'Acomodação:'}</strong>{' '}
+                      {renderColunaTurmaOuAcomodacao(c)}
+                    </p>
                     <p><strong>Carteirinhas impressas:</strong> {Number(c.impressoes_carteirinha_oficiais || 0)}</p>
                   </div>
 
@@ -198,7 +226,7 @@ export default function ConviventesLista({
                   <th className="p-4 font-medium">Prontuário</th>
                   <th className="p-4 font-medium">Nome Completo / Social</th>
                   <th className="p-4 font-medium">CPF</th>
-                  <th className="p-4 font-medium">Acomodação</th>
+                  <th className="p-4 font-medium">{projetoCriar ? 'Turmas' : 'Acomodação'}</th>
                   <th className="p-4 font-medium">Carteirinhas</th>
                   <th className="p-4 font-medium">Status</th>
                   <th className="p-4 font-medium text-right">Ações</th>
@@ -226,7 +254,7 @@ export default function ConviventesLista({
                         </div>
                       </td>
                       <td className="p-4 text-gray-600 font-mono text-sm">{c.cpf ? formatarCPF(c.cpf) : '-'}</td>
-                      <td className="p-4">{obterLocalizacaoLeito(c.leito_id)}</td>
+                      <td className="p-4">{renderColunaTurmaOuAcomodacao(c)}</td>
                       <td className="p-4 text-gray-600 text-sm font-semibold">
                         {Number(c.impressoes_carteirinha_oficiais || 0)}
                       </td>

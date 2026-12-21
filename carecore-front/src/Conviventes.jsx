@@ -79,9 +79,11 @@ export default function Conviventes() {
   const rotulosPess = rotulosPessoa(nomeProjeto);
   const abasOcultas = useMemo(() => abasOcultasProntuario(nomeProjeto), [nomeProjeto]);
   const ocultarCofre = projetoOcultaCofreSenhas(nomeProjeto);
+  const projetoCriar = projetoEhCriarETocar(nomeProjeto);
 
   // Dados Principais
   const [conviventes, setConviventes] = useState([]);
+  const [turmasPorAluno, setTurmasPorAluno] = useState({});
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
   const [alertaOk, setAlertaOk] = useState({ aberto: false, titulo: 'Atenção', mensagem: '' });
@@ -302,6 +304,28 @@ export default function Conviventes() {
   useEffect(() => {
     setPaginaConviventes(1);
   }, [termoPesquisa, filtroStatus, filtroLeito]);
+
+  useEffect(() => {
+    if (!projetoCriar) {
+      setTurmasPorAluno({});
+      return undefined;
+    }
+    if (filtroLeito !== 'Todos') {
+      setFiltroLeito('Todos');
+    }
+    let ativo = true;
+    api.get('/api/criar/turmas-carteirinha')
+      .then((resposta) => {
+        if (!ativo) return;
+        setTurmasPorAluno(resposta.data?.items || {});
+      })
+      .catch(() => {
+        if (ativo) setTurmasPorAluno({});
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [projetoCriar, conviventes.length, telaAtual]);
 
   async function carregarDadosIniciais() {
     setLoading(true);
@@ -902,6 +926,7 @@ export default function Conviventes() {
               obterLocalizacaoLeito={obterLocalizacaoLeito}
               statusConviventeClasse={statusConviventeClasse}
               somenteLeitura={somenteLeitura}
+              turmasPorAluno={turmasPorAluno}
             />
           )}
 {/* === FIM DA SEÇÃO 4 === */}
