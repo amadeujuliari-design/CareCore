@@ -8,6 +8,8 @@ import {
   linhasTurmaCarteirinha,
 } from '../utils/carteirinhaDados';
 import { formatarCPF } from '../utils/usuariosUtils';
+import logoPrefeituraSp from '../assets/criar/logo-prefeitura-sp.jpg';
+import logoFcl from '../assets/criar/logo-fcl.jpg';
 
 const getValidComponent = (Lib) => {
   if (!Lib) return () => <div className="text-red-500 text-xs">Erro</div>;
@@ -25,7 +27,8 @@ const TEAL = '#0b6e86';
 
 /**
  * Carteirinha do CRIAR & TOCAR (70mm x 100mm).
- * Segue o modelo do projeto: logo, foto, nome, CPF e turmas.
+ * Modelo do projeto: logo, foto, nome em destaque, CPF, turmas e
+ * rodapé com logos dos parceiros (Prefeitura SP e FCL).
  * QR e código de barras permanecem porque o lanche lê a carteirinha.
  */
 export default function CarteirinhaCriarCard({
@@ -53,7 +56,7 @@ export default function CarteirinhaCriarCard({
       style={{ width: '70mm', height: '100mm', fontFamily: 'Arial, Helvetica, sans-serif' }}
     >
       <div
-        className="absolute bottom-[15mm] left-[0.4mm] top-[1mm] flex w-[4.6mm] items-center justify-center"
+        className="absolute bottom-[17mm] left-[0.4mm] top-[1mm] flex w-[4.6mm] items-center justify-center"
         style={{ color: TEAL }}
       >
         <span
@@ -64,13 +67,13 @@ export default function CarteirinhaCriarCard({
         </span>
       </div>
 
-      <div className="flex h-full flex-col pl-[5.2mm] pr-[2.2mm] pt-[2mm] pb-[16.5mm]">
-        <div className="flex h-[16mm] items-center justify-center">
+      <div className="flex h-full flex-col pl-[5.2mm] pr-[2.2mm] pt-[2mm] pb-[18.5mm]">
+        <div className="flex h-[15mm] items-center justify-center">
           {logoProjeto ? (
             <AuthenticatedImage
               caminhoOuUrl={logoProjeto}
               alt="Criar & Tocar"
-              className="max-h-[15.5mm] max-w-[32mm] object-contain"
+              className="max-h-[14.5mm] max-w-[32mm] object-contain"
             />
           ) : (
             <span className="text-[9px] font-black uppercase" style={{ color: LARANJA }}>
@@ -79,8 +82,8 @@ export default function CarteirinhaCriarCard({
           )}
         </div>
 
-        <div className="mt-[1mm] flex items-start justify-center gap-[2mm]">
-          <div className="flex h-[26mm] w-[22mm] items-center justify-center overflow-hidden bg-gray-100">
+        <div className="mt-[0.8mm] flex items-center justify-center gap-[2.2mm]">
+          <div className="flex h-[24mm] w-[22mm] items-center justify-center overflow-hidden bg-gray-100">
             {foto ? (
               <AuthenticatedImage
                 caminhoOuUrl={foto}
@@ -93,12 +96,15 @@ export default function CarteirinhaCriarCard({
             )}
           </div>
           <div className="flex flex-col items-center">
-            <QRCode value={String(convivente.id || '')} size={52} level="M" />
+            <QRCode value={String(convivente.id || '')} size={68} level="M" />
             <span className="mt-[1px] text-[5px] text-gray-400">Lanche</span>
           </div>
         </div>
 
-        <h3 className="mt-[1.6mm] px-[1mm] text-center text-[10px] font-black leading-tight text-gray-900">
+        <h3
+          className="mt-[1.8mm] px-[1mm] text-center leading-[1.1] text-gray-900"
+          style={{ fontSize: '13px', fontWeight: 900, letterSpacing: '-0.01em' }}
+        >
           {nome}
         </h3>
         {status.provisoria && (
@@ -107,11 +113,11 @@ export default function CarteirinhaCriarCard({
         {status.preferencial && (
           <p className="text-center text-[6.5px] font-black uppercase tracking-wide text-amber-700">Preferencial</p>
         )}
-        <p className="mt-[0.6mm] text-center text-[8px] font-bold text-gray-800">
+        <p className="mt-[0.7mm] text-center text-[8px] font-bold text-gray-800">
           CPF: {cpf}
         </p>
 
-        <div className="mt-[1.2mm] min-h-[14mm] px-[1.5mm] text-center text-[7px] leading-[1.35] text-gray-700">
+        <div className="mt-[1.2mm] min-h-[12mm] px-[1.5mm] text-center text-[7px] leading-[1.35] text-gray-700">
           {turmas.length ? (
             turmas.map((linha) => <p key={linha}>{linha}</p>)
           ) : (
@@ -119,11 +125,11 @@ export default function CarteirinhaCriarCard({
           )}
         </div>
 
-        <div className="mt-auto flex flex-col items-center pb-[0.6mm]">
+        <div className="mt-auto flex flex-col items-center pb-[0.4mm]">
           <Barcode
             value={codigoBarrasValor}
-            width={1.15}
-            height={22}
+            width={1.1}
+            height={18}
             margin={0}
             displayValue={false}
             background="transparent"
@@ -131,16 +137,24 @@ export default function CarteirinhaCriarCard({
         </div>
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 h-[15mm]" style={{ background: TEAL }}>
+      <div className="absolute bottom-0 left-0 right-0 h-[17mm]" style={{ background: TEAL }}>
         <div
           className="absolute left-0 right-0 top-0 h-[2.2mm]"
           style={{ background: LARANJA, clipPath: 'ellipse(70% 100% at 50% 0%)' }}
         />
-        <div className="flex h-full flex-col items-center justify-center px-[2.5mm] pt-[1.6mm] text-center text-white">
-          {contato.enderecoLinhas.map((linha) => (
-            <p key={linha} className="text-[5.4px] font-semibold leading-[1.25]">{linha}</p>
-          ))}
-          <p className="mt-[0.4mm] text-[6.2px] font-bold">{contato.telefone}</p>
+        <div className="flex h-full items-center justify-center gap-[3.5mm] px-[3mm] pt-[2mm]">
+          <img
+            src={logoPrefeituraSp}
+            alt="Prefeitura de São Paulo"
+            data-carteirinha-parceiro="prefeitura"
+            className="max-h-[11mm] max-w-[30mm] object-contain"
+          />
+          <img
+            src={logoFcl}
+            alt="Fundação Cerqueira Leite"
+            data-carteirinha-parceiro="fcl"
+            className="max-h-[11mm] max-w-[16mm] object-contain"
+          />
         </div>
       </div>
     </div>

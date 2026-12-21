@@ -11,6 +11,8 @@ import { urlArquivoBackend } from './arquivosApi';
 import { criarHeadersAutenticados, criarHeadersCareCore } from './requestIdUtils';
 import { projetoEhCriarETocar } from './projetoPari.js';
 import logoCarecore from '../assets/logo.PNG';
+import logoPrefeituraSp from '../assets/criar/logo-prefeitura-sp.jpg';
+import logoFcl from '../assets/criar/logo-fcl.jpg';
 
 async function anexarTurmasCriar(conviventes, nomeProjeto) {
   if (!projetoEhCriarETocar(nomeProjeto) || !conviventes.length) return conviventes;
@@ -163,6 +165,13 @@ async function montarHtmlCarteirinhaDeConvivente(
   }
 
   const logoCarecoreDataUrl = await urlImagemParaDataUrl(logoCarecore);
+  const ehCriar = projetoEhCriarETocar(nomeProjetoCarteirinha);
+  const [logoPrefeituraDataUrl, logoFclDataUrl] = ehCriar
+    ? await Promise.all([
+      urlImagemParaDataUrl(logoPrefeituraSp),
+      urlImagemParaDataUrl(logoFcl),
+    ])
+    : ['', ''];
 
   const doc = gerarHtmlCarteirinhaUnitaria(dados, {
     fotoDataUrl,
@@ -170,6 +179,8 @@ async function montarHtmlCarteirinhaDeConvivente(
     barcodeSvgHtml,
     logoProjetoDataUrl,
     logoCarecoreDataUrl,
+    logoPrefeituraDataUrl,
+    logoFclDataUrl,
     nomeProjeto: nomeProjetoCarteirinha || 'Projeto',
     identidadeRelatorio,
   });

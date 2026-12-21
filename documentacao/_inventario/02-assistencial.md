@@ -331,7 +331,7 @@ Filtros: **Data inicial**, **Data final**, **Tipo de registro**, **Busca** · **
 | **Arquivos** | `ModalCarteirinha.jsx`, `CarteirinhaCard.jsx` |
 | **Função** | Preview e impressão do crachá/ID |
 
-**Dados exibidos (rótulos no card):** PRONT · SISA · CPF · ENTRADA · TÉCNICO · **Acomodação Atual** / Tipo (oculto na Casa Porto) · badges Provisória / Preferencial. No **CRIAR & TOCAR**, a carteirinha é o modelo do projeto: logo Criar & Tocar, foto, nome, CPF, turmas da matrícula vigente, site na lateral e rodapé com endereço e telefone. QR e código de barras continuam para a leitura do lanche. Não mostra SISA, prontuário, entrada, técnico nem acomodação.  
+**Dados exibidos (rótulos no card):** PRONT · SISA · CPF · ENTRADA · TÉCNICO · **Acomodação Atual** / Tipo (oculto na Casa Porto) · badges Provisória / Preferencial. No **CRIAR & TOCAR**, a carteirinha é o modelo do projeto: logo Criar & Tocar, foto, nome em destaque (fonte maior e negrito), CPF, turmas da matrícula vigente, site na lateral e rodapé com os logos dos parceiros (Prefeitura de São Paulo e Fundação Cerqueira Leite / FCL). QR e código de barras continuam para a leitura do lanche. Não mostra SISA, prontuário, entrada, técnico nem acomodação.  
 **Botões:** **Cancelar** · **Imprimir RG**
 
 ---

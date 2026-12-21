@@ -165,6 +165,8 @@ export function gerarHtmlCarteirinhaUnitaria(
     barcodeSvgHtml = '',
     logoProjetoDataUrl = '',
     logoCarecoreDataUrl = '',
+    logoPrefeituraDataUrl = '',
+    logoFclDataUrl = '',
     nomeProjeto = 'Projeto',
     identidadeRelatorio = null,
   } = {},
@@ -175,6 +177,8 @@ export function gerarHtmlCarteirinhaUnitaria(
       qrSvgHtml,
       barcodeSvgHtml,
       logoProjetoDataUrl,
+      logoPrefeituraDataUrl,
+      logoFclDataUrl,
       identidadeRelatorio,
     });
   }
@@ -445,6 +449,8 @@ function gerarHtmlCarteirinhaCriar(
     qrSvgHtml = '',
     barcodeSvgHtml = '',
     logoProjetoDataUrl = '',
+    logoPrefeituraDataUrl = '',
+    logoFclDataUrl = '',
     identidadeRelatorio = null,
   } = {},
 ) {
@@ -460,13 +466,21 @@ function gerarHtmlCarteirinhaCriar(
     ? `<img src="${fotoDataUrl}" alt="" />`
     : '<span class="foto-vazia">○</span>';
   const qrBloco = qrSvgHtml
-    || `<img src="https://api.qrserver.com/v1/create-qr-code/?size=52x52&data=${encodeURIComponent(d.qrValue)}" width="52" height="52" alt="QR" />`;
+    || `<img src="https://api.qrserver.com/v1/create-qr-code/?size=68x68&data=${encodeURIComponent(d.qrValue)}" width="68" height="68" alt="QR" />`;
   const turmasHtml = turmas.length
     ? turmas.map((linha) => `<p>${escaparHtml(linha)}</p>`).join('')
     : '<p class="vazio">Turmas ainda não vinculadas</p>';
   const logoHtml = logoProjetoDataUrl
     ? `<img src="${logoProjetoDataUrl}" alt="Criar & Tocar" />`
     : '<span class="logo-texto">Criar & Tocar</span>';
+  const parceirosHtml = [
+    logoPrefeituraDataUrl
+      ? `<img class="parceiro prefeitura" src="${logoPrefeituraDataUrl}" alt="Prefeitura de São Paulo" />`
+      : '',
+    logoFclDataUrl
+      ? `<img class="parceiro fcl" src="${logoFclDataUrl}" alt="Fundação Cerqueira Leite" />`
+      : '',
+  ].filter(Boolean).join('');
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -496,7 +510,7 @@ function gerarHtmlCarteirinhaCriar(
       position: absolute;
       left: 0.4mm;
       top: 1mm;
-      bottom: 15mm;
+      bottom: 17mm;
       width: 4.6mm;
       color: #0b6e86;
       display: flex;
@@ -510,23 +524,23 @@ function gerarHtmlCarteirinhaCriar(
     }
     .corpo {
       height: 100%;
-      padding: 2mm 2.2mm 16.5mm 5.2mm;
+      padding: 2mm 2.2mm 18.5mm 5.2mm;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
     .logo {
-      height: 16mm;
+      height: 15mm;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .logo img { max-height: 15.5mm; max-width: 32mm; object-fit: contain; }
+    .logo img { max-height: 14.5mm; max-width: 32mm; object-fit: contain; }
     .logo-texto { color: #db4815; font-size: 9px; font-weight: 900; text-transform: uppercase; }
-    .topo { margin-top: 1mm; display: flex; align-items: flex-start; justify-content: center; gap: 2mm; }
+    .topo { margin-top: 0.8mm; display: flex; align-items: center; justify-content: center; gap: 2.2mm; }
     .foto {
       width: 22mm;
-      height: 26mm;
+      height: 24mm;
       background: #f3f4f6;
       overflow: hidden;
       display: flex;
@@ -538,12 +552,13 @@ function gerarHtmlCarteirinhaCriar(
     .qr { display: flex; flex-direction: column; align-items: center; }
     .qr span { font-size: 5px; color: #9ca3af; margin-top: 1px; }
     .nome {
-      margin-top: 1.6mm;
+      margin-top: 1.8mm;
       padding: 0 1mm;
       text-align: center;
-      font-size: 10px;
+      font-size: 13px;
       font-weight: 900;
-      line-height: 1.15;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
       color: #111827;
     }
     .selo {
@@ -554,10 +569,10 @@ function gerarHtmlCarteirinhaCriar(
       text-transform: uppercase;
       color: #c2410c;
     }
-    .cpf { margin-top: 0.6mm; text-align: center; font-size: 8px; font-weight: 700; color: #1f2937; }
+    .cpf { margin-top: 0.7mm; text-align: center; font-size: 8px; font-weight: 700; color: #1f2937; }
     .turmas {
       margin-top: 1.2mm;
-      min-height: 14mm;
+      min-height: 12mm;
       padding: 0 1.5mm;
       text-align: center;
       font-size: 7px;
@@ -571,11 +586,13 @@ function gerarHtmlCarteirinhaCriar(
       left: 0;
       right: 0;
       bottom: 0;
-      height: 15mm;
+      height: 17mm;
       background: #0b6e86;
-      color: #fff;
-      text-align: center;
-      padding: 2.4mm 2.5mm 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3.5mm;
+      padding: 2mm 3mm 0;
     }
     .onda {
       position: absolute;
@@ -586,8 +603,9 @@ function gerarHtmlCarteirinhaCriar(
       background: #db4815;
       clip-path: ellipse(70% 100% at 50% 0%);
     }
-    .rodape p { font-size: 5.4px; font-weight: 600; line-height: 1.25; }
-    .rodape .tel { margin-top: 0.4mm; font-size: 6.2px; font-weight: 700; }
+    .parceiro { object-fit: contain; display: block; }
+    .parceiro.prefeitura { max-height: 11mm; max-width: 30mm; }
+    .parceiro.fcl { max-height: 11mm; max-width: 16mm; }
   </style>
 </head>
 <body>
@@ -607,8 +625,7 @@ function gerarHtmlCarteirinhaCriar(
     </div>
     <div class="rodape">
       <div class="onda"></div>
-      ${contato.enderecoLinhas.map((linha) => `<p>${escaparHtml(linha)}</p>`).join('')}
-      <p class="tel">${escaparHtml(contato.telefone)}</p>
+      ${parceirosHtml}
     </div>
   </div>
 </body>

@@ -81,8 +81,10 @@ describe('gerarHtmlCarteirinhaUnitaria', () => {
     assert.match(htmlCriar, /#0b6e86/);
     assert.match(htmlCriar, /Coral Juvenil/);
     assert.match(htmlCriar, /aeb-brasil.org.br/);
-    assert.match(htmlCriar, /Estrada de Itapecerica, 7453/);
-    assert.match(htmlCriar, /\(11\) 93280-2585/);
+    assert.match(htmlCriar, /font-size: 13px/);
+    assert.match(htmlCriar, /\.parceiro/);
+    assert.match(htmlCriar, /size=68x68/);
+    assert.doesNotMatch(htmlCriar, /Estrada de Itapecerica/);
     assert.doesNotMatch(htmlCriar, /SISA/);
     assert.doesNotMatch(htmlCriar, /Acomodação Atual/);
     assert.match(htmlOutro, /Identidade Institucional|Acomodação Atual/);
