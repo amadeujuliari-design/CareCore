@@ -58,27 +58,30 @@ export function exportarGradeAtividadeXlsx(grade, opcoes = {}) {
   });
 }
 
-export function montarDadosExportacaoRelatorioAtividades(relatorio, agrupamento) {
+export function montarDadosExportacaoRelatorioAtividades(relatorio, agrupamento, texto = (valor) => valor) {
   if (!relatorio) return { colunas: [], dados: [] };
+
+  const pessoa = texto('Convivente');
+  const pessoas = texto('Conviventes');
 
   if (agrupamento === 'por_atividade') {
     return {
-      colunas: ['Atividade', 'Responsável', 'Sessões', 'Presenças', 'Conviventes'],
+      colunas: ['Atividade', 'Responsável', 'Sessões', 'Presenças', pessoas],
       dados: (relatorio.linhas || []).map((linha) => ({
         Atividade: linha.atividade_nome || linha.rotulo,
         Responsável: linha.responsavel_nome || '',
         Sessões: linha.total_sessoes ?? 0,
         Presenças: linha.total_presencas ?? 0,
-        Conviventes: linha.total_conviventes ?? 0,
+        [pessoas]: linha.total_conviventes ?? 0,
       })),
     };
   }
 
   if (agrupamento === 'por_convivente') {
     return {
-      colunas: ['Convivente', 'Prontuário', 'Presenças', 'Atividades'],
+      colunas: [pessoa, 'Prontuário', 'Presenças', 'Atividades'],
       dados: (relatorio.linhas || []).map((linha) => ({
-        Convivente: linha.convivente_nome || linha.rotulo,
+        [pessoa]: linha.convivente_nome || linha.rotulo,
         Prontuário: linha.prontuario || '',
         Presenças: linha.total_presencas ?? 0,
         Atividades: linha.total_atividades ?? 0,
@@ -87,12 +90,12 @@ export function montarDadosExportacaoRelatorioAtividades(relatorio, agrupamento)
   }
 
   return {
-    colunas: ['Data', 'Atividade', 'Responsável', 'Convivente', 'Prontuário', 'Método', 'Registrado por'],
+    colunas: ['Data', 'Atividade', 'Responsável', pessoa, 'Prontuário', 'Método', 'Registrado por'],
     dados: (relatorio.linhas || []).map((linha) => ({
       Data: linha.data_sessao ? formatarDataCurta(linha.data_sessao) : '',
       Atividade: linha.atividade_nome || '',
       Responsável: linha.responsavel_nome || '',
-      Convivente: linha.convivente_nome || '',
+      [pessoa]: linha.convivente_nome || '',
       Prontuário: linha.prontuario || '',
       Método: linha.metodo_leitura || '',
       'Registrado por': linha.registrado_por_nome || '',
@@ -100,8 +103,8 @@ export function montarDadosExportacaoRelatorioAtividades(relatorio, agrupamento)
   };
 }
 
-export function exportarRelatorioAtividadesXlsx(relatorio, agrupamento) {
-  const { colunas, dados } = montarDadosExportacaoRelatorioAtividades(relatorio, agrupamento);
+export function exportarRelatorioAtividadesXlsx(relatorio, agrupamento, texto = (valor) => valor) {
+  const { colunas, dados } = montarDadosExportacaoRelatorioAtividades(relatorio, agrupamento, texto);
   const sufixo = agrupamento || 'detalhado';
   const periodoBr = `${formatarDataBr(relatorio.data_inicio)} a ${formatarDataBr(relatorio.data_fim)}`;
   exportarRelatorioXlsx({

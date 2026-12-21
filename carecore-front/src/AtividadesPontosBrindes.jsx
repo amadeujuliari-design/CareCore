@@ -23,6 +23,7 @@ import {
   resolverItensRelatorioPontosBrindes,
 } from './utils/atividadesPontosBrindesPrint';
 import { buscarIdentidadeRelatorios } from './utils/relatorioIdentidadePrint';
+import { useRotulosProjeto } from './hooks/useRotulosProjeto';
 
 function formatarDataHora(valor) {
   if (!valor) return '-';
@@ -33,6 +34,7 @@ function formatarDataHora(valor) {
 
 export default function AtividadesPontosBrindes() {
   const { usuario } = useAuth();
+  const { texto } = useRotulosProjeto();
   const somenteLeitura = usuarioSomenteLeituraAtividades(usuario);
 
   const [ranking, setRanking] = useState([]);
@@ -93,6 +95,7 @@ export default function AtividadesPontosBrindes() {
       return resolverItensRelatorioPontosBrindes({
         ranking,
         selecionado: conviventeSelecionado,
+        texto,
       });
     }
 
@@ -102,8 +105,9 @@ export default function AtividadesPontosBrindes() {
     return resolverItensRelatorioPontosBrindes({
       ranking: rankingCompleto.items || [],
       selecionado: null,
+      texto,
     });
-  }, [conviventeSelecionado, ranking]);
+  }, [conviventeSelecionado, ranking, texto]);
 
   const exportarRelatorio = async () => {
     try {
@@ -113,12 +117,12 @@ export default function AtividadesPontosBrindes() {
       if (!itens.length) {
         setErro(
           conviventeSelecionado
-            ? 'Selecione um convivente válido para exportar.'
-            : 'Não há conviventes com saldo de pontos para exportar.',
+            ? texto('Selecione um convivente válido para exportar.')
+            : texto('Não há conviventes com saldo de pontos para exportar.'),
         );
         return;
       }
-      await exportarRankingPontosBrindesXlsx({ itens, rotuloEscopo });
+      await exportarRankingPontosBrindesXlsx({ itens, rotuloEscopo, texto });
       setSucesso(`Exportação gerada (${itens.length} registro(s)).`);
     } catch (error) {
       setErro(error.response?.data?.detail || 'Não foi possível exportar o ranking de pontos.');
@@ -135,8 +139,8 @@ export default function AtividadesPontosBrindes() {
       if (!itens.length) {
         setErro(
           conviventeSelecionado
-            ? 'Selecione um convivente válido para imprimir.'
-            : 'Não há conviventes com saldo de pontos para imprimir.',
+            ? texto('Selecione um convivente válido para imprimir.')
+            : texto('Não há conviventes com saldo de pontos para imprimir.'),
         );
         return;
       }
@@ -149,6 +153,7 @@ export default function AtividadesPontosBrindes() {
         itens,
         rotuloEscopo,
         identidadeRelatorio: identidade,
+        texto,
       });
     } catch (error) {
       setErro(error.response?.data?.detail || 'Não foi possível preparar a impressão do ranking.');
@@ -178,12 +183,12 @@ export default function AtividadesPontosBrindes() {
 
     const convivente = encontrarConviventePorCodigo(conviventesParaBusca, codigo);
     if (!convivente) {
-      setErro('Carteirinha não reconhecida entre os conviventes elegíveis.');
+      setErro(texto('Carteirinha não reconhecida entre os conviventes elegíveis.'));
       return 'erro_tratado';
     }
 
     if (conviventeSelecionado && conviventeSelecionado.convivente_id !== convivente.id) {
-      setErro('A carteirinha lida não corresponde ao convivente selecionado no ranking.');
+      setErro(texto('A carteirinha lida não corresponde ao convivente selecionado no ranking.'));
       return 'erro_tratado';
     }
 
@@ -248,8 +253,8 @@ export default function AtividadesPontosBrindes() {
 
         <p className="mb-4 text-xs text-slate-500">
           {conviventeSelecionado
-            ? `Relatório: convivente selecionado (${conviventeSelecionado.nome}).`
-            : 'Relatório: todos os conviventes com saldo de pontos.'}
+            ? texto(`Relatório: convivente selecionado (${conviventeSelecionado.nome}).`)
+            : texto('Relatório: todos os conviventes com saldo de pontos.')}
         </p>
 
         {erro && (
@@ -267,7 +272,7 @@ export default function AtividadesPontosBrindes() {
           <div className="rounded-2xl border border-brand/20 bg-white p-4 shadow-sm lg:col-span-1">
             <h2 className="mb-3 text-sm font-bold text-brand">Resgate de brinde</h2>
             <p className="mb-4 text-xs text-gray-600">
-              Defina os pontos e leia a carteirinha do convivente para confirmar a compra.
+              {texto('Defina os pontos e leia a carteirinha do convivente para confirmar a compra.')}
               {conviventeSelecionado && (
                 <span className="mt-2 block font-semibold text-gray-800">
                   Selecionado: {conviventeSelecionado.nome} ({conviventeSelecionado.saldo_pontos} pts)
@@ -313,7 +318,7 @@ export default function AtividadesPontosBrindes() {
                   onClick={() => setConviventeSelecionado(null)}
                   className="w-full text-xs text-gray-500 hover:text-gray-700"
                 >
-                  Limpar convivente selecionado
+                  {texto('Limpar convivente selecionado')}
                 </button>
               )}
             </div>
@@ -326,7 +331,7 @@ export default function AtividadesPontosBrindes() {
                 type="search"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                placeholder="Buscar convivente..."
+                placeholder={texto('Buscar convivente...')}
                 className="rounded-xl border border-gray-200 px-3 py-2 text-sm sm:max-w-xs"
               />
             </div>
@@ -336,7 +341,7 @@ export default function AtividadesPontosBrindes() {
                 <thead>
                   <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500">
                     <th className="py-2 pr-2">#</th>
-                    <th className="py-2 pr-2">Convivente</th>
+                    <th className="py-2 pr-2">{texto('Convivente')}</th>
                     <th className="py-2 pr-2 text-center">Presenças</th>
                     <th className="py-2 pr-2 text-center">Ganhos</th>
                     <th className="py-2 pr-2 text-center">Usados</th>
@@ -350,7 +355,7 @@ export default function AtividadesPontosBrindes() {
                     </tr>
                   ) : ranking.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-6 text-center text-gray-500">Nenhum convivente encontrado.</td>
+                      <td colSpan={6} className="py-6 text-center text-gray-500">{texto('Nenhum convivente encontrado.')}</td>
                     </tr>
                   ) : (
                     ranking.map((item) => {
@@ -391,7 +396,7 @@ export default function AtividadesPontosBrindes() {
               <thead>
                 <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500">
                   <th className="py-2 pr-2">Data</th>
-                  <th className="py-2 pr-2">Convivente</th>
+                  <th className="py-2 pr-2">{texto('Convivente')}</th>
                   <th className="py-2 pr-2">Brinde</th>
                   <th className="py-2 pr-2 text-center">Pontos</th>
                   <th className="py-2">Operador</th>
@@ -423,7 +428,7 @@ export default function AtividadesPontosBrindes() {
           onClose={() => setScannerAberto(false)}
           onCodigoLido={processarCodigoLido}
           titulo="Confirmar resgate com carteirinha"
-          subtitulo="O convivente deve apresentar a carteirinha para debitar os pontos do saldo."
+          subtitulo={texto('O convivente deve apresentar a carteirinha para debitar os pontos do saldo.')}
           placeholder="Código da carteirinha"
           erroExterno={erro}
         />

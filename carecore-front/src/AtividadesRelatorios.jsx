@@ -11,6 +11,7 @@ import {
   obterLogoRelatorioDataUrl,
 } from './utils/relatorioIdentidadePrint';
 import { formatarDataBr } from './utils/dataBrasilUtils';
+import { useRotulosProjeto } from './hooks/useRotulosProjeto';
 
 function dataLocalISO(data) {
   const pad = (numero) => String(numero).padStart(2, '0');
@@ -35,6 +36,7 @@ const AGRUPAMENTOS = [
 ];
 
 export default function AtividadesRelatorios() {
+  const { texto } = useRotulosProjeto();
   const periodoInicial = useMemo(() => periodoPadraoRelatorio(), []);
   const [atividades, setAtividades] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
@@ -110,22 +112,23 @@ export default function AtividadesRelatorios() {
   };
 
   const colunasTabela = useMemo(() => {
-    if (filtros.agrupamento === 'por_atividade') {
-      return ['Atividade', 'Responsável', 'Sessões', 'Presenças', 'Conviventes'];
-    }
-    if (filtros.agrupamento === 'por_convivente') {
-      return ['Convivente', 'Prontuário', 'Presenças', 'Atividades'];
-    }
-    return ['Data', 'Atividade', 'Convivente', 'Prontuário', 'Método', 'Registrado por'];
-  }, [filtros.agrupamento]);
+    const colunas = filtros.agrupamento === 'por_atividade'
+      ? ['Atividade', 'Responsável', 'Sessões', 'Presenças', 'Conviventes']
+      : filtros.agrupamento === 'por_convivente'
+        ? ['Convivente', 'Prontuário', 'Presenças', 'Atividades']
+        : ['Data', 'Atividade', 'Convivente', 'Prontuário', 'Método', 'Registrado por'];
+    return colunas.map((coluna) => texto(coluna));
+  }, [filtros.agrupamento, texto]);
 
-  const rotuloAgrupamento = AGRUPAMENTOS.find((item) => item.valor === filtros.agrupamento)?.rotulo || filtros.agrupamento;
+  const rotuloAgrupamento = texto(
+    AGRUPAMENTOS.find((item) => item.valor === filtros.agrupamento)?.rotulo || filtros.agrupamento,
+  );
 
   const imprimirRelatorioAtividades = async () => {
     if (!relatorio?.linhas?.length) return;
 
     const logoRelatorioDataUrl = await obterLogoRelatorioDataUrl(identidadeRelatorio);
-    const { colunas, dados } = montarDadosExportacaoRelatorioAtividades(relatorio, filtros.agrupamento);
+    const { colunas, dados } = montarDadosExportacaoRelatorioAtividades(relatorio, filtros.agrupamento, texto);
     const atividadeNome = filtros.atividadeId
       ? atividades.find((item) => item.id === filtros.atividadeId)?.nome
       : null;
@@ -145,7 +148,7 @@ export default function AtividadesRelatorios() {
       subtitulo: filtrosTexto,
       metricas: [
         { label: 'Presenças', valor: relatorio.resumo?.total_presencas ?? 0 },
-        { label: 'Conviventes', valor: relatorio.resumo?.total_conviventes ?? 0 },
+        { label: texto('Conviventes'), valor: relatorio.resumo?.total_conviventes ?? 0 },
         { label: 'Atividades', valor: relatorio.resumo?.total_atividades ?? 0 },
         { label: 'Sessões', valor: relatorio.resumo?.total_sessoes ?? 0 },
       ],
@@ -165,12 +168,12 @@ export default function AtividadesRelatorios() {
       <MainShell>
         <PageHeader
           titulo="Relatórios de atividades"
-          subtitulo="Filtre por período, atividade, responsável ou convivente. Padrão: mês atual."
+          subtitulo={texto('Filtre por período, atividade, responsável ou convivente. Padrão: mês atual.')}
           actions={(
             <>
               <ReportActionButton
                 action="export"
-                onClick={() => relatorio && exportarRelatorioAtividadesXlsx(relatorio, filtros.agrupamento)}
+                onClick={() => relatorio && exportarRelatorioAtividadesXlsx(relatorio, filtros.agrupamento, texto)}
                 disabled={!relatorio?.linhas?.length}
               >
                 Exportar XLSX
@@ -198,7 +201,7 @@ export default function AtividadesRelatorios() {
           <label className="text-sm font-semibold text-gray-600">
             Agrupamento
             <select value={filtros.agrupamento} onChange={(e) => setFiltros({ ...filtros, agrupamento: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm">
-              {AGRUPAMENTOS.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
+              {AGRUPAMENTOS.map((item) => <option key={item.valor} value={item.valor}>{texto(item.rotulo)}</option>)}
             </select>
           </label>
           <label className="text-sm font-semibold text-gray-600">
@@ -231,7 +234,7 @@ export default function AtividadesRelatorios() {
           <div className="mb-4 grid gap-3 md:grid-cols-4">
             {[
               ['Presenças', relatorio.resumo?.total_presencas],
-              ['Conviventes', relatorio.resumo?.total_conviventes],
+              [texto('Conviventes'), relatorio.resumo?.total_conviventes],
               ['Atividades', relatorio.resumo?.total_atividades],
               ['Sessões', relatorio.resumo?.total_sessoes],
             ].map(([rotulo, valor]) => (

@@ -11,7 +11,9 @@ Casas já customizadas (SIAT II Armênia, Reencontro Parí, Anhangabaú, Cruzeir
 
 Na Sede AEB e nos demais projetos, o menu esconde Rotina Diária (e o submenu), Atividades e Convênio / SISA. Só na Sede também saem Conviventes e Acomodações. CTA 17 – Liberdade e CAE F Down Town não entram na lista de projetos.
 
-O **CEDESP** e o **CRIAR & TOCAR** são exceção parcial: voltam a **Rotina Diária** com Registro, Histórico, Dashboard Operacional e Ajustes de Totais (sem lavanderia, pertences nem kit) — a mesma base de menu dos demais projetos com rotina. Atividades e Convênio / SISA seguem ocultos. Textos da rotina usam **Aluno**.
+O **CEDESP** é exceção parcial: volta a **Rotina Diária** com Registro, Histórico, Dashboard Operacional e Ajustes de Totais (sem lavanderia, pertences nem kit) — a mesma base de menu dos demais projetos com rotina. Atividades e Convênio / SISA seguem ocultos. Textos da rotina usam **Aluno**.
+
+O **CRIAR & TOCAR** usa o mesmo vocabulário e a mesma base de Rotina do CEDESP. **Atividades** aparece. Convênio / SISA segue oculto. Nas telas de Atividades, os textos usam **Aluno**.
 
 O **CDI - CENTRO DIA IDOSOS** também volta a essa **Rotina Diária**. O menu de pessoas permanece **Conviventes**. O módulo **Acomodações / Salas** fica oculto. **Atividades** aparece. Convênio / SISA segue oculto.
 
@@ -644,13 +646,13 @@ Título **Atividades do projeto**.
 **Arquivo:** `AtividadesChamada.jsx`
 
 Seletores: atividade · mês · sessão.  
-Busca: *Buscar convivente elegível...*  
+Busca: *Buscar convivente elegível...* (no **CRIAR & TOCAR**: *Buscar aluno elegível...*)  
 Botões: **Ler carteirinha** · **Marcar presente** · **Desfazer** · **Encerrar sessão** / **Reabrir sessão**.
 
 ### 12.3 Grade mensal — `/atividades/grade`
 
 **Arquivo:** `AtividadesGrade.jsx`  
-Seletores atividade + mês · células presença · exportação. Subtítulo: só conviventes com ≥1 presença no mês.
+Seletores atividade + mês · células presença · exportação. Subtítulo: só conviventes com ≥1 presença no mês (no **CRIAR & TOCAR**: alunos).
 
 ### 12.4 Conteúdo das sessões — `/atividades/conteudo`
 

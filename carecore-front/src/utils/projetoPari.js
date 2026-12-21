@@ -372,7 +372,7 @@ function caminhoCoberto(pathname, prefixos) {
   return prefixos.some((prefixo) => path === prefixo || path.startsWith(`${prefixo}/`));
 }
 
-/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro, Pauliceia, Rivoli, Victory, República Recomeçar, CEDESP, CDI - CENTRO DIA IDOSOS e CRIAR & TOCAR veem Rotina (registro, histórico, dashboard e ajustes). O CDI vê Atividades e não vê Acomodações/Salas. O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
+/** Rotina, Atividades e Convênio ficam só nas casas já customizadas. Na Sede, também saem Conviventes e Acomodações. CAE I Centro, Pauliceia, Rivoli, Victory, República Recomeçar, CEDESP, CDI - CENTRO DIA IDOSOS e CRIAR & TOCAR veem Rotina (registro, histórico, dashboard e ajustes). O CDI e o CRIAR & TOCAR veem Atividades. O CDI não vê Acomodações/Salas. O CTA Canindé vê Atividades e Lavanderia (sem secagem). */
 export function menuOcultoNoProjeto(pathname, nomeProjeto) {
   if (!String(nomeProjeto || '').trim()) return false;
   if (projetoRotinaSoRefeicoes(nomeProjeto)) {
@@ -404,6 +404,7 @@ export function menuOcultoNoProjeto(pathname, nomeProjeto) {
   }
   if (projetoUsaPerfilCedesp(nomeProjeto)) {
     const path = caminhoDoMenu(pathname);
+    if (projetoEhCriarETocar(nomeProjeto) && caminhoCoberto(path, ['/atividades'])) return false;
     if (caminhoCoberto(path, ['/atividades', '/convenio-sisa'])) return true;
     if (path === '/rotina' || path.startsWith('/rotina/')) {
       return !ROTINA_VISIVEL_CEDESP.has(path);

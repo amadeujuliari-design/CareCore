@@ -140,7 +140,7 @@ test('CEDESP vê Rotina Diária (registro/histórico/dashboard/ajustes), sem Ati
   assert.equal(menuOcultoNoProjeto('/conviventes', 'CEDESP'), false);
 });
 
-test('Criar & Tocar repete o menu e o vocabulário do CEDESP', () => {
+test('Criar & Tocar repete o vocabulário do CEDESP e mostra Atividades', () => {
   for (const nome of ['CRIAR & TOCAR', 'Criar e Tocar']) {
     assert.equal(projetoUsaPerfilCedesp(nome), true);
     assert.equal(menuOcultoNoProjeto('/rotina', nome), false);
@@ -149,7 +149,8 @@ test('Criar & Tocar repete o menu e o vocabulário do CEDESP', () => {
     assert.equal(menuOcultoNoProjeto('/rotina/ajustes-totais', nome), false);
     assert.equal(menuOcultoNoProjeto('/rotina/lavanderia', nome), true);
     assert.equal(menuOcultoNoProjeto('/rotina/pertences-recolhidos', nome), true);
-    assert.equal(menuOcultoNoProjeto('/atividades', nome), true);
+    assert.equal(menuOcultoNoProjeto('/atividades', nome), false);
+    assert.equal(menuOcultoNoProjeto('/atividades/chamada', nome), false);
     assert.equal(menuOcultoNoProjeto('/convenio-sisa', nome), true);
     assert.equal(menuOcultoNoProjeto('/conviventes', nome), false);
     assert.equal(rotulosPessoa(nome).menu, 'Alunos');

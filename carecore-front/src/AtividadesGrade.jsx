@@ -13,6 +13,7 @@ import { mesReferenciaAtual, usuarioSomenteLeituraAtividades } from './config/at
 import { registroAindaPodeSerDesfeitoRotina } from './utils/rotinaDiariaUtils';
 import { exportarGradeAtividadeXlsx } from './utils/exportarAtividadesXlsx';
 import { formatarDataBr } from './utils/dataBrasilUtils';
+import { useRotulosProjeto } from './hooks/useRotulosProjeto';
 
 function formatarDataCurta(valor) {
   if (!valor) return '-';
@@ -26,6 +27,7 @@ function linhaTemPresenca(linha) {
 
 export default function AtividadesGrade() {
   const { usuario } = useAuth();
+  const { texto } = useRotulosProjeto();
   const somenteLeitura = usuarioSomenteLeituraAtividades(usuario);
   const [atividades, setAtividades] = useState([]);
   const [atividadeId, setAtividadeId] = useState('');
@@ -106,7 +108,7 @@ export default function AtividadesGrade() {
       <MainShell>
         <PageHeader
           titulo="Grade mensal"
-          subtitulo="Exibe apenas conviventes com pelo menos uma presença no mês. Para registrar novas presenças, use Chamada de presença."
+          subtitulo={texto('Exibe apenas conviventes com pelo menos uma presença no mês. Para registrar novas presenças, use Chamada de presença.')}
           actions={grade ? (
             <ReportActionButton type="button" onClick={() => exportarGradeAtividadeXlsx(grade, { somenteComPresenca: true })}>
               Exportar XLSX
@@ -155,7 +157,7 @@ export default function AtividadesGrade() {
               <table className="min-w-full text-sm">
                 <thead className="bg-gray-50 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
                   <tr>
-                    <th className="sticky left-0 z-10 bg-gray-50 px-4 py-3">Convivente</th>
+                    <th className="sticky left-0 z-10 bg-gray-50 px-4 py-3">{texto('Convivente')}</th>
                     {grade.ocorrencias.map((ocorrencia) => (
                       <th key={ocorrencia.id} className="px-3 py-3 text-center whitespace-nowrap">
                         {formatarDataCurta(ocorrencia.data_sessao)}

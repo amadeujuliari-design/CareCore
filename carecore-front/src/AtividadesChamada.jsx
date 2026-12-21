@@ -17,6 +17,7 @@ import { encontrarConviventePorCodigo } from './utils/conviventeIdentificacaoUti
 import { registroAindaPodeSerDesfeitoRotina } from './utils/rotinaDiariaUtils';
 import { filtrarOrdenarConviventesPorBusca } from './utils/conviventeBuscaUtils';
 import { formatarDataBr } from './utils/dataBrasilUtils';
+import { useRotulosProjeto } from './hooks/useRotulosProjeto';
 
 function formatarData(valor) {
   if (!valor) return '-';
@@ -25,6 +26,7 @@ function formatarData(valor) {
 
 export default function AtividadesChamada() {
   const { usuario } = useAuth();
+  const { texto } = useRotulosProjeto();
   const somenteLeitura = usuarioSomenteLeituraAtividades(usuario);
   const [atividades, setAtividades] = useState([]);
   const [ocorrencias, setOcorrencias] = useState([]);
@@ -133,7 +135,7 @@ export default function AtividadesChamada() {
     const elegiveis = chamada?.conviventes_elegiveis || [];
     const convivente = encontrarConviventePorCodigo(elegiveis, codigo);
     if (!convivente) {
-      setErro('Código lido, mas o convivente não está elegível para esta chamada.');
+      setErro(texto('Código lido, mas o convivente não está elegível para esta chamada.'));
       return 'erro_tratado';
     }
     await registrarPresenca(convivente, 'QR Code', codigo);
@@ -146,7 +148,7 @@ export default function AtividadesChamada() {
       const elegiveis = chamada?.conviventes_elegiveis || [];
       const convivente = encontrarConviventePorCodigo(elegiveis, codigo);
       if (!convivente) {
-        setErro('Código lido, mas o convivente não está elegível para esta chamada.');
+        setErro(texto('Código lido, mas o convivente não está elegível para esta chamada.'));
         return;
       }
       await registrarPresenca(convivente, 'Código de barras', codigo);
@@ -200,7 +202,7 @@ export default function AtividadesChamada() {
       <MainShell>
         <PageHeader
           titulo="Chamada de presença"
-          subtitulo="Leia a carteirinha ou marque manualmente os conviventes elegíveis da sessão."
+          subtitulo={texto('Leia a carteirinha ou marque manualmente os conviventes elegíveis da sessão.')}
         />
 
         <div className="mb-4 grid gap-3 md:grid-cols-4">
@@ -274,7 +276,7 @@ export default function AtividadesChamada() {
         <input
           value={busca}
           onChange={(event) => setBusca(event.target.value)}
-          placeholder="Buscar convivente elegível..."
+          placeholder={texto('Buscar convivente elegível...')}
           className="mb-4 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
         />
 
