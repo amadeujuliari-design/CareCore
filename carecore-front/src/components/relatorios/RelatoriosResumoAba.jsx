@@ -1,7 +1,7 @@
 import { CardMetrica, RelatorioCard } from '../RelatoriosUI';
 
 export function RelatoriosMetricasTopo({ aba, cardsTopoVisiveis }) {
-  if (['carteirinhas', 'personalizacao'].includes(aba)) return null;
+  if (['carteirinhas', 'personalizacao', 'escola'].includes(aba)) return null;
 
   return (
     <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">

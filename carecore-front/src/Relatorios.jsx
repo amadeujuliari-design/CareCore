@@ -40,12 +40,12 @@ import {
 import { useRelatoriosIdentidade } from './hooks/useRelatoriosIdentidade';
 import { useConfigOperacional } from './hooks/useConfigOperacional';
 import { useAuth } from './context/AuthContext';
-import { projetoOcultaSisa, projetoSemFluxoPortaria, rotulosAcomodacao, rotulosPessoa } from './utils/projetoPari';
+import { projetoEhCriarETocar, projetoOcultaSisa, projetoSemFluxoPortaria, rotulosAcomodacao, rotulosPessoa } from './utils/projetoPari';
 import { lerUsuarioTextoOriginal, usuarioPodeVerTextoOriginal } from './utils/textoOriginalUtils';
 import { decodificarPayloadJwt } from './utils/jwtUtils';
 import { normalizarPerfilRbac, usuarioPodeConfigOperacionalProjeto } from './utils/rbacUtils';
 import {
-  ABAS_RELATORIOS,
+  abasRelatoriosDoProjeto,
   criarFiltrosRelatoriosIniciais,
   descreverFiltrosAtivosRelatorios,
   formatarData,
@@ -97,15 +97,14 @@ export default function Relatorios() {
   const semFluxoPortaria = projetoSemFluxoPortaria(nomeProjetoEfetivo);
   const pessoa = useMemo(() => rotulosPessoa(nomeProjetoEfetivo), [nomeProjetoEfetivo]);
   const rotulos = useMemo(() => rotulosAcomodacao(nomeProjetoEfetivo), [nomeProjetoEfetivo]);
+  const projetoCriar = projetoEhCriarETocar(nomeProjetoEfetivo);
   const abasRelatorios = useMemo(
-    () => ABAS_RELATORIOS.map((item) => (
-      item.id === 'conviventes'
-        ? { ...item, label: pessoa.menu }
-        : item.id === 'acomodacoes'
-          ? { ...item, label: rotulos.menu }
-          : item
-    )),
-    [pessoa.menu, rotulos.menu],
+    () => abasRelatoriosDoProjeto(nomeProjetoEfetivo, {
+      pessoaMenu: pessoa.menu,
+      acomodacaoMenu: rotulos.menu,
+      projetoCriar,
+    }),
+    [nomeProjetoEfetivo, pessoa.menu, projetoCriar, rotulos.menu],
   );
   const usuarioTextoOriginal = useMemo(() => lerUsuarioTextoOriginal(token), [token]);
   const podeVerTextoOriginal = usuarioPodeVerTextoOriginal(usuarioTextoOriginal);
@@ -114,6 +113,12 @@ export default function Relatorios() {
   const [aba, setAba] = useState('conviventes');
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
+
+  useEffect(() => {
+    if (!abasRelatorios.some((item) => item.id === aba)) {
+      setAba('conviventes');
+    }
+  }, [aba, abasRelatorios]);
 
   const [conviventes, setConviventes] = useState([]);
   const [quartos, setQuartos] = useState([]);
@@ -974,7 +979,7 @@ export default function Relatorios() {
           title="Central de Relatórios"
           subtitle="Relatórios operacionais, gerenciais e de prestação de contas do CARECORE+."
           icon="▥"
-          actions={['carteirinhas', 'personalizacao'].includes(aba) ? null : (
+          actions={['carteirinhas', 'personalizacao', 'escola'].includes(aba) ? null : (
             <>
               {aba === 'ocorrencias' && podeVerTextoOriginal && (
                 <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">
@@ -1138,6 +1143,8 @@ export default function Relatorios() {
               identidadeRelatorio={identidadeRelatorio}
               token={token}
             />
+          ) : aba === 'escola' ? (
+            <RelatoriosCardsAba relatoriosAtuaisVisiveis={relatoriosAtuaisVisiveis} />
           ) : (
             <>
               <RelatoriosCardsAba relatoriosAtuaisVisiveis={relatoriosAtuaisVisiveis} />

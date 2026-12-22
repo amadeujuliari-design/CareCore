@@ -8,7 +8,7 @@ import {
   tecnicoIdEspecificoRelatorios,
 } from '../utils/relatoriosUtils';
 import { mapearResumoPeriodoHistorico } from '../utils/rotinaHistoricoUtils';
-import { projetoOcultaSisa, rotulosAcomodacao, rotulosPessoa } from '../utils/projetoPari';
+import { projetoEhCriarETocar, projetoOcultaSisa, rotulosAcomodacao, rotulosPessoa } from '../utils/projetoPari';
 
 export function useRelatoriosIndicadores({
   aba,
@@ -34,6 +34,7 @@ export function useRelatoriosIndicadores({
   const rotulos = rotulosAcomodacao(nomeProjeto);
   const pessoa = rotulosPessoa(nomeProjeto);
   const ocultarSisa = projetoOcultaSisa(nomeProjeto);
+  const projetoCriar = projetoEhCriarETocar(nomeProjeto);
   const dados = useMemo(() => {
     const totalConviventes = conviventesFiltrados.length;
     const ativos = contar(conviventesFiltrados, (c) => c.status === 'Ativo');
@@ -139,8 +140,34 @@ export function useRelatoriosIndicadores({
   }, [avisosFiltrados, conviventesFiltrados, equipe.length, historicoRotinaFiltrado, idsConviventesFiltrados, leitosAcomodacoesFiltrados, ocorrenciasFiltradas, quartos, registrosPiaFiltrados, resumoAvisos, resumoOcorrencias, resumoRotinaPeriodo, rotinaOperacional, tecnicoId, tecnicos]);
 
   const relatoriosPorAba = useMemo(() => {
-    return {
-      conviventes: [
+    const relatoriosAlunos = projetoCriar
+      ? [
+        {
+          titulo: pessoa.relatorioTitulo,
+          descricao: 'Status, técnico responsável, turmas da matrícula e dados cadastrais relevantes.',
+          status: 'pronto',
+          metricas: [
+            { label: 'Total', valor: dados.totalConviventes },
+            { label: 'Ativos', valor: dados.ativos },
+            { label: 'Ausências justificadas', valor: dados.ausenciasJustificadas },
+            { label: 'Inativos', valor: dados.inativos },
+            { label: 'Sem técnico', valor: dados.semTecnico },
+          ],
+        },
+        {
+          titulo: 'Situação cadastral',
+          descricao: 'Ativos, inativos, ausências justificadas e pendência de vínculo técnico no recorte atual.',
+          status: 'pronto',
+          metricas: [
+            { label: 'Ativos', valor: dados.ativos },
+            { label: 'Ausências justificadas', valor: dados.ausenciasJustificadas },
+            { label: 'Inativados', valor: dados.inativos },
+            { label: 'Sem técnico', valor: dados.semTecnico },
+            { label: 'Bloqueados', valor: dados.bloqueados },
+          ],
+        },
+      ]
+      : [
         {
           titulo: pessoa.relatorioTitulo,
           descricao: `Status, técnico responsável, ${rotulos.leitoMinusculo}, origem e dados cadastrais relevantes.`,
@@ -165,7 +192,60 @@ export function useRelatoriosIndicadores({
             { label: 'Bloqueados', valor: dados.bloqueados },
           ],
         },
-      ],
+      ];
+
+    return {
+      conviventes: relatoriosAlunos,
+      escola: projetoCriar
+        ? [
+          {
+            titulo: 'Relatório de atividades',
+            descricao: 'Presenças e participação por turma, período e responsável.',
+            status: 'pronto',
+            link: '/atividades/relatorios',
+            metricas: [
+              { label: 'Alunos', valor: dados.totalConviventes },
+              { label: 'Ativos', valor: dados.ativos },
+            ],
+          },
+          {
+            titulo: 'Boletim',
+            descricao: 'Períodos, lançamento por turma e relatório em grade do aluno.',
+            status: 'pronto',
+            link: '/atividades/boletim',
+            metricas: [
+              { label: 'Alunos', valor: dados.ativos },
+            ],
+          },
+          {
+            titulo: 'Calendário escolar',
+            descricao: 'Agenda letiva em mês, semana e ano: feriados, recessos, provas e compromissos.',
+            status: 'pronto',
+            link: '/atividades/calendario',
+            metricas: [
+              { label: 'Visões', valor: 'Mês / Semana / Ano' },
+            ],
+          },
+          {
+            titulo: 'Relatório de pagamentos',
+            descricao: 'Competências pagas, em aberto e em atraso dos contribuintes vinculados.',
+            status: 'pronto',
+            link: '/conviventes/contribuintes/relatorio',
+            metricas: [
+              { label: 'Alunos', valor: dados.ativos },
+            ],
+          },
+          {
+            titulo: 'Mapa de turmas',
+            descricao: 'Turmas do semestre, alunos matriculados, inclusão, retirada e remanejamento.',
+            status: 'pronto',
+            link: '/turmas',
+            metricas: [
+              { label: 'Alunos ativos', valor: dados.ativos },
+            ],
+          },
+        ]
+        : [],
       rotina: [
         {
           titulo: 'Histórico da rotina',
@@ -315,19 +395,28 @@ export function useRelatoriosIndicadores({
         },
       ],
     };
-  }, [dados, estoqueCadastro, ocultarSisa, pessoa, rotulos, semFluxoPortaria]);
+  }, [dados, estoqueCadastro, ocultarSisa, pessoa, projetoCriar, rotulos, semFluxoPortaria]);
 
   const relatoriosAtuais = relatoriosPorAba[aba] || [];
 
   const cardsTopo = useMemo(() => {
-    const cardsPorAba = {
-      conviventes: [
+    const cardsConviventes = projetoCriar
+      ? [
+        { label: pessoa.relatorioFiltrados, valor: dados.totalConviventes, detalhe: `${dados.ativos} ativos` },
+        { label: 'Sem técnico', valor: dados.semTecnico, detalhe: 'Pendência de vínculo técnico' },
+        { label: 'Sem foto', valor: dados.semFoto, detalhe: 'Cadastro sem foto no prontuário' },
+        { label: 'Sem CPF', valor: dados.semCpf, detalhe: 'Cadastro incompleto' },
+      ]
+      : [
         { label: pessoa.relatorioFiltrados, valor: dados.totalConviventes, detalhe: `${dados.ativos} ativos` },
         { label: 'Saídas qualificadas', valor: dados.saidasQualificadas, detalhe: 'Conclusão positiva do processo' },
         { label: 'Sem técnico', valor: dados.semTecnico, detalhe: 'Pendência de vínculo técnico' },
         { label: 'Centro dia / sem leito', valor: dados.semLeitoAtivo, detalhe: 'Ativos sem acomodação fixa' },
         ...(ocultarSisa ? [] : [{ label: 'Sem SISA', valor: dados.semSisa, detalhe: 'Cadastro incompleto para convênio' }]),
-      ],
+      ];
+
+    const cardsPorAba = {
+      conviventes: cardsConviventes,
       rotina: semFluxoPortaria
         ? [
           { label: 'Registros filtrados', valor: dados.rotinaFiltradaResumo.total, detalhe: 'Histórico da rotina' },
@@ -379,14 +468,20 @@ export function useRelatoriosIndicadores({
       ],
       evolucao: [
         { label: 'Atendimentos', valor: dados.rotinaFiltradaResumo.total, detalhe: 'Registros da rotina no recorte' },
-        { label: 'Entradas', valor: dados.rotinaFiltradaResumo.entradas, detalhe: `${dados.rotinaFiltradaResumo.saidas} saídas` },
+        ...(semFluxoPortaria
+          ? [
+            { label: 'Ativos', valor: estoqueCadastro?.ativos || 0, detalhe: `${estoqueCadastro?.inativos || 0} inativos` },
+          ]
+          : [
+            { label: 'Entradas', valor: dados.rotinaFiltradaResumo.entradas, detalhe: `${dados.rotinaFiltradaResumo.saidas} saídas` },
+          ]),
         { label: 'Ocorrências', valor: dados.totalOcorrencias, detalhe: `${dados.ocorrenciasResolvidas} resolvidas` },
         { label: pessoa.novosAcolhimentos, valor: dados.ativos, detalhe: 'Veja a evolução diária no gráfico' },
       ],
     };
 
     return cardsPorAba[aba] || cardsPorAba.conviventes;
-  }, [aba, dados, estoqueCadastro, ocultarSisa, pessoa, rotulos, semFluxoPortaria]);
+  }, [aba, dados, estoqueCadastro, ocultarSisa, pessoa, projetoCriar, rotulos, semFluxoPortaria]);
 
   return {
     cardsTopo,

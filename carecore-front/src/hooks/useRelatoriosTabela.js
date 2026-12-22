@@ -8,7 +8,7 @@ import {
   tecnicoIdEspecificoRelatorios,
 } from '../utils/relatoriosUtils';
 import { formatarCPF } from '../utils/conviventesUtils';
-import { projetoOcultaSisa } from '../utils/projetoPari';
+import { projetoEhCriarETocar, projetoOcultaSisa, rotulosAcomodacao } from '../utils/projetoPari';
 
 const COLUNAS_RESUMO_RELATORIOS = ['Relatório', 'Status', 'Métrica', 'Valor', 'Descrição'];
 
@@ -36,6 +36,8 @@ export function useRelatoriosTabela({
   nomeProjeto = '',
 }) {
   const ocultarSisa = projetoOcultaSisa(nomeProjeto);
+  const projetoCriar = projetoEhCriarETocar(nomeProjeto);
+  const rotulos = rotulosAcomodacao(nomeProjeto);
   const mapaTecnicos = useMemo(() => {
     return new Map(tecnicos.map((tecnico) => [tecnico.id, tecnico.nome]));
   }, [tecnicos]);
@@ -77,10 +79,13 @@ export function useRelatoriosTabela({
     };
 
     const textoLeitoConvivente = (leitoId) => {
-      const texto = mapaLeitos.get(leitoId) || 'Centro dia / sem leito';
+      if (projetoCriar) return '—';
+      const semLeito = rotulos.semCamaCarteirinha || 'Centro dia / sem leito';
+      const texto = mapaLeitos.get(leitoId) || semLeito;
       if (texto === 'Centro dia / sem leito') return 'Centro dia';
       return texto;
     };
+    const colunaAcomodacao = projetoCriar ? null : (rotulos.leito || 'Leito');
 
     const montarLinhaConvivente = (convivente) => {
       const pendencias = listarPendenciasConvivente(convivente);
@@ -88,27 +93,47 @@ export function useRelatoriosTabela({
         ? formatarCPF(String(convivente.cpf).replace(/\D/g, ''))
         : '-';
 
-      return {
+      const linha = {
         Prontuário: convivente.numero_institucional ? `#${convivente.numero_institucional}` : 'S/N',
         Nome: convivente.nome_social || convivente.nome_completo || '-',
         Status: convivente.status || '-',
         Técnico: mapaTecnicos.get(convivente.tecnico_id) || 'Sem técnico',
         Entrada: formatarData(convivente.data_entrada),
-        Leito: textoLeitoConvivente(convivente.leito_id),
         CPF: cpfFormatado,
         Cidade: convivente.cidade || '-',
         'Ocorrências pendentes': contarOcorrenciasPendentesConvivente(convivente.id),
         'Pendências de cadastro': pendencias.length,
         'Quais pendências': pendencias.length ? pendencias.join(', ') : 'Completo',
       };
+      if (colunaAcomodacao) {
+        linha[colunaAcomodacao] = textoLeitoConvivente(convivente.leito_id);
+      }
+      return linha;
     };
 
-    if (aba === 'conviventes') {
+    if (aba === 'escola') {
       return {
-        titulo: 'Conviventes filtrados',
-        colunas: tecnicoIdEspecificoRelatorios(filtros.tecnicoId)
-          ? ['Prontuário', 'Nome', 'Status', 'Entrada', 'Leito', 'CPF', 'Cidade', 'Ocorrências pendentes', 'Pendências de cadastro', 'Quais pendências']
-          : ['Prontuário', 'Nome', 'Status', 'Técnico', 'Entrada', 'Leito', 'CPF', 'Cidade', 'Ocorrências pendentes', 'Pendências de cadastro', 'Quais pendências'],
+        titulo: 'Relatórios escolares',
+        colunas: COLUNAS_RESUMO_RELATORIOS,
+        linhas: (relatoriosAtuais || []).flatMap((relatorio) => (
+          (relatorio.metricas || []).map((metrica) => ({
+            Relatório: relatorio.titulo,
+            Status: relatorio.status === 'pronto' ? 'Disponível' : relatorio.status || '-',
+            Métrica: metrica.label,
+            Valor: metrica.valor,
+            Descrição: relatorio.descricao || '-',
+          }))
+        )),
+      };
+    }
+
+    if (aba === 'conviventes') {
+      const colunasBase = tecnicoIdEspecificoRelatorios(filtros.tecnicoId)
+        ? ['Prontuário', 'Nome', 'Status', 'Entrada', ...(colunaAcomodacao ? [colunaAcomodacao] : []), 'CPF', 'Cidade', 'Ocorrências pendentes', 'Pendências de cadastro', 'Quais pendências']
+        : ['Prontuário', 'Nome', 'Status', 'Técnico', 'Entrada', ...(colunaAcomodacao ? [colunaAcomodacao] : []), 'CPF', 'Cidade', 'Ocorrências pendentes', 'Pendências de cadastro', 'Quais pendências'];
+      return {
+        titulo: `${projetoCriar ? 'Alunos' : 'Conviventes'} filtrados`,
+        colunas: colunasBase,
         linhas: conviventesFiltrados.map(montarLinhaConvivente),
       };
     }
@@ -379,7 +404,7 @@ export function useRelatoriosTabela({
         }))
       ),
     };
-  }, [aba, conviventes, conviventesFiltrados, dadosEvolucao.mediaDiaria, dadosEvolucao.pico, dadosEvolucao.tendencia, dadosEvolucao.totalAtendimentos, equipe, filtros.tecnicoId, historicoRotinaFiltrado, incluirTextoOriginalOcorrencias, leitosAcomodacoesFiltrados, mapaEquipe, mapaLeitos, mapaTecnicos, ocorrenciasFiltradas, ocultarSisa, registrosPiaFiltrados, relatoriosAtuais, resumoPendenciasTecnicasEvolucao, tecnicoPendenciasSelecionadoNome, tecnicos, totalNovosAcolhimentosEvolucao]);
+  }, [aba, conviventes, conviventesFiltrados, dadosEvolucao.mediaDiaria, dadosEvolucao.pico, dadosEvolucao.tendencia, dadosEvolucao.totalAtendimentos, equipe, filtros.tecnicoId, historicoRotinaFiltrado, incluirTextoOriginalOcorrencias, leitosAcomodacoesFiltrados, mapaEquipe, mapaLeitos, mapaTecnicos, ocorrenciasFiltradas, ocultarSisa, projetoCriar, registrosPiaFiltrados, relatoriosAtuais, resumoPendenciasTecnicasEvolucao, rotulos.leito, rotulos.semCamaCarteirinha, tecnicoPendenciasSelecionadoNome, tecnicos, totalNovosAcolhimentosEvolucao]);
 
   const linhasResumoMetricas = relatoriosAtuais.flatMap((relatorio) =>
     (relatorio.metricas || []).map((metrica) => ({

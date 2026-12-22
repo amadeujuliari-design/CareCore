@@ -756,7 +756,7 @@ Aba **Evolução**: cards Atendimentos, Média diária, Pendências técnicas, N
 
 **Reencontro Pari:** a aba Rotina e o gráfico de fluxo mostram **Ativos** e **Inativos** do cadastro no lugar de Entradas e Saídas.
 
-**CRIAR & TOCAR:** a aba Personalização usa o logo do projeto, o nome **Criar & Tocar**, o endereço da Estrada de Itapecerica e o telefone do projeto. A aba Carteirinhas imprime o modelo próprio desse projeto.
+**CRIAR & TOCAR:** as abas **PIA**, **Salas** e **Auditoria** ficam ocultas. Entra a aba **Escola** (após Alunos), com atalhos para relatório de atividades, boletim, calendário escolar, relatório de pagamentos e mapa de turmas. Nos cards de Alunos, saem “saídas qualificadas” e “centro dia / sem leito”; entram pendências de foto e CPF. A tabela de alunos não mostra coluna de leito/mesa. A aba Personalização usa o logo do projeto, o nome **Criar & Tocar**, o endereço da Estrada de Itapecerica e o telefone do projeto. A aba Carteirinhas imprime o modelo próprio desse projeto.
 
 ### 14.2 Cadastros novos — `/relatorios/cadastros-novos`
 

@@ -14,6 +14,35 @@ export const ABAS_RELATORIOS = [
   { id: 'personalizacao', label: 'Personalização' },
 ];
 
+/** Abas da Central que o CRIAR & TOCAR não usa (PIA, salas/leitos e auditoria de portaria). */
+export const ABAS_RELATORIOS_OCULTAS_CRIAR = new Set(['pia', 'acomodacoes', 'auditoria']);
+
+/** Aba só do CRIAR & TOCAR: atalhos para boletim, calendário, atividades e contribuintes. */
+export const ABA_RELATORIOS_ESCOLA_CRIAR = { id: 'escola', label: 'Escola' };
+
+/**
+ * Abas da Central conforme o projeto.
+ * No CRIAR & TOCAR: sem PIA/Salas/Auditoria; inclui Escola após Alunos.
+ */
+export function abasRelatoriosDoProjeto(nomeProjeto, { pessoaMenu, acomodacaoMenu, projetoCriar } = {}) {
+  const base = ABAS_RELATORIOS.map((item) => {
+    if (item.id === 'conviventes' && pessoaMenu) return { ...item, label: pessoaMenu };
+    if (item.id === 'acomodacoes' && acomodacaoMenu) return { ...item, label: acomodacaoMenu };
+    return item;
+  });
+
+  if (!projetoCriar) return base;
+
+  const filtradas = base.filter((item) => !ABAS_RELATORIOS_OCULTAS_CRIAR.has(item.id));
+  const indiceAlunos = filtradas.findIndex((item) => item.id === 'conviventes');
+  if (indiceAlunos < 0) return [...filtradas, ABA_RELATORIOS_ESCOLA_CRIAR];
+  return [
+    ...filtradas.slice(0, indiceAlunos + 1),
+    ABA_RELATORIOS_ESCOLA_CRIAR,
+    ...filtradas.slice(indiceAlunos + 1),
+  ];
+}
+
 export const FILTRO_TECNICO_SEM_VINCULADO = '__sem_tecnico__';
 
 export function tecnicoIdEspecificoRelatorios(tecnicoId) {
