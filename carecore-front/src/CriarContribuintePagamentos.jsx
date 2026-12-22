@@ -18,7 +18,9 @@ const POR_PAGINA = 20;
 export default function CriarContribuintePagamentos() {
   const { nomeProjeto } = useConfigOperacional();
   const [itens, setItens] = useState([]);
+  const [total, setTotal] = useState(0);
   const [busca, setBusca] = useState('');
+  const [buscaAplicada, setBuscaAplicada] = useState('');
   const [filtroStatus, setFiltroStatus] = useState('Ativo');
   const [pagina, setPagina] = useState(1);
   const [selecionado, setSelecionado] = useState(null);
@@ -29,41 +31,45 @@ export default function CriarContribuintePagamentos() {
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState('');
 
+  const totalPaginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const paginaSegura = Math.min(pagina, totalPaginas);
+
   const carregar = useCallback(async () => {
     setErro('');
     setCarregando(true);
     try {
-      const resp = await api.get('/api/criar/contribuintes');
+      const resp = await api.get('/api/criar/contribuintes', {
+        params: {
+          status: filtroStatus,
+          busca: buscaAplicada || undefined,
+          limite: POR_PAGINA,
+          offset: (paginaSegura - 1) * POR_PAGINA,
+        },
+      });
       setItens(resp.data?.items || []);
+      setTotal(Number(resp.data?.total || 0));
     } catch (error) {
       setErro(error.response?.data?.detail || 'Não foi possível carregar os contribuintes.');
     } finally {
       setCarregando(false);
     }
-  }, []);
+  }, [buscaAplicada, filtroStatus, paginaSegura]);
 
   useEffect(() => {
     carregar();
   }, [carregar]);
 
-  const filtrados = useMemo(() => {
-    const termo = busca.trim().toLowerCase();
-    return itens.filter((item) => {
-      if (filtroStatus === 'Ativo' && !item.ativo) return false;
-      if (filtroStatus === 'Inativo' && item.ativo) return false;
-      if (!termo) return true;
-      const alunos = (item.alunos || []).map((aluno) => aluno.nome).join(' ');
-      return `${item.nome} ${alunos}`.toLowerCase().includes(termo);
-    });
-  }, [busca, filtroStatus, itens]);
-
-  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
-  const paginaSegura = Math.min(pagina, totalPaginas);
-  const visiveis = filtrados.slice((paginaSegura - 1) * POR_PAGINA, paginaSegura * POR_PAGINA);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setBuscaAplicada(busca.trim());
+      setPagina(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [busca]);
 
   useEffect(() => {
     setPagina(1);
-  }, [busca, filtroStatus]);
+  }, [filtroStatus]);
 
   const grupos = useMemo(() => {
     const competencias = detalhe?.competencias || [];
@@ -200,7 +206,7 @@ export default function CriarContribuintePagamentos() {
                 </div>
                 {carregando ? (
                   <div className="flex justify-center p-12"><p className="animate-pulse text-lg font-medium text-brand">Carregando contribuintes...</p></div>
-                ) : visiveis.length === 0 ? (
+                ) : total === 0 ? (
                   <div className="rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50 py-16 text-center">
                     <p className="text-lg font-medium text-gray-600">Nenhum contribuinte encontrado.</p>
                   </div>
@@ -217,7 +223,7 @@ export default function CriarContribuintePagamentos() {
                           </tr>
                         </thead>
                         <tbody>
-                          {visiveis.map((item) => (
+                          {itens.map((item) => (
                             <tr key={item.id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
                               <td className="p-4 font-medium text-gray-900">{item.nome}</td>
                               <td className="p-4 text-gray-600">Dia {item.dia_vencimento || 10}</td>
@@ -237,7 +243,7 @@ export default function CriarContribuintePagamentos() {
                       </table>
                     </div>
                     <div className="mt-5 flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm">
-                      <p className="text-xs font-semibold text-slate-500">Página {paginaSegura} de {totalPaginas}</p>
+                      <p className="text-xs font-semibold text-slate-500">Página {paginaSegura} de {totalPaginas} · {total} no total</p>
                       <div className="flex gap-2">
                         <button type="button" disabled={paginaSegura <= 1} onClick={() => setPagina((atual) => Math.max(1, atual - 1))} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-40">Anterior</button>
                         <button type="button" disabled={paginaSegura >= totalPaginas} onClick={() => setPagina((atual) => Math.min(totalPaginas, atual + 1))} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-40">Próxima</button>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { AppShell, MainShell, PageHeader, ScrollArea } from './components/PremiumUI';
@@ -52,9 +52,12 @@ function valorMoedaParaNumero(valor) {
 export default function CriarContribuintes() {
   const { nomeProjeto } = useConfigOperacional();
   const [itens, setItens] = useState([]);
+  const [total, setTotal] = useState(0);
   const [alunos, setAlunos] = useState([]);
+  const [buscaAluno, setBuscaAluno] = useState('');
   const [origem, setOrigem] = useState('2026');
   const [busca, setBusca] = useState('');
+  const [buscaAplicada, setBuscaAplicada] = useState('');
   const [filtroStatus, setFiltroStatus] = useState('Ativo');
   const [pagina, setPagina] = useState(1);
   const [tela, setTela] = useState('lista');
@@ -64,48 +67,90 @@ export default function CriarContribuintes() {
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
   const [carregando, setCarregando] = useState(true);
+  const [carregandoAlunos, setCarregandoAlunos] = useState(false);
+
+  const totalPaginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const paginaSegura = Math.min(pagina, totalPaginas);
+  const indiceInicial = total === 0 ? 0 : (paginaSegura - 1) * POR_PAGINA;
 
   const carregar = useCallback(async () => {
     setErro('');
     setCarregando(true);
     try {
-      const [contrib, listaAlunos] = await Promise.all([
-        api.get('/api/criar/contribuintes', { params: origem === '2023' ? { origem: '2023' } : {} }),
-        api.get('/api/conviventes', { params: { limite: 500, offset: 0 } }),
-      ]);
-      setItens(contrib.data?.items || []);
-      const bruto = Array.isArray(listaAlunos.data) ? listaAlunos.data : (listaAlunos.data?.items || []);
-      setAlunos(bruto);
+      const resp = await api.get('/api/criar/contribuintes', {
+        params: {
+          origem: origem === '2023' ? '2023' : undefined,
+          status: filtroStatus,
+          busca: buscaAplicada || undefined,
+          limite: POR_PAGINA,
+          offset: (paginaSegura - 1) * POR_PAGINA,
+        },
+      });
+      setItens(resp.data?.items || []);
+      setTotal(Number(resp.data?.total || 0));
     } catch (error) {
       setErro(error.response?.data?.detail || 'Não foi possível carregar os contribuintes.');
     } finally {
       setCarregando(false);
     }
-  }, [origem]);
+  }, [buscaAplicada, filtroStatus, origem, paginaSegura]);
 
   useEffect(() => {
     carregar();
   }, [carregar]);
 
-  const filtrados = useMemo(() => {
-    const termo = busca.trim().toLowerCase();
-    return itens.filter((item) => {
-      if (filtroStatus === 'Ativo' && !item.ativo) return false;
-      if (filtroStatus === 'Inativo' && item.ativo) return false;
-      if (!termo) return true;
-      const alunosNomes = (item.alunos || []).map((aluno) => aluno.nome).join(' ');
-      return `${item.nome} ${alunosNomes}`.toLowerCase().includes(termo);
-    });
-  }, [busca, filtroStatus, itens]);
-
-  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
-  const paginaSegura = Math.min(pagina, totalPaginas);
-  const indiceInicial = (paginaSegura - 1) * POR_PAGINA;
-  const visiveis = filtrados.slice(indiceInicial, indiceInicial + POR_PAGINA);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setBuscaAplicada(busca.trim());
+      setPagina(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [busca]);
 
   useEffect(() => {
     setPagina(1);
-  }, [busca, filtroStatus, origem]);
+  }, [filtroStatus, origem]);
+
+  const mesclarAlunosSelecionados = useCallback((lista, selecionados) => {
+    const mapa = new Map();
+    (selecionados || []).forEach((aluno) => {
+      if (!aluno?.id) return;
+      mapa.set(aluno.id, {
+        id: aluno.id,
+        nome_completo: aluno.nome || aluno.nome_completo || '',
+        nome_social: aluno.nome_social || null,
+        status: aluno.status || 'Ativo',
+      });
+    });
+    (lista || []).forEach((aluno) => {
+      if (!aluno?.id) return;
+      mapa.set(aluno.id, aluno);
+    });
+    return Array.from(mapa.values()).sort((a, b) => (
+      String(a.nome_social || a.nome_completo || '').localeCompare(
+        String(b.nome_social || b.nome_completo || ''),
+        'pt-BR',
+      )
+    ));
+  }, []);
+
+  const carregarAlunosOpcoes = useCallback(async (termo = '', selecionados = []) => {
+    setCarregandoAlunos(true);
+    try {
+      const resp = await api.get('/api/criar/alunos-opcoes', {
+        params: {
+          busca: termo.trim() || undefined,
+          limite: 100,
+        },
+      });
+      setAlunos(mesclarAlunosSelecionados(resp.data?.items || [], selecionados));
+    } catch (error) {
+      setErro(error.response?.data?.detail || 'Não foi possível carregar os alunos.');
+      setAlunos(mesclarAlunosSelecionados([], selecionados));
+    } finally {
+      setCarregandoAlunos(false);
+    }
+  }, [mesclarAlunosSelecionados]);
 
   if (nomeProjeto && !projetoEhCriarETocar(nomeProjeto)) {
     return <Navigate to="/dashboard" replace />;
@@ -116,9 +161,11 @@ export default function CriarContribuintes() {
     setEditandoId(null);
     setForm(VAZIO);
     setLancamentos([]);
+    setAlunos([]);
+    setBuscaAluno('');
   };
 
-  const abrirNovo = () => {
+  const abrirNovo = async () => {
     setEditandoId(null);
     setForm({
       ...VAZIO,
@@ -128,22 +175,27 @@ export default function CriarContribuintes() {
     setLancamentos([]);
     setErro('');
     setSucesso('');
+    setBuscaAluno('');
     setTela('form');
+    await carregarAlunosOpcoes('');
   };
 
   const abrir = async (item) => {
+    const vinculados = item.alunos || [];
     setEditandoId(item.id);
     setForm({
       ...VAZIO,
       ...item,
       valor_mensal: formatarMoedaCampo(item.valor_mensal),
       dia_vencimento: item.dia_vencimento || 10,
-      aluno_ids: (item.alunos || []).map((aluno) => aluno.id),
-      papel: item.alunos?.[0]?.papel || 'responsavel',
+      aluno_ids: vinculados.map((aluno) => aluno.id),
+      papel: vinculados[0]?.papel || 'responsavel',
     });
     setErro('');
     setSucesso('');
+    setBuscaAluno('');
     setTela('form');
+    await carregarAlunosOpcoes('', vinculados);
     try {
       const resp = await api.get(`/api/criar/contribuintes/${item.id}/lancamentos`);
       setLancamentos(resp.data?.items || []);
@@ -250,7 +302,7 @@ export default function CriarContribuintes() {
 
                 {carregando ? (
                   <div className="flex justify-center p-12"><p className="animate-pulse text-lg font-medium text-brand">Carregando contribuintes...</p></div>
-                ) : filtrados.length === 0 ? (
+                ) : total === 0 ? (
                   <div className="rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50 py-16 text-center">
                     <p className="text-lg font-medium text-gray-600">Nenhum contribuinte encontrado.</p>
                   </div>
@@ -267,7 +319,7 @@ export default function CriarContribuintes() {
                           </tr>
                         </thead>
                         <tbody>
-                          {visiveis.map((item) => (
+                          {itens.map((item) => (
                             <tr key={item.id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
                               <td className="p-4 font-medium text-gray-900">{item.nome}</td>
                               <td className="p-4 text-gray-600">{(item.alunos || []).map((aluno) => aluno.nome).join(', ') || '—'}</td>
@@ -297,7 +349,7 @@ export default function CriarContribuintes() {
 
                     <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                       <p className="text-xs font-semibold text-slate-500">
-                        Exibindo {filtrados.length === 0 ? 0 : indiceInicial + 1} a {Math.min(indiceInicial + POR_PAGINA, filtrados.length)} de {filtrados.length} contribuinte{filtrados.length === 1 ? '' : 's'}.
+                        Exibindo {indiceInicial + 1} a {Math.min(indiceInicial + itens.length, total)} de {total} contribuinte{total === 1 ? '' : 's'}.
                       </p>
                       <div className="flex items-center justify-between gap-2 sm:justify-end">
                         <button
@@ -403,14 +455,38 @@ export default function CriarContribuintes() {
                   <label className="flex items-center gap-2 text-sm font-medium text-gray-700"><input type="checkbox" checked={form.apadrinhamento} onChange={(e) => setForm({ ...form, apadrinhamento: e.target.checked })} /> Apadrinhamento</label>
                   <div className="md:col-span-2">
                     <label className="mb-1.5 block text-xs font-medium uppercase text-gray-500">Alunos vinculados</label>
+                    <input
+                      value={buscaAluno}
+                      onChange={(e) => {
+                        const valor = e.target.value;
+                        setBuscaAluno(valor);
+                        const selecionados = (form.aluno_ids || []).map((id) => (
+                          alunos.find((aluno) => aluno.id === id) || { id }
+                        ));
+                        carregarAlunosOpcoes(valor, selecionados);
+                      }}
+                      placeholder="Buscar aluno ativo"
+                      className="mb-2 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand"
+                    />
                     <div className="max-h-56 overflow-auto rounded-xl border border-gray-200 p-3 text-sm">
-                      {alunos.map((aluno) => (
-                        <label key={aluno.id} className="flex items-center gap-2 py-0.5">
-                          <input type="checkbox" checked={form.aluno_ids.includes(aluno.id)} onChange={() => alternarAluno(aluno.id)} />
-                          {aluno.nome_social || aluno.nome_completo}
-                        </label>
-                      ))}
+                      {carregandoAlunos ? (
+                        <p className="text-gray-500">Carregando alunos...</p>
+                      ) : alunos.length === 0 ? (
+                        <p className="text-gray-500">Nenhum aluno ativo encontrado.</p>
+                      ) : (
+                        alunos.map((aluno) => (
+                          <label key={aluno.id} className="flex items-center gap-2 py-0.5">
+                            <input type="checkbox" checked={form.aluno_ids.includes(aluno.id)} onChange={() => alternarAluno(aluno.id)} />
+                            {aluno.nome_social || aluno.nome_completo}
+                          </label>
+                        ))
+                      )}
                     </div>
+                    {(form.aluno_ids || []).length > 0 && (
+                      <p className="mt-2 text-xs text-gray-500">
+                        {(form.aluno_ids || []).length} aluno{(form.aluno_ids || []).length === 1 ? '' : 's'} selecionado{(form.aluno_ids || []).length === 1 ? '' : 's'}.
+                      </p>
+                    )}
                   </div>
                 </div>
                 {lancamentos.length > 0 && (

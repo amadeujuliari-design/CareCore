@@ -4,9 +4,11 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from collections import defaultdict
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from atividades_agenda import parse_configuracao_agenda
@@ -139,40 +141,56 @@ def _dia_vencimento(valor: Optional[int]) -> int:
     return dia
 
 
-async def _pagas(db: AsyncSession, contribuinte_id: str) -> set[str]:
+async def _pagas_por_contribuintes(db: AsyncSession, contribuinte_ids: list[str]) -> dict[str, set[str]]:
+    if not contribuinte_ids:
+        return {}
     rows = (
         await db.execute(
-            select(ContribuicaoLancamentoDB.competencia).where(
-                ContribuicaoLancamentoDB.contribuinte_id == contribuinte_id,
+            select(
+                ContribuicaoLancamentoDB.contribuinte_id,
+                ContribuicaoLancamentoDB.competencia,
+            ).where(
+                ContribuicaoLancamentoDB.contribuinte_id.in_(contribuinte_ids),
                 ContribuicaoLancamentoDB.pago.is_(True),
             )
         )
-    ).scalars().all()
-    return set(rows)
+    ).all()
+    pagas: dict[str, set[str]] = defaultdict(set)
+    for contribuinte_id, competencia in rows:
+        pagas[contribuinte_id].add(competencia)
+    return pagas
 
 
-async def _alunos_do_contribuinte(db: AsyncSession, contribuinte_id: str) -> list[dict]:
+async def _alunos_por_contribuintes(db: AsyncSession, contribuinte_ids: list[str]) -> dict[str, list[dict]]:
+    if not contribuinte_ids:
+        return {}
     vinculos = (
         await db.execute(
             select(ContribuinteAlunoDB, ConviventeDB)
             .join(ConviventeDB, ConviventeDB.id == ContribuinteAlunoDB.convivente_id)
-            .where(ContribuinteAlunoDB.contribuinte_id == contribuinte_id)
+            .where(ContribuinteAlunoDB.contribuinte_id.in_(contribuinte_ids))
             .order_by(ConviventeDB.nome_completo.asc())
         )
     ).all()
-    return [
-        {
-            "id": aluno.id,
-            "nome": aluno.nome_completo,
-            "status": aluno.status,
-            "papel": vinculo.papel,
-        }
-        for vinculo, aluno in vinculos
-    ]
+    alunos: dict[str, list[dict]] = defaultdict(list)
+    for vinculo, aluno in vinculos:
+        alunos[vinculo.contribuinte_id].append(
+            {
+                "id": aluno.id,
+                "nome": aluno.nome_completo,
+                "status": aluno.status,
+                "papel": vinculo.papel,
+            }
+        )
+    return alunos
 
 
-async def _serial_contribuinte(db: AsyncSession, item: ContribuinteDB) -> dict:
-    pagas = await _pagas(db, item.id)
+def _serial_contribuinte_com_mapas(
+    item: ContribuinteDB,
+    *,
+    pagas_por: dict[str, set[str]],
+    alunos_por: dict[str, list[dict]],
+) -> dict:
     return {
         "id": item.id,
         "nome": item.nome,
@@ -194,10 +212,25 @@ async def _serial_contribuinte(db: AsyncSession, item: ContribuinteDB) -> dict:
             bolsa=item.bolsa,
             apadrinhamento=item.apadrinhamento,
             ativo=item.ativo and item.origem != "2023",
-            competencias_pagas=pagas,
+            competencias_pagas=pagas_por.get(item.id, set()),
         ),
-        "alunos": await _alunos_do_contribuinte(db, item.id),
+        "alunos": list(alunos_por.get(item.id, [])),
     }
+
+
+async def _serial_contribuintes_lote(db: AsyncSession, itens: list[ContribuinteDB]) -> list[dict]:
+    ids = [item.id for item in itens]
+    pagas_por = await _pagas_por_contribuintes(db, ids)
+    alunos_por = await _alunos_por_contribuintes(db, ids)
+    return [
+        _serial_contribuinte_com_mapas(item, pagas_por=pagas_por, alunos_por=alunos_por)
+        for item in itens
+    ]
+
+
+async def _serial_contribuinte(db: AsyncSession, item: ContribuinteDB) -> dict:
+    serializados = await _serial_contribuintes_lote(db, [item])
+    return serializados[0]
 
 
 async def _substituir_vinculos(
@@ -237,17 +270,118 @@ async def _substituir_vinculos(
 @router.get("/contribuintes")
 async def listar_contribuintes(
     origem: Optional[str] = None,
+    busca: Optional[str] = None,
+    status: Optional[str] = Query("Ativo"),
+    limite: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
     usuario: dict = Depends(exigir_leitura_atividades),
 ):
     instituicao_id = await _projeto_criar(db, usuario)
-    consulta = select(ContribuinteDB).where(ContribuinteDB.instituicao_id == instituicao_id)
+    condicoes = [ContribuinteDB.instituicao_id == instituicao_id]
     if origem:
-        consulta = consulta.where(ContribuinteDB.origem == origem)
+        condicoes.append(ContribuinteDB.origem == origem)
     else:
-        consulta = consulta.where(ContribuinteDB.origem != "2023")
-    itens = (await db.execute(consulta.order_by(ContribuinteDB.nome.asc()))).scalars().all()
-    return {"items": [await _serial_contribuinte(db, item) for item in itens]}
+        condicoes.append(ContribuinteDB.origem != "2023")
+
+    status_limpo = (status or "Ativo").strip().lower()
+    if status_limpo in {"ativo", "ativos"}:
+        condicoes.append(ContribuinteDB.ativo.is_(True))
+    elif status_limpo in {"inativo", "inativos"}:
+        condicoes.append(ContribuinteDB.ativo.is_(False))
+
+    termo = (busca or "").strip()
+    if termo:
+        like = f"%{termo}%"
+        ids_por_aluno = (
+            select(ContribuinteAlunoDB.contribuinte_id)
+            .join(ConviventeDB, ConviventeDB.id == ContribuinteAlunoDB.convivente_id)
+            .where(
+                ContribuinteAlunoDB.instituicao_id == instituicao_id,
+                or_(
+                    ConviventeDB.nome_completo.ilike(like),
+                    ConviventeDB.nome_social.ilike(like),
+                ),
+            )
+        )
+        condicoes.append(
+            or_(
+                ContribuinteDB.nome.ilike(like),
+                ContribuinteDB.cpf.ilike(like),
+                ContribuinteDB.id.in_(ids_por_aluno),
+            )
+        )
+
+    total = int(
+        (
+            await db.execute(select(func.count(ContribuinteDB.id)).where(*condicoes))
+        ).scalar_one()
+        or 0
+    )
+    itens = (
+        await db.execute(
+            select(ContribuinteDB)
+            .where(*condicoes)
+            .order_by(ContribuinteDB.nome.asc())
+            .offset(offset)
+            .limit(limite)
+        )
+    ).scalars().all()
+    return {
+        "items": await _serial_contribuintes_lote(db, list(itens)),
+        "total": total,
+        "limite": limite,
+        "offset": offset,
+        "has_more": offset + len(itens) < total,
+    }
+
+
+@router.get("/alunos-opcoes")
+async def listar_alunos_opcoes(
+    busca: Optional[str] = None,
+    limite: int = Query(100, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+    usuario: dict = Depends(exigir_leitura_atividades),
+):
+    """Lista leve de alunos ativos para vincular no formulário de contribuinte."""
+    instituicao_id = await _projeto_criar(db, usuario)
+    condicoes = [
+        ConviventeDB.instituicao_id == instituicao_id,
+        ConviventeDB.status == "Ativo",
+    ]
+    termo = (busca or "").strip()
+    if termo:
+        like = f"%{termo}%"
+        condicoes.append(
+            or_(
+                ConviventeDB.nome_completo.ilike(like),
+                ConviventeDB.nome_social.ilike(like),
+            )
+        )
+    rows = (
+        await db.execute(
+            select(
+                ConviventeDB.id,
+                ConviventeDB.nome_completo,
+                ConviventeDB.nome_social,
+                ConviventeDB.status,
+            )
+            .where(*condicoes)
+            .order_by(ConviventeDB.nome_completo.asc())
+            .limit(limite)
+        )
+    ).all()
+    return {
+        "items": [
+            {
+                "id": row.id,
+                "nome_completo": row.nome_completo,
+                "nome_social": row.nome_social,
+                "status": row.status,
+            }
+            for row in rows
+        ]
+    }
 
 
 @router.get("/contribuintes/pagamentos/relatorio")
