@@ -535,12 +535,12 @@ function gerarHtmlCarteirinhaCriar(
       align-items: center;
     }
     .logo {
-      height: 15mm;
+      height: 20mm;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .logo img { max-height: 14.5mm; max-width: 32mm; object-fit: contain; }
+    .logo img { max-height: 19.5mm; max-width: 42mm; object-fit: contain; }
     .logo-texto { color: #db4815; font-size: 9px; font-weight: 900; text-transform: uppercase; }
     .faixa-preferencial {
       margin: 0 auto 0.6mm;

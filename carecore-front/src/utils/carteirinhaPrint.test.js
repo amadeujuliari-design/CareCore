@@ -82,6 +82,8 @@ describe('gerarHtmlCarteirinhaUnitaria', () => {
     assert.match(htmlCriar, /Coral Juvenil/);
     assert.match(htmlCriar, /aeb-brasil.org.br/);
     assert.match(htmlCriar, /font-size: 13px/);
+    assert.match(htmlCriar, /max-height: 19\.5mm/);
+    assert.match(htmlCriar, /max-width: 42mm/);
     assert.match(htmlCriar, /\.parceiro/);
     assert.match(htmlCriar, /size=68x68/);
     assert.doesNotMatch(htmlCriar, /Estrada de Itapecerica/);

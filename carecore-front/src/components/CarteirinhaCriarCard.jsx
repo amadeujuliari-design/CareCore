@@ -80,12 +80,12 @@ export default function CarteirinhaCriarCard({
       </div>
 
       <div className="flex h-full flex-col pl-[5.2mm] pr-[2.2mm] pt-[2mm] pb-[18.5mm]">
-        <div className="flex h-[15mm] items-center justify-center">
+        <div className="flex h-[20mm] items-center justify-center">
           {logoProjeto ? (
             <AuthenticatedImage
               caminhoOuUrl={logoProjeto}
               alt="Criar & Tocar"
-              className="max-h-[14.5mm] max-w-[32mm] object-contain"
+              className="max-h-[19.5mm] max-w-[42mm] object-contain"
             />
           ) : (
             <span className="text-[9px] font-black uppercase" style={{ color: LARANJA }}>
