@@ -143,75 +143,187 @@ function montarScriptCompactacao(paisagem, margemPagina) {
         return { top: nums[0] || 10, right: nums[1] || 8, bottom: nums[2] || 12, left: nums[3] || 8 };
       }
       window.carecoreCompactarPaginasRelatorio = function () {
-        var tabelaPaginas = document.querySelector(".pagina-relatorio.quebra-paginas");
+        var tabelaPaginas = document.querySelector(".pagina-relatorio");
         var corpoPaginas = tabelaPaginas && tabelaPaginas.querySelector(":scope > tbody");
         if (!corpoPaginas || !corpoPaginas.children.length) return;
         var margens = lerMargens(margemTexto);
-        var cabecalho = document.querySelector(".cabecalho-pagina");
-        var rodape = tabelaPaginas.querySelector(":scope > tfoot");
         var alturaPagina = mmParaPx((paisagem ? 210 : 297) - margens.top - margens.bottom);
-        var alturaUtil = alturaPagina - (cabecalho ? cabecalho.offsetHeight : 0) - (rodape ? rodape.offsetHeight : 0) - 8;
+        var alturaUtil = alturaPagina - 6;
         var larguraUtil = mmParaPx((paisagem ? 297 : 210) - margens.left - margens.right);
         if (!(alturaUtil > 120) || !(larguraUtil > 120)) return;
-        var paginasAtuais = Array.prototype.slice.call(corpoPaginas.children);
-        var primeiraCelula = paginasAtuais[0].querySelector("td");
-        var tabelaModelo = primeiraCelula && primeiraCelula.querySelector(".tabela-dados");
-        if (!primeiraCelula || !tabelaModelo) return;
-        var prefixo = Array.prototype.filter.call(primeiraCelula.children, function (no) {
-          return !(no.classList && no.classList.contains("tabela-dados"));
-        });
-        var linhas = [];
-        paginasAtuais.forEach(function (pagina) {
-          Array.prototype.forEach.call(pagina.querySelectorAll(".tabela-dados tbody tr"), function (linha) {
-            linhas.push(linha);
-          });
-        });
-        if (!linhas.length) return;
+        var estiloMedida = document.getElementById("carecore-folha-medida");
+        if (!estiloMedida) {
+          estiloMedida = document.createElement("style");
+          estiloMedida.id = "carecore-folha-medida";
+          document.head.appendChild(estiloMedida);
+        }
+        estiloMedida.textContent = ".folha-relatorio,.ficha-uma-folha{min-height:0!important;height:auto!important;}";
         var medidor = document.createElement("div");
         medidor.style.position = "absolute";
         medidor.style.left = "-10000px";
         medidor.style.top = "0";
         medidor.style.width = larguraUtil + "px";
         document.body.appendChild(medidor);
-        function abrirPagina(comPrefixo) {
+        function medir(no) {
           medidor.innerHTML = "";
-          if (comPrefixo) {
-            prefixo.forEach(function (no) { medidor.appendChild(no.cloneNode(true)); });
-          }
-          var tabela = tabelaModelo.cloneNode(false);
-          var cabeca = tabelaModelo.querySelector("thead");
-          if (cabeca) tabela.appendChild(cabeca.cloneNode(true));
-          var corpo = document.createElement("tbody");
-          tabela.appendChild(corpo);
-          medidor.appendChild(tabela);
-          return corpo;
+          medidor.appendChild(no);
+          return medidor.getBoundingClientRect().height;
         }
-        var htmlPaginas = [];
-        var corpo = abrirPagina(true);
-        linhas.forEach(function (linha) {
-          corpo.appendChild(linha.cloneNode(true));
-          if (corpo.children.length > 1 && medidor.getBoundingClientRect().height > alturaUtil) {
-            corpo.removeChild(corpo.lastChild);
-            htmlPaginas.push(medidor.innerHTML);
-            corpo = abrirPagina(false);
-            corpo.appendChild(linha.cloneNode(true));
+        function htmlDasFolhas(folhas) {
+          return folhas.map(function (folha) {
+            return "<tr><td>" + folha.outerHTML + "</td></tr>";
+          }).join("");
+        }
+        function aplicarAltura() {
+          var estiloFolha = document.getElementById("carecore-folha-altura");
+          if (!estiloFolha) {
+            estiloFolha = document.createElement("style");
+            estiloFolha.id = "carecore-folha-altura";
+            document.head.appendChild(estiloFolha);
           }
-        });
-        htmlPaginas.push(medidor.innerHTML);
+          estiloFolha.textContent = ".folha-relatorio{min-height:" + Math.round(alturaPagina) + "px;}";
+        }
+        function escolherTabela(folha) {
+          var dados = folha.querySelector(".tabela-dados");
+          if (dados && dados.tBodies[0] && dados.tBodies[0].rows.length) return dados;
+          var tabelas = folha.querySelectorAll(".folha-corpo table");
+          var escolhida = null;
+          var maior = 1;
+          Array.prototype.forEach.call(tabelas, function (tabela) {
+            var total = tabela.tBodies[0] ? tabela.tBodies[0].rows.length : 0;
+            if (total > maior) {
+              maior = total;
+              escolhida = tabela;
+            }
+          });
+          return escolhida;
+        }
+        function indiceTabela(folha, tabela) {
+          return Array.prototype.indexOf.call(folha.querySelectorAll("table"), tabela);
+        }
+        function tabelaPorIndice(folha, indice) {
+          return folha.querySelectorAll("table")[indice] || null;
+        }
+        function limparDepoisDaTabela(folha, tabela) {
+          var atual = tabela;
+          while (atual && atual !== folha) {
+            while (atual.nextSibling) atual.parentNode.removeChild(atual.nextSibling);
+            atual = atual.parentNode;
+          }
+        }
+        function partirFolha(folha) {
+          if (medir(folha.cloneNode(true)) <= alturaUtil) return [folha];
+          var tabela = escolherTabela(folha);
+          if (!tabela || !tabela.tBodies[0] || tabela.tBodies[0].rows.length < 2) return [folha];
+          var indice = indiceTabela(folha, tabela);
+          var linhas = Array.prototype.slice.call(tabela.tBodies[0].rows);
+          var folhas = [];
+          var cursor = 0;
+          var primeira = true;
+          while (cursor < linhas.length) {
+            var pagina = folha.cloneNode(true);
+            var tabelaPagina = tabelaPorIndice(pagina, indice);
+            var corpoTabela = tabelaPagina && tabelaPagina.tBodies[0];
+            if (!corpoTabela) return [folha];
+            corpoTabela.innerHTML = "";
+            if (!primeira) {
+              Array.prototype.forEach.call(pagina.querySelectorAll(".metricas"), function (no) {
+                if (no.parentNode) no.parentNode.removeChild(no);
+              });
+            }
+            var colocou = 0;
+            while (cursor < linhas.length) {
+              corpoTabela.appendChild(linhas[cursor].cloneNode(true));
+              colocou += 1;
+              cursor += 1;
+              if (colocou > 1 && medir(pagina.cloneNode(true)) > alturaUtil) {
+                corpoTabela.removeChild(corpoTabela.lastChild);
+                cursor -= 1;
+                break;
+              }
+            }
+            if (cursor < linhas.length) limparDepoisDaTabela(pagina, tabelaPagina);
+            folhas.push(pagina);
+            primeira = false;
+          }
+          return folhas.length ? folhas : [folha];
+        }
+        var separadas = tabelaPaginas.classList.contains("paginas-separadas");
+        var paginasAtuais = Array.prototype.slice.call(corpoPaginas.children);
+        var primeiraCelula = paginasAtuais[0].querySelector("td");
+        var folhaModelo = primeiraCelula && primeiraCelula.querySelector(".folha-relatorio");
+        var corpoModelo = folhaModelo && folhaModelo.querySelector(".folha-corpo");
+        var tabelaModelo = !separadas && corpoModelo && corpoModelo.querySelector(".tabela-dados");
+        var cabecalhoModelo = folhaModelo && folhaModelo.querySelector(".cabecalho-relatorio");
+        var espacoModelo = folhaModelo && folhaModelo.querySelector(".espaco-rodape");
+        var rodapeModelo = folhaModelo && folhaModelo.querySelector(".rodape-relatorio");
+        if (!primeiraCelula || !folhaModelo || !cabecalhoModelo || !rodapeModelo) {
+          medidor.remove();
+          estiloMedida.textContent = "";
+          return;
+        }
+        if (tabelaModelo) {
+          var prefixo = Array.prototype.filter.call(corpoModelo.children, function (no) {
+            return !(no.classList && no.classList.contains("tabela-dados"));
+          });
+          var linhas = [];
+          paginasAtuais.forEach(function (pagina) {
+            Array.prototype.forEach.call(pagina.querySelectorAll(".tabela-dados tbody tr"), function (linha) {
+              linhas.push(linha);
+            });
+          });
+          if (linhas.length) {
+            function abrirPagina(comPrefixo) {
+              var folha = document.createElement("div");
+              folha.className = "folha-relatorio";
+              folha.appendChild(cabecalhoModelo.cloneNode(true));
+              var corpoFolha = document.createElement("div");
+              corpoFolha.className = "folha-corpo";
+              if (comPrefixo) {
+                prefixo.forEach(function (no) { corpoFolha.appendChild(no.cloneNode(true)); });
+              }
+              var tabela = tabelaModelo.cloneNode(false);
+              var cabeca = tabelaModelo.querySelector("thead");
+              if (cabeca) tabela.appendChild(cabeca.cloneNode(true));
+              var corpo = document.createElement("tbody");
+              tabela.appendChild(corpo);
+              corpoFolha.appendChild(tabela);
+              folha.appendChild(corpoFolha);
+              if (espacoModelo) folha.appendChild(espacoModelo.cloneNode(true));
+              folha.appendChild(rodapeModelo.cloneNode(true));
+              return { folha: folha, corpo: corpo };
+            }
+            var folhas = [];
+            var atual = abrirPagina(true);
+            linhas.forEach(function (linha) {
+              atual.corpo.appendChild(linha.cloneNode(true));
+              if (atual.corpo.children.length > 1 && medir(atual.folha.cloneNode(true)) > alturaUtil) {
+                atual.corpo.removeChild(atual.corpo.lastChild);
+                folhas.push(atual.folha);
+                atual = abrirPagina(false);
+                atual.corpo.appendChild(linha.cloneNode(true));
+              }
+            });
+            folhas.push(atual.folha);
+            corpoPaginas.innerHTML = htmlDasFolhas(folhas);
+          }
+        } else {
+          var folhasPartidas = [];
+          paginasAtuais.forEach(function (pagina) {
+            var folha = pagina.querySelector(".folha-relatorio");
+            if (!folha) return;
+            partirFolha(folha).forEach(function (parte) { folhasPartidas.push(parte); });
+          });
+          if (folhasPartidas.length) corpoPaginas.innerHTML = htmlDasFolhas(folhasPartidas);
+        }
         medidor.remove();
-        corpoPaginas.innerHTML = htmlPaginas.map(function (html) {
-          return "<tr><td>" + html + "</td></tr>";
-        }).join("");
-        var estiloFolha = document.getElementById("carecore-folha-altura");
-        if (!estiloFolha) {
-          estiloFolha = document.createElement("style");
-          estiloFolha.id = "carecore-folha-altura";
-          estiloFolha.media = "screen";
-          document.head.appendChild(estiloFolha);
-        }
-        estiloFolha.textContent = ".pagina-relatorio.quebra-paginas > tbody > tr > td { min-height: " + Math.round(alturaUtil) + "px; }";
+        estiloMedida.textContent = "";
+        aplicarAltura();
       };
       window.carecoreCompactarPaginasRelatorio();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { window.carecoreCompactarPaginasRelatorio(); });
+      }
     })();
   </script>`;
 }
@@ -387,10 +499,14 @@ export function abrirPreviewHtml({
       janela.carecoreCompactarPaginasRelatorio();
       return;
     }
-    Promise.all(pendentes.map((imagem) => new Promise((resolve) => {
-      imagem.addEventListener("load", resolve, { once: true });
-      imagem.addEventListener("error", resolve, { once: true });
-    }))).then(() => janela.carecoreCompactarPaginasRelatorio());
+    const imagensProntas = pendentes.length
+      ? Promise.all(pendentes.map((imagem) => new Promise((resolve) => {
+        imagem.addEventListener("load", resolve, { once: true });
+        imagem.addEventListener("error", resolve, { once: true });
+      })))
+      : Promise.resolve();
+    const fontesProntas = documento.fonts && documento.fonts.ready ? documento.fonts.ready : Promise.resolve();
+    Promise.all([imagensProntas, fontesProntas]).then(() => janela.carecoreCompactarPaginasRelatorio());
   };
 
   iframe.addEventListener("load", () => {
@@ -509,6 +625,37 @@ export function imprimirRelatorio({
     </div>
   `;
 
+  const cabecalhoHtml = `
+                <div class="cabecalho-relatorio">
+                  <div>
+                    <img class="logo-relatorio" src="${logoSrc}" alt="${escaparHtml(nomeExibicao)}" />
+                    <div class="identidade-nome">${escaparHtml(nomeExibicao)}</div>
+                  </div>
+
+                  <div class="titulo-relatorio">
+                    <h1>${tituloSeguro}</h1>
+
+                    ${
+                      subtitulo
+                        ? `<div class="subtitulo">${subtituloSeguro}</div>`
+                        : ""
+                    }
+
+                    <div class="gerado">
+                      Gerado em: ${dataAtual}
+                    </div>
+                  </div>
+                </div>`;
+  const rodapeFolhaHtml = `
+                <div class="espaco-rodape"></div>
+                <div class="rodape-relatorio">${rodapeHtml}${direitosReservadosHtml}</div>`;
+  const envolverFolha = (conteudo) => `
+              <div class="folha-relatorio">
+                ${cabecalhoHtml}
+                <div class="folha-corpo">${conteudo || ""}</div>
+                ${rodapeFolhaHtml}
+              </div>`;
+
   const montarHtmlRelatorio = (orientacaoAtual) => {
     const paisagem = orientacaoAtual === "landscape";
     const paginasAutomaticas = !paginasSeparadas && dados.length
@@ -558,19 +705,20 @@ export function imprimirRelatorio({
             page-break-after: auto;
           }
 
-          .pagina-relatorio > thead {
-            display: table-header-group;
-          }
-
-          .pagina-relatorio > tfoot {
-            display: table-footer-group;
-          }
-
-          .pagina-relatorio > tbody > tr > td,
-          .pagina-relatorio > thead > tr > th,
-          .pagina-relatorio > tfoot > tr > td {
+          .pagina-relatorio > tbody > tr > td {
             border: 0;
             padding: 0;
+          }
+
+          .folha-relatorio {
+            display: flex;
+            flex-direction: column;
+            min-height: ${paisagem ? "188mm" : "275mm"};
+            box-sizing: border-box;
+          }
+
+          .folha-corpo {
+            flex: 1 1 auto;
           }
 
           .cabecalho-relatorio {
@@ -727,13 +875,20 @@ export function imprimirRelatorio({
               margin: 0 auto;
             }
 
-            .pagina-relatorio.quebra-paginas > tbody > tr > td {
+            .pagina-relatorio > tbody > tr > td {
               display: block;
               background: #ffffff;
-              min-height: ${paisagem ? "170mm" : "250mm"};
+              width: min(100%, ${paisagem ? "297mm" : "210mm"});
+              min-height: ${paisagem ? "210mm" : "297mm"};
               margin: 0 auto 16px;
               padding: 10mm 8mm 12mm;
+              box-sizing: border-box;
               box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+            }
+
+            .pagina-relatorio {
+              width: min(100%, ${paisagem ? "297mm" : "210mm"});
+              margin: 0 auto;
             }
           }
 
@@ -756,55 +911,26 @@ export function imprimirRelatorio({
               break-inside: auto;
               page-break-inside: auto;
             }
+
+            .folha-relatorio {
+              min-height: ${paisagem ? "188mm" : "275mm"};
+              break-inside: avoid;
+              page-break-inside: avoid;
+            }
           }
         </style>
       </head>
 
       <body>
-        <table class="pagina-relatorio${imprimirEmPaginas ? " quebra-paginas" : ""}">
-          <thead class="cabecalho-pagina">
-            <tr>
-              <th>
-                <div class="cabecalho-relatorio">
-                  <div>
-                    <img class="logo-relatorio" src="${logoSrc}" alt="${escaparHtml(nomeExibicao)}" />
-                    <div class="identidade-nome">${escaparHtml(nomeExibicao)}</div>
-                  </div>
-
-                  <div class="titulo-relatorio">
-                    <h1>${tituloSeguro}</h1>
-
-                    ${
-                      subtitulo
-                        ? `<div class="subtitulo">${subtituloSeguro}</div>`
-                        : ""
-                    }
-
-                    <div class="gerado">
-                      Gerado em: ${dataAtual}
-                    </div>
-                  </div>
-                </div>
-              </th>
-            </tr>
-          </thead>
-
-          <tfoot>
-            <tr>
-              <td>
-                <div class="espaco-rodape"></div>
-                <div class="rodape-relatorio">${rodapeHtml}${direitosReservadosHtml}</div>
-              </td>
-            </tr>
-          </tfoot>
-
+        <table class="pagina-relatorio quebra-paginas${paginasSeparadas ? " paginas-separadas" : ""}">
           <tbody>
             ${
               imprimirEmPaginas
-                ? paginasImpressao.map((pagina) => `<tr><td>${pagina}</td></tr>`).join("")
+                ? paginasImpressao.map((pagina) => `<tr><td>${envolverFolha(pagina)}</td></tr>`).join("")
                 : `
             <tr>
               <td>
+                ${envolverFolha(`
                 ${
                   metricasHtml
                     ? `<div class="metricas">${metricasHtml}</div>`
@@ -814,12 +940,13 @@ export function imprimirRelatorio({
                 ${conteudoExtraHtml}
 
                 ${tabelaHtml}
+                `)}
               </td>
             </tr>`
             }
           </tbody>
         </table>
-        ${imprimirEmPaginas && !paginasSeparadas ? montarScriptCompactacao(paisagem, margemPagina) : ""}
+        ${montarScriptCompactacao(paisagem, margemPagina)}
       </body>
     </html>
   `;

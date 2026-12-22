@@ -34,6 +34,7 @@ const AGRUPAMENTOS = [
   { valor: 'por_atividade', rotulo: 'Por atividade' },
   { valor: 'por_convivente', rotulo: 'Por convivente' },
 ];
+const POR_PAGINA = 20;
 
 export default function AtividadesRelatorios() {
   const { texto, nomeProjeto } = useRotulosProjeto();
@@ -53,6 +54,7 @@ export default function AtividadesRelatorios() {
   const [carregandoRelatorio, setCarregandoRelatorio] = useState(false);
   const [erro, setErro] = useState('');
   const [identidadeRelatorio, setIdentidadeRelatorio] = useState(null);
+  const [pagina, setPagina] = useState(1);
 
   const carregarBase = useCallback(async () => {
     setLoading(true);
@@ -83,6 +85,7 @@ export default function AtividadesRelatorios() {
         agrupamento: filtros.agrupamento,
       });
       setRelatorio(dados);
+      setPagina(1);
     } catch (error) {
       setErro(error.response?.data?.detail || 'Não foi possível gerar o relatório.');
       setRelatorio(null);
@@ -134,6 +137,17 @@ export default function AtividadesRelatorios() {
       })),
     };
   }, [relatorio, atividades, nomeProjeto]);
+
+  const linhasRelatorio = relatorioIdentificado?.linhas || [];
+  const totalPaginas = Math.max(1, Math.ceil(linhasRelatorio.length / POR_PAGINA));
+  const paginaSegura = Math.min(pagina, totalPaginas);
+  const indicePagina = (paginaSegura - 1) * POR_PAGINA;
+  const linhasVisiveis = linhasRelatorio.slice(indicePagina, indicePagina + POR_PAGINA);
+  const rotuloPagina = filtros.agrupamento === 'por_atividade'
+    ? 'atividade(s)'
+    : filtros.agrupamento === 'por_convivente'
+      ? `${texto('Convivente').toLowerCase()}(s)`
+      : 'presença(s)';
 
   const imprimirRelatorioAtividades = async () => {
     if (!relatorioIdentificado?.linhas?.length) return;
@@ -260,7 +274,7 @@ export default function AtividadesRelatorios() {
         <ScrollArea className="rounded-2xl border border-gray-100 bg-white shadow-sm">
           {loading || carregandoRelatorio ? (
             <p className="p-6 text-sm text-gray-500">Carregando relatório...</p>
-          ) : !relatorioIdentificado?.linhas?.length ? (
+          ) : !linhasRelatorio.length ? (
             <p className="p-6 text-sm text-gray-500">Nenhuma presença encontrada para os filtros selecionados.</p>
           ) : (
             <div className="overflow-x-auto">
@@ -271,7 +285,7 @@ export default function AtividadesRelatorios() {
                   </tr>
                 </thead>
                 <tbody>
-                  {relatorioIdentificado.linhas.map((linha) => (
+                  {linhasVisiveis.map((linha) => (
                     <tr key={linha.chave} className="border-t border-gray-100">
                       {filtros.agrupamento === 'por_atividade' && (
                         <>
@@ -304,6 +318,32 @@ export default function AtividadesRelatorios() {
                   ))}
                 </tbody>
               </table>
+              <div className="mt-4 flex flex-col gap-3 border-t border-gray-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs font-semibold text-slate-500">
+                  Exibindo {indicePagina + 1} a {Math.min(indicePagina + POR_PAGINA, linhasRelatorio.length)} de {linhasRelatorio.length} {rotuloPagina}.
+                </p>
+                <div className="flex items-center justify-between gap-2 sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setPagina((atual) => Math.max(1, atual - 1))}
+                    disabled={paginaSegura <= 1}
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Anterior
+                  </button>
+                  <span className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-black text-slate-700">
+                    Página {paginaSegura} de {totalPaginas}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPagina((atual) => Math.min(totalPaginas, atual + 1))}
+                    disabled={paginaSegura >= totalPaginas}
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Próxima
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </ScrollArea>

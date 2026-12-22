@@ -679,7 +679,7 @@ Campo **Ações realizadas** (textarea). Salvar por sessão. No **CRIAR & TOCAR*
 ### 12.5 Relatórios — `/atividades/relatorios`
 
 **Arquivo:** `AtividadesRelatorios.jsx`  
-Filtros: **Início**, **Fim**, **Agrupamento**, **Atividade**, **Responsável**. No **CRIAR & TOCAR**, o filtro e as linhas do relatório mostram o nome, o dia, o horário e o semestre.
+Filtros: **Início**, **Fim**, **Agrupamento**, **Atividade**, **Responsável**. A lista pagina de 20 em 20, com **Exibindo**, **Anterior**, **Página** e **Próxima**. **Exportar XLSX** e **Imprimir** usam o resultado inteiro do filtro. **Imprimir** abre a prévia no padrão dos relatórios do CareCore+, com o cabeçalho e o rodapé da personalização do projeto em cada folha. No **CRIAR & TOCAR**, o filtro e as linhas do relatório mostram o nome, o dia, o horário e o semestre.
 
 ### 12.6 Conferência SISA — `/atividades/conferencia-sisa`
 

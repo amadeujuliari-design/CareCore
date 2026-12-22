@@ -109,8 +109,10 @@ const ESTILO_FICHA_UMA_FOLHA = `
     h1 { font-size: 16px; }
     .subtitulo, .gerado, .identidade-nome { font-size: 11px; }
     .identidade-nome { margin-top: 2px; }
+    .folha-corpo { display: flex; flex-direction: column; }
     .ficha-uma-folha {
-      min-height: 244mm;
+      flex: 1 1 auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
     }
