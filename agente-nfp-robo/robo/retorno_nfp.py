@@ -225,6 +225,17 @@ def aviso_da_tela_nao_mudou(cls: ClassificacaoRetorno) -> bool:
     return (cls.mensagem or "").startswith(MSG_AVISO_NAO_MUDOU)
 
 
+def aviso_conhecido_na_tela(texto: str, *, url: str = "") -> bool:
+    """True quando a tela ainda mostra um retorno ja classificado da SEFAZ.
+
+    Prazo, ja existe e fora de SP nao trazem horario. Se o aviso antigo
+    continuar no formulario, o proximo cupom parece 'aviso que nao mudou'
+    e volta para a fila.
+    """
+    cls = classificar_texto_retorno(texto, url=url)
+    return cls.tipo in {"sucesso", "ja_existe", "erro", "bloqueio_sefaz"}
+
+
 def _janela_do_aviso(texto: str) -> str:
     """Trecho do aviso com folga antes, para incluir o relogio que fica na frente da frase."""
     compacto = normalizar_texto(texto)

@@ -42,6 +42,7 @@ from navegar_doacao_aeb import (  # noqa: E402
     bloqueio_doacao_terceiros_sefaz,
     fechar_modal_instrutivo,
     garantir_tela_doacao_aeb,
+    reabrir_cadastro_limpo,
     sessao_nfp_caiu,
     tela_pronta_para_enviar,
 )
@@ -59,6 +60,7 @@ from preencher_sem_enviar import (  # noqa: E402
 )
 from retorno_nfp import (  # noqa: E402
     ClassificacaoRetorno,
+    aviso_conhecido_na_tela,
     aviso_da_tela_nao_mudou,
     resultado_operacional_ok,
 )
@@ -247,8 +249,16 @@ async def _posicionar_tela(page, *, rotulo: str) -> str:
     return "falha"
 
 
-async def _atualizar_pagina_cadastro(page) -> str:
-    """Recarrega o cadastro quando o aviso da tela e o de antes do clique."""
+async def _aviso_conhecido_visivel(page) -> bool:
+    try:
+        texto = await coletar_texto_retorno(page)
+    except Exception:
+        return False
+    return aviso_conhecido_na_tela(texto, url=page.url)
+
+
+async def _abrir_cadastro_sem_aviso(page, *, rotulo: str) -> str:
+    """Reabre o cadastro quando o aviso da SEFAZ ainda esta na tela."""
     if _parada_solicitada():
         return "parada_usuario"
     if await sessao_nfp_caiu(page):
@@ -256,23 +266,33 @@ async def _atualizar_pagina_cadastro(page) -> str:
             return "sessao_caiu"
     if await bloqueio_doacao_terceiros_sefaz(page):
         return "bloqueio_sefaz"
-    print("Aviso da tela não mudou. Atualizando a página do cadastro.")
-    try:
-        await page.reload(wait_until="domcontentloaded", timeout=25000)
-        await page.wait_for_timeout(800)
-    except Exception as exc:
-        print(f"Não recarregou a página ({exc}). Seguindo pela Nova Nota.")
-    if await bloqueio_doacao_terceiros_sefaz(page):
-        return "bloqueio_sefaz"
-    if await sessao_nfp_caiu(page):
-        if not await tentar_relogin_gov(page):
-            return "sessao_caiu"
-    if await _clicar_nova_nota(page) and await tela_pronta_para_enviar(page, fechar_modais=True):
+    if not await _aviso_conhecido_visivel(page):
         return "ok"
-    if await garantir_tela_doacao_aeb(page):
-        return "ok"
-    print("Falha ao atualizar o cadastro depois do aviso antigo.")
-    return "falha"
+    print(f"Aviso anterior ainda na tela. Reabrindo o cadastro ({rotulo}).")
+    if not await reabrir_cadastro_limpo(page):
+        if await bloqueio_doacao_terceiros_sefaz(page):
+            return "bloqueio_sefaz"
+        if await sessao_nfp_caiu(page):
+            if not await tentar_relogin_gov(page):
+                return "sessao_caiu"
+            if not await reabrir_cadastro_limpo(page):
+                print("Falha ao reabrir o cadastro depois do aviso antigo.")
+                return "falha"
+        else:
+            print("Falha ao reabrir o cadastro depois do aviso antigo.")
+            return "falha"
+    if await _aviso_conhecido_visivel(page):
+        print("Aviso antigo continuou depois de reabrir o cadastro.")
+        return "falha"
+    if not await tela_pronta_para_enviar(page, fechar_modais=True):
+        print("Cadastro não ficou pronto depois de limpar o aviso antigo.")
+        return "falha"
+    return "ok"
+
+
+async def _atualizar_pagina_cadastro(page) -> str:
+    """Reabre o cadastro quando o aviso da tela e o de antes do clique."""
+    return await _abrir_cadastro_sem_aviso(page, rotulo="aviso nao mudou")
 
 
 async def _reenviar_se_aviso_antigo(page, item: dict, cls):
@@ -426,6 +446,8 @@ async def rodar(args: argparse.Namespace) -> int:
                         page = await escolher_pagina(browser.contexts[0])
 
                     estado = await _posicionar_tela(page, rotulo=f"item {i}")
+                    if estado == "ok":
+                        estado = await _abrir_cadastro_sem_aviso(page, rotulo=f"item {i}")
                     if estado == "parada_usuario":
                         parado_pelo_usuario = True
                         motivo_interrupcao = "parada_usuario"

@@ -529,6 +529,55 @@ async def _selecionar_aeb_no_combo(page) -> bool:
     return False
 
 
+async def _clicar_cancelar_nota(page) -> bool:
+    for loc in (
+        page.locator('input[value*="Cancelar Nota" i]'),
+        page.get_by_role("button", name=re.compile(r"cancelar\s*nota", re.I)),
+        page.locator('input[type="submit"][value*="Cancelar Nota" i]'),
+        page.locator('input[type="button"][value*="Cancelar Nota" i]'),
+    ):
+        try:
+            alvo = loc.first
+            if await alvo.count() == 0:
+                continue
+            if await alvo.is_visible(timeout=800):
+                await alvo.click(timeout=3000)
+                await page.wait_for_timeout(700)
+                print("Recuperacao: cliquei em Cancelar Nota.")
+                return True
+        except Exception:
+            continue
+    return False
+
+
+async def reabrir_cadastro_limpo(page) -> bool:
+    """Sai do aviso anterior e abre Nova Nota sem reenviar o POST antigo.
+
+    page.reload() depois de Salvar Nota cai em Principal.aspx e o cupom
+    seguinte fica sem retorno classificado.
+    """
+    if await bloqueio_doacao_terceiros_sefaz(page):
+        return False
+    if await sessao_nfp_caiu(page):
+        return False
+
+    await _clicar_cancelar_nota(page)
+    ainda_no_formulario = await _tem_campo_chave(page) and await _tem_botao_salvar_nota(page)
+    if ainda_no_formulario or not await _tem_nova_nota(page):
+        try:
+            await page.goto(URL_LISTAGEM_NOTA, wait_until="domcontentloaded", timeout=20000)
+            await page.wait_for_timeout(700)
+            print("Recuperacao: abri a listagem para Nova Nota.")
+        except Exception as exc:
+            print(f"Recuperacao: listagem nao abriu ({exc}).")
+            await _clicar_menu_cadastramento_cupons(page)
+    if await _tem_nova_nota(page):
+        await _selecionar_aeb_no_combo(page)
+        await _clicar_nova_nota(page)
+
+    return await garantir_tela_doacao_aeb(page)
+
+
 async def _clicar_nova_nota(page) -> bool:
     for loc in (
         page.locator('input[value*="Nova Nota" i]'),

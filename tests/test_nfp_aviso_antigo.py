@@ -8,7 +8,11 @@ from pathlib import Path
 ROBO = Path(__file__).resolve().parents[1] / "agente-nfp-robo" / "robo"
 sys.path.insert(0, str(ROBO))
 
-from retorno_nfp import classificar_texto_retorno, feedback_ainda_e_o_anterior  # noqa: E402
+from retorno_nfp import (  # noqa: E402
+    aviso_conhecido_na_tela,
+    classificar_texto_retorno,
+    feedback_ainda_e_o_anterior,
+)
 
 ERRO = (
     "Cadastro de doação 05/10/2026 às 14:52:00 "
@@ -92,3 +96,11 @@ def test_nota_de_fora_de_sao_paulo_sai_da_fila():
 
 def test_nota_de_fora_de_sao_paulo_igual_a_que_ja_estava_na_tela():
     assert feedback_ainda_e_o_anterior(FORA_SP, FORA_SP) is True
+
+
+def test_prazo_ainda_na_tela_pede_formulario_limpo():
+    assert aviso_conhecido_na_tela(PRAZO) is True
+    assert aviso_conhecido_na_tela(JA_EXISTE) is True
+    assert aviso_conhecido_na_tela(FORA_SP) is True
+    assert aviso_conhecido_na_tela(FORMULARIO) is False
+    assert aviso_conhecido_na_tela("") is False
