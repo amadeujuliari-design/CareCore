@@ -12,6 +12,7 @@ from retorno_nfp import (  # noqa: E402
     aviso_conhecido_na_tela,
     classificar_texto_retorno,
     feedback_ainda_e_o_anterior,
+    retorno_repetido_vale_apos_salvar,
 )
 
 ERRO = (
@@ -104,3 +105,17 @@ def test_prazo_ainda_na_tela_pede_formulario_limpo():
     assert aviso_conhecido_na_tela(FORA_SP) is True
     assert aviso_conhecido_na_tela(FORMULARIO) is False
     assert aviso_conhecido_na_tela("") is False
+
+
+def test_prazo_repetido_vale_quando_a_chave_saiu_do_campo():
+    assert retorno_repetido_vale_apos_salvar(PRAZO, PRAZO, chave_ainda_no_campo=False) is True
+    assert retorno_repetido_vale_apos_salvar(JA_EXISTE, JA_EXISTE, chave_ainda_no_campo=False) is True
+    assert retorno_repetido_vale_apos_salvar(FORA_SP, FORA_SP, chave_ainda_no_campo=False) is True
+
+
+def test_prazo_repetido_nao_vale_se_a_chave_continua_no_campo():
+    assert retorno_repetido_vale_apos_salvar(PRAZO, PRAZO, chave_ainda_no_campo=True) is False
+
+
+def test_sucesso_com_o_mesmo_horario_nao_vale_mesmo_sem_a_chave():
+    assert retorno_repetido_vale_apos_salvar(SUCESSO, SUCESSO, chave_ainda_no_campo=False) is False

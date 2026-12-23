@@ -449,23 +449,41 @@ async def classificar_retorno_pagina(page) -> "ClassificacaoRetorno":
     return classificar_texto_retorno(texto, url=url)
 
 
+async def chave_ainda_no_campo(page, chave: str) -> bool:
+    """True quando o campo ainda mostra a chave que acabou de ser enviada."""
+    digitos = re.sub(r"\D", "", chave or "")
+    if len(digitos) != 44:
+        return False
+    campo = await localizar_campo_chave(page)
+    if campo is None:
+        return False
+    try:
+        atual = re.sub(r"\D", "", (await campo.input_value()) or "")
+    except Exception:
+        return False
+    return atual == digitos
+
+
 async def aguardar_classificacao_retorno(
     page,
     *,
     timeout_ms: int = 12000,
     intervalo_ms: int = 350,
     texto_antes: str = "",
+    chave_enviada: str = "",
 ) -> "ClassificacaoRetorno":
     """Espera mensagem da NFP (modal OU banner inline no cadastro entidade).
 
-    texto_antes: snapshot antes do Salvar Nota. Se o aviso (qualquer frase)
-    continuar o mesmo, nao aceita: devolve pendente para a fila atualizar a pagina.
+    texto_antes: snapshot antes do Salvar Nota. Sucesso com o mesmo horario
+    continua sendo o aviso anterior. Prazo, ja existe e fora de SP nao tem
+    horario: se a chave saiu do campo, a mesma frase vale para este cupom.
     """
     from retorno_nfp import (
         MSG_AVISO_NAO_MUDOU,
         ClassificacaoRetorno,
         classificar_texto_retorno,
         feedback_ainda_e_o_anterior,
+        retorno_repetido_vale_apos_salvar,
     )
 
     tentativas = max(1, int(timeout_ms / max(intervalo_ms, 50)))
@@ -476,6 +494,17 @@ async def aguardar_classificacao_retorno(
     )
     antes = texto_antes or ""
     texto_ultimo = ""
+    chave = chave_enviada or ""
+
+    async def _repetido_vale(texto_agora: str) -> bool:
+        if not antes or not chave:
+            return False
+        ainda = await chave_ainda_no_campo(page, chave)
+        return retorno_repetido_vale_apos_salvar(
+            antes,
+            texto_agora,
+            chave_ainda_no_campo=ainda,
+        )
 
     for _ in range(tentativas):
         try:
@@ -487,6 +516,8 @@ async def aguardar_classificacao_retorno(
         if ultima.tipo in {"sessao_caiu", "bloqueio_sefaz"}:
             return ultima
         if antes and feedback_ainda_e_o_anterior(antes, texto_agora):
+            if await _repetido_vale(texto_agora) and ultima.tipo != "inconclusivo":
+                return ultima
             await page.wait_for_timeout(intervalo_ms)
             continue
         if ultima.tipo == "inconclusivo":
@@ -494,6 +525,8 @@ async def aguardar_classificacao_retorno(
             continue
         return ultima
 
+    if antes and texto_ultimo and await _repetido_vale(texto_ultimo):
+        return classificar_texto_retorno(texto_ultimo, url=page.url)
     if antes and texto_ultimo and feedback_ainda_e_o_anterior(antes, texto_ultimo):
         return ClassificacaoRetorno(
             tipo="inconclusivo",

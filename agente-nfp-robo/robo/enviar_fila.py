@@ -6,7 +6,8 @@ Fluxo oficial do operador (representante ONG — NAO doacao de consumidor):
   1) Chrome com depuracao (porta 9222)
   2) Login/CAPTCHA ate a tela inicial (principal / Bem-vindo)
   3) Entidades → Cadastramento de Cupons → Prosseguir → AEB → Nova Nota
-     → chave → Salvar Nota; se voltar ao inicio, recupera o mesmo caminho
+     → chave → Salvar Nota; permanece no cadastro e le o retorno de novo.
+     Se o site voltar ao inicio, recupera o mesmo caminho
 
 Trata tambem:
   - popup "Deseja doar todos os documentos...?" → clica Nao
@@ -38,7 +39,6 @@ from ler_planilha_chaves import ler_chaves_json, ler_chaves_xlsx  # noqa: E402
 from contador_estado import marcar_fim, registrar_item  # noqa: E402
 from login_gov import tentar_relogin_gov  # noqa: E402
 from navegar_doacao_aeb import (  # noqa: E402
-    _clicar_nova_nota,
     bloqueio_doacao_terceiros_sefaz,
     fechar_modal_instrutivo,
     garantir_tela_doacao_aeb,
@@ -50,7 +50,6 @@ from preencher_sem_enviar import (  # noqa: E402
     CDP_PADRAO,
     PLANILHA_PADRAO,
     aguardar_classificacao_retorno,
-    classificar_retorno_pagina,
     clicar_registrar,
     coletar_texto_retorno,
     conectar_navegador,
@@ -60,7 +59,6 @@ from preencher_sem_enviar import (  # noqa: E402
 )
 from retorno_nfp import (  # noqa: E402
     ClassificacaoRetorno,
-    aviso_conhecido_na_tela,
     aviso_da_tela_nao_mudou,
     resultado_operacional_ok,
 )
@@ -181,16 +179,24 @@ async def fechar_popup_doacao_automatica(page) -> None:
             continue
 
 
-async def processar_retorno(page, *, texto_antes: str = "") -> object:
+async def processar_retorno(page, *, texto_antes: str = "", chave_enviada: str = "") -> object:
     """Aguarda pos-envio, classifica mensagem (modal OU banner inline) e fecha modais se houver."""
     await page.wait_for_timeout(100)
     # Cadastro entidade: sucesso aparece em texto azul no topo, sem modal.
     cls = await aguardar_classificacao_retorno(
-        page, timeout_ms=6000, intervalo_ms=200, texto_antes=texto_antes
+        page,
+        timeout_ms=6000,
+        intervalo_ms=200,
+        texto_antes=texto_antes,
+        chave_enviada=chave_enviada,
     )
     if cls.tipo == "inconclusivo" and not aviso_da_tela_nao_mudou(cls):
         cls = await aguardar_classificacao_retorno(
-            page, timeout_ms=4000, intervalo_ms=250, texto_antes=texto_antes
+            page,
+            timeout_ms=4000,
+            intervalo_ms=250,
+            texto_antes=texto_antes,
+            chave_enviada=chave_enviada,
         )
 
     # Bloqueio de conta: nao clicar Ok (e nao retomar Nova Doacao depois).
@@ -249,16 +255,8 @@ async def _posicionar_tela(page, *, rotulo: str) -> str:
     return "falha"
 
 
-async def _aviso_conhecido_visivel(page) -> bool:
-    try:
-        texto = await coletar_texto_retorno(page)
-    except Exception:
-        return False
-    return aviso_conhecido_na_tela(texto, url=page.url)
-
-
-async def _abrir_cadastro_sem_aviso(page, *, rotulo: str) -> str:
-    """Reabre o cadastro quando o aviso da SEFAZ ainda esta na tela."""
+async def _atualizar_pagina_cadastro(page) -> str:
+    """Reabre o cadastro so quando o Salvar nao tirou a chave do campo."""
     if _parada_solicitada():
         return "parada_usuario"
     if await sessao_nfp_caiu(page):
@@ -266,9 +264,7 @@ async def _abrir_cadastro_sem_aviso(page, *, rotulo: str) -> str:
             return "sessao_caiu"
     if await bloqueio_doacao_terceiros_sefaz(page):
         return "bloqueio_sefaz"
-    if not await _aviso_conhecido_visivel(page):
-        return "ok"
-    print(f"Aviso anterior ainda na tela. Reabrindo o cadastro ({rotulo}).")
+    print("Salvar Nota não concluiu. Reabrindo o cadastro.")
     if not await reabrir_cadastro_limpo(page):
         if await bloqueio_doacao_terceiros_sefaz(page):
             return "bloqueio_sefaz"
@@ -276,23 +272,15 @@ async def _abrir_cadastro_sem_aviso(page, *, rotulo: str) -> str:
             if not await tentar_relogin_gov(page):
                 return "sessao_caiu"
             if not await reabrir_cadastro_limpo(page):
-                print("Falha ao reabrir o cadastro depois do aviso antigo.")
+                print("Falha ao reabrir o cadastro depois do salvamento incompleto.")
                 return "falha"
         else:
-            print("Falha ao reabrir o cadastro depois do aviso antigo.")
+            print("Falha ao reabrir o cadastro depois do salvamento incompleto.")
             return "falha"
-    if await _aviso_conhecido_visivel(page):
-        print("Aviso antigo continuou depois de reabrir o cadastro.")
-        return "falha"
     if not await tela_pronta_para_enviar(page, fechar_modais=True):
-        print("Cadastro não ficou pronto depois de limpar o aviso antigo.")
+        print("Cadastro não ficou pronto depois de reabrir.")
         return "falha"
     return "ok"
-
-
-async def _atualizar_pagina_cadastro(page) -> str:
-    """Reabre o cadastro quando o aviso da tela e o de antes do clique."""
-    return await _abrir_cadastro_sem_aviso(page, rotulo="aviso nao mudou")
 
 
 async def _reenviar_se_aviso_antigo(page, item: dict, cls):
@@ -334,7 +322,11 @@ async def _reenviar_se_aviso_antigo(page, item: dict, cls):
     if not await clicar_registrar(page):
         print("Não cliquei em Salvar Nota depois de atualizar a página. Cupom fica pendente.")
         return cls, estado
-    cls2 = await processar_retorno(page, texto_antes=texto_antes)
+    cls2 = await processar_retorno(
+        page,
+        texto_antes=texto_antes,
+        chave_enviada=str(item.get("chave") or ""),
+    )
     if aviso_da_tela_nao_mudou(cls2):
         print("A página continuou com o aviso anterior. Cupom fica pendente.")
     return cls2, estado
@@ -372,6 +364,7 @@ async def rodar(args: argparse.Namespace) -> int:
     )
     print("Envio com Salvar Nota (representante ONG). Nao usa Doacao de Cupons sem CPF.")
     print("Se ja estiver no cadastro com AEB, so preenche chave (sem refazer menu).")
+    print("Depois de Salvar Nota, permanece no cadastro e le o retorno de novo.")
     print("Se o site voltar ao inicio no meio da fila, o robo recupera e retoma.")
     print("Ctrl+C ou botao Parar no CareCore para interromper.\n")
     if not args.auto:
@@ -446,8 +439,6 @@ async def rodar(args: argparse.Namespace) -> int:
                         page = await escolher_pagina(browser.contexts[0])
 
                     estado = await _posicionar_tela(page, rotulo=f"item {i}")
-                    if estado == "ok":
-                        estado = await _abrir_cadastro_sem_aviso(page, rotulo=f"item {i}")
                     if estado == "parada_usuario":
                         parado_pelo_usuario = True
                         motivo_interrupcao = "parada_usuario"
@@ -567,7 +558,11 @@ async def rodar(args: argparse.Namespace) -> int:
                             codigo_saida = 1
                             break
 
-                    cls = await processar_retorno(page, texto_antes=texto_antes)
+                    cls = await processar_retorno(
+                        page,
+                        texto_antes=texto_antes,
+                        chave_enviada="" if por_dados else chave,
+                    )
                     if cls.tipo == "sessao_caiu":
                         print(
                             "Sessao caiu no meio do cupom. "
@@ -587,7 +582,11 @@ async def rodar(args: argparse.Namespace) -> int:
                             and await preencher_item(page, item)
                             and await clicar_registrar(page)
                         ):
-                            cls = await processar_retorno(page, texto_antes="")
+                            cls = await processar_retorno(
+                                page,
+                                texto_antes="",
+                                chave_enviada="" if por_dados else chave,
+                            )
                     if aviso_da_tela_nao_mudou(cls):
                         cls, estado_att = await _reenviar_se_aviso_antigo(page, item, cls)
                         if estado_att == "parada_usuario":

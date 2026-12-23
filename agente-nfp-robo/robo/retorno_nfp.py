@@ -226,14 +226,35 @@ def aviso_da_tela_nao_mudou(cls: ClassificacaoRetorno) -> bool:
 
 
 def aviso_conhecido_na_tela(texto: str, *, url: str = "") -> bool:
-    """True quando a tela ainda mostra um retorno ja classificado da SEFAZ.
-
-    Prazo, ja existe e fora de SP nao trazem horario. Se o aviso antigo
-    continuar no formulario, o proximo cupom parece 'aviso que nao mudou'
-    e volta para a fila.
-    """
+    """True quando a tela ainda mostra um retorno ja classificado da SEFAZ."""
     cls = classificar_texto_retorno(texto, url=url)
     return cls.tipo in {"sucesso", "ja_existe", "erro", "bloqueio_sefaz"}
+
+
+def frase_repetida_sem_relogio(texto_antes: str, texto_agora: str) -> bool:
+    """True quando a mesma frase sem horario continua na tela depois do Salvar.
+
+    Prazo, ja existe e fora de SP nao trazem relogio. A frase igual, sozinha,
+    nao prova que o clique falhou.
+    """
+    if not feedback_ainda_e_o_anterior(texto_antes, texto_agora):
+        return False
+    return not horarios_do_aviso(texto_agora)
+
+
+def retorno_repetido_vale_apos_salvar(
+    texto_antes: str,
+    texto_agora: str,
+    *,
+    chave_ainda_no_campo: bool,
+) -> bool:
+    """Aceita a mesma frase sem horario quando o Salvar tirou a chave do campo."""
+    if chave_ainda_no_campo:
+        return False
+    if not frase_repetida_sem_relogio(texto_antes, texto_agora):
+        return False
+    cls = classificar_texto_retorno(texto_agora)
+    return cls.tipo in {"sucesso", "ja_existe", "erro"}
 
 
 def _janela_do_aviso(texto: str) -> str:
